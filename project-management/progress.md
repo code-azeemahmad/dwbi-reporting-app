@@ -5,7 +5,7 @@
 - Phases 1–7: implemented and verified locally.
 - Phase 8: test suites and production artifacts done; Playwright and all deployment work outstanding.
 - AWS: none accessed or provisioned. Images use local object storage (owner instruction, ADR-005).
-- Deployment: not performed. Git: nothing committed.
+- Deployment: not performed. Git: initial commit `2dad222` pushed to `main` on GitHub (code-azeemahmad/dwbi-reporting-app, public) on 2026-12-07.
 
 ## Verification evidence (latest run)
 
@@ -49,7 +49,6 @@ Also found and fixed during the stack smoke test: the object-storage volume was 
 2. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
 3. Product gaps: supporting documents for financial requests; reopening closed issues; email notifications.
 4. Repository name `dwbi-reporting-app` vs the documented product name.
-5. Git: first commit (nothing has been committed).
 
 ## Next action
 
