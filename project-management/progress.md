@@ -3,8 +3,8 @@
 ## Current state (2026-12-07)
 
 - Phases 1–7: implemented and verified locally.
-- Phase 8: test suites and production artifacts done; Playwright and all deployment work outstanding.
-- AWS: none accessed or provisioned. Images use local object storage (owner instruction, ADR-005).
+- Phase 8: test suites and production artifacts done; Playwright suite written (not yet executed); deployment work outstanding.
+- AWS: none accessed or provisioned. Database and images are on Supabase (ADR-008); tests and E2E stay local.
 - Deployment: not performed. Git: initial commit `2dad222` pushed to `main` on GitHub (code-azeemahmad/dwbi-reporting-app, public) on 2026-12-07.
 
 ## Verification evidence (latest run)
@@ -93,9 +93,21 @@ Defects found during cutover and fixed (TDD; backend suite now 447 passed):
 
 Foreign-key indexes: migration `664c6c2e3268` adds indexes on the 11 foreign keys the Supabase performance advisor flagged. It was checked on the test database (upgrade, `alembic check`, downgrade/upgrade round trip, 447 tests passed), then applied to Supabase with `alembic upgrade head`. The advisor's unindexed-foreign-key findings are cleared. Only "unused index" notes remain, expected while there is no traffic.
 
-Local note: the 18 old pre-migration tables in the local database's `public` schema (old demo seed data) were not dropped; the agent's permission check blocked the command. They are unused. The local `db` service remains for the test suite only.
+Local note: the 18 old pre-migration tables in the local database's `public` schema (old demo seed data) were dropped after owner approval; the local database now holds only `dwbi_project`. The local `db` service remains for the test suite only.
 
-Not done: the frontend container was not started in this step (its image build stalled in `npm install` earlier). Start it with `docker compose up -d frontend`, or run `npm run dev` on Node 22.
+Frontend dev server: the Alpine image build stalls in `npm ci` on this machine, so the dev frontend runs in a `node:22-slim` container (`dwbi-frontend-dev`, `npx next dev` on :3000, API on :8000 → Supabase).
+
+`public.rls_auto_enable()` warnings: revoking `EXECUTE` from `anon`/`authenticated` was blocked by the agent's permission check (it is outside `dwbi_project`). Owner to run in the Supabase SQL editor if wanted: `revoke execute on function public.rls_auto_enable() from anon, authenticated, public;`. The function backs Supabase's `ensure_rls` event trigger; revoking it does not stop the trigger.
+
+Production compose: `compose.prod.yaml` no longer runs PostgreSQL or keeps image volumes. The migrate and backend services require `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, and force `STORAGE_BACKEND=supabase`. `.env.production.example` was updated to match. Validated with `docker compose -f compose.prod.yaml --env-file <dummy> config -q`.
+
+## Playwright E2E (2026-12-07, approved by owner)
+
+Written: `frontend/e2e/` (10 tests covering journeys 1–8), `frontend/playwright.config.ts`, `@playwright/test` 1.65.2, `scripts/e2e.sh`, `backend/scripts/e2e_reset_db.py`. The runner uses an isolated `facility_issues_e2e` database, local storage, a production frontend build on :3001 and a throwaway password. It never touches Supabase.
+
+Checked: `tsc --noEmit`, `eslint`, `prettier` clean. The runner started the E2E API (reset, migrate, demo seed, health ready) and served the production frontend build.
+
+**Not executed.** The Playwright browser image (`mcr.microsoft.com/playwright:v1.65.2-noble`, ~2 GB) could not be downloaded: the registry ran at ~17–25 KB/s, and the Debian mirrors needed for a local Chromium install ran at ~3–6 KB/s. Next step: run `scripts/e2e.sh` on a better connection, then fix any selector or timing failures. Until then the suite is unverified.
 
 ## Awaiting owner decision
 
@@ -106,4 +118,4 @@ Not done: the frontend container was not started in this step (its image build s
 
 ## Next action
 
-Owner review of the provisional decisions above, then approval (or not) for Playwright E2E and AWS deployment work.
+Run `scripts/e2e.sh` once the Playwright image can be downloaded. Owner review of the provisional decisions above and of the product gaps; AWS deployment work still awaits approval.

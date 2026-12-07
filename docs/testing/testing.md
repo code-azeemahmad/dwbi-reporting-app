@@ -38,6 +38,21 @@ Critical journeys:
 7. Admin manages organization structure and categories.
 8. Cross-department access attempts are denied.
 
+### Running the browser E2E suite
+
+`scripts/e2e.sh [playwright args]` needs only Docker. It:
+
+- starts the compose `db` service and an API container on `localhost:8001` whose database is
+  `facility_issues_e2e` (dropped, migrated and demo-seeded on every run; the reset helper
+  refuses any database that is not local or not named `*_e2e`), with local file storage;
+- builds the frontend in production mode and serves it on `localhost:3001`;
+- runs Playwright from the official `mcr.microsoft.com/playwright` image (keep its tag equal
+  to the `@playwright/test` version) with a throwaway password generated for the run.
+
+It never uses Supabase or the dev/test databases, and the dev stack on :3000/:8000 keeps
+running. Failure traces and screenshots go to `frontend/test-results/`, the HTML report to
+`frontend/playwright-report/` (both git-ignored). Example: `scripts/e2e.sh -g "Teacher"`.
+
 ## Test discipline
 
 - Use isolated test databases and fake/local object storage where possible.
@@ -50,9 +65,9 @@ Critical journeys:
 
 | Suite | Location | Command |
 |---|---|---|
-| Backend unit + integration (416 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
+| Backend unit + integration (447 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
 | Status transition matrix (every role × status × target) | `backend/tests/test_workflow_matrix.py` | included above |
 | Security regressions | `backend/tests/test_security_regressions.py` | included above |
 | API journey smoke test (demo seed required) | `backend/scripts/smoke_test.py` | `docker compose exec -T backend python scripts/smoke_test.py` |
 | Frontend unit/component (Vitest + Testing Library, jsdom) | `frontend/src/**/*.test.ts(x)` | `npm test` (Node ≥ 20.19; 22 recommended) |
-| Browser E2E (Playwright) | — | **Not yet implemented.** Journeys 1–8 above are covered at the API level by pytest and the smoke script, not in a browser. |
+| Browser E2E (Playwright, Chromium; journeys 1–8) | `frontend/e2e/` | `scripts/e2e.sh` (or `npm run e2e` in `frontend/`). **Written but not yet executed** (2026-12-07: the Playwright image could not be downloaded). |

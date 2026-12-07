@@ -1,41 +1,28 @@
-# Production-like stack: Nginx (TLS) -> Next.js standalone + FastAPI, Postgres, local object storage.
+# Production-like stack: Nginx (TLS) -> Next.js standalone + FastAPI.
+# Database and image storage are Supabase (ADR-008): PostgreSQL in the dwbi_project
+# schema and the private dwbi_project-images bucket. No database runs on this host.
 # Usage (on the target host, after approval):
 #   docker compose -f compose.prod.yaml --env-file .env.production up -d --build
-# Nothing here provisions cloud resources. The S3 storage adapter is not implemented yet (ADR-005).
+# Nothing here provisions cloud resources.
 name: facility-issues-prod
 
 services:
-  db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:?required}
-      POSTGRES_USER: ${POSTGRES_USER:?required}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
-    volumes:
-      - db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-    # No published port: reachable only from the internal network.
-
   migrate:
     build: ./backend
     environment: &backend-env
       APP_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Supabase session pooler (port 5432), postgresql+asyncpg://...?ssl=require
+      DATABASE_URL: ${DATABASE_URL:?required, Supabase session pooler URL}
       CORS_ORIGINS: ${PUBLIC_ORIGIN:?required, e.g. https://issues.example.edu}
       JWT_SECRET: ${JWT_SECRET:?required}
-      LOCAL_STORAGE_ROOT: /data/objects
+      STORAGE_BACKEND: supabase
+      SUPABASE_URL: ${SUPABASE_URL:?required, https://<project-ref>.supabase.co}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?required, server-only secret key}
+      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-dwbi_project-images}
     # Controlled, one-shot migration step; the API only starts after it succeeds.
     command: ["alembic", "upgrade", "head"]
     restart: "no"
-    depends_on:
-      db:
-        condition: service_healthy
 
   backend:
     build: ./backend
@@ -55,8 +42,6 @@ services:
       - --workers=${BACKEND_WORKERS:-1}
       - --proxy-headers
       - --no-server-header
-    volumes:
-      - object-data:/data/objects
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -87,7 +72,3 @@ services:
     depends_on:
       frontend:
         condition: service_healthy
-
-volumes:
-  db-data:
-  object-data:

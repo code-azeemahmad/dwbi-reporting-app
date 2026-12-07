@@ -21,12 +21,16 @@
 - Admin: organization browser, categories and users share one row-actions menu with confirmation. Users render as cards on phones.
 - App shell: grouped sidebar with user block, page title in the mobile header, sidebar from 1024 px.
 
+### Added (E2E)
+- Playwright browser E2E suite for journeys 1–8 (`frontend/e2e/`) and `scripts/e2e.sh`, which runs it against an isolated local stack. Not yet executed.
+
 ### Changed (Supabase, ADR-008)
 - Database moved to a shared Supabase project: every object lives in the `dwbi_project` schema, including the Alembic version table.
 - New migration `5b1d0c7e2a91` enables RLS with a restrictive deny-all policy on every table. Client roles get no grants; `service_role` gets full access.
 - Images can be stored in the private Supabase Storage bucket `dwbi_project-images` (`STORAGE_BACKEND=supabase`), served through batched, short-lived signed URLs. New `python -m app.cli init-storage` creates the bucket.
 - Storage failures return HTTP 503 `storage_unavailable` instead of a generic 500.
 - `httpx` became a runtime dependency (Storage REST client).
+- `compose.prod.yaml` targets Supabase: no local PostgreSQL or volumes; Supabase settings are required.
 - Migration `664c6c2e3268`: indexes on 11 previously unindexed foreign keys (Supabase performance advisor).
 - Database connect timeout default raised from 5 s to 20 s for the remote pooler.
 - Database outages return HTTP 503 `database_unavailable` instead of 500.

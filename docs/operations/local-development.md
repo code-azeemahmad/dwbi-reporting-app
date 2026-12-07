@@ -29,13 +29,16 @@ Seeding is idempotent. `seed` creates the admin from `SEED_ADMIN_EMAIL` and `SEE
 | Variable | Purpose |
 |---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | Local database |
+| `DATABASE_URL` | Optional. Supabase session pooler URL (`postgresql+asyncpg://...:5432/postgres?ssl=require`). Blank means the local `db` service. Tests always use the local database |
+| `STORAGE_BACKEND` | `local` (default, filesystem) or `supabase` (private bucket) |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET` | Supabase Storage. The secret key is server-only. Bucket names must start with `dwbi_project-` |
 | `BACKEND_PORT`, `FRONTEND_PORT` | Published ports |
 | `CORS_ORIGINS` | Comma-separated browser origins. Also used by the CSRF origin check |
 | `NEXT_PUBLIC_API_BASE_URL` | Backend URL as seen by the browser (inlined into the bundle) |
 | `JWT_SECRET` | Required, at least 32 characters |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` | Optional seed inputs |
 
-Backend settings with defaults (`backend/app/core/config.py`): `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS`, `LOGIN_RATE_LIMIT_*`, `LOCAL_STORAGE_ROOT`, `SIGNED_URL_TTL_SECONDS`, `UPLOAD_MAX_BYTES`, `UPLOAD_MAX_IMAGES_PER_ISSUE`, `UPLOAD_MAX_PENDING_PER_USER`, `UPLOAD_PENDING_TTL_HOURS`, `DELAY_THRESHOLD_DAYS`.
+Backend settings with defaults (`backend/app/core/config.py`): `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS`, `LOGIN_RATE_LIMIT_*`, `DB_CONNECT_TIMEOUT_SECONDS` (20), `LOCAL_STORAGE_ROOT`, `SIGNED_URL_TTL_SECONDS`, `UPLOAD_MAX_BYTES`, `UPLOAD_MAX_IMAGES_PER_ISSUE`, `UPLOAD_MAX_PENDING_PER_USER`, `UPLOAD_PENDING_TTL_HOURS`, `DELAY_THRESHOLD_DAYS`.
 
 ## Everyday commands
 
