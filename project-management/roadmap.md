@@ -1,0 +1,22 @@
+# Development Roadmap
+
+Implement incrementally. The phase order below comes from the supplied project brief.
+
+| Phase | Scope | Deliverable |
+|---|---|---|
+| 1 | Project foundation | Frontend/backend run locally, communicate, DB connection and migrations configured |
+| 2 | Database and authentication | Models, migrations, seed data, login, token handling, RBAC, department isolation, role layouts |
+| 3 | Department and room management | Configurable departments, buildings, floors, rooms, categories, initial seed |
+| 4 | Issue reporting and S3 | Report creation, presigned uploads, metadata, teacher reports/details |
+| 5 | Convenience Officer | Review, approval/rejection, duplicates, assignment, transitions/history |
+| 6 | Chairman | Department oversight, statistics, charts, filters, discussions |
+| 7 | Notifications and polish | In-app notifications, responsive/accessibility/error-state polish, security review |
+| 8 | Testing and deployment | Automated tests, production containers, EC2, S3/IAM, Nginx, HTTPS, workflow verification |
+
+## Governance
+
+- Start with Phase 1 repository inspection.
+- Obtain approval before implementation.
+- Complete and verify one phase before requesting approval for the next.
+- Do not infer authorization for AWS or production work from the roadmap.
+- Update `project-management/tasks.md` and `progress.md` as work is completed.

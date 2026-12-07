@@ -1,0 +1,154 @@
+import { API_V1 } from "@/lib/config";
+
+/** Error envelope returned by the backend: { error: { code, message, details } }. */
+export interface ApiErrorBody {
+  error?: { code?: string; message?: string; details?: unknown };
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: unknown;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: unknown,
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+export type QueryValue = string | number | boolean | null | undefined;
+
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  query?: Record<string, QueryValue | QueryValue[]>;
+  signal?: AbortSignal;
+  /** Internal: skip the automatic refresh-and-retry on 401. */
+  skipAuthRefresh?: boolean;
+}
+
+export function buildUrl(
+  path: string,
+  query?: RequestOptions["query"],
+): string {
+  const url = new URL(`${API_V1}${path.startsWith("/") ? path : `/${path}`}`);
+  if (query) {
+    for (const [key, raw] of Object.entries(query)) {
+      const values = Array.isArray(raw) ? raw : [raw];
+      for (const value of values) {
+        if (value !== undefined && value !== null && value !== "") {
+          url.searchParams.append(key, String(value));
+        }
+      }
+    }
+  }
+  return url.toString();
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  let body: ApiErrorBody | undefined;
+  try {
+    body = (await response.json()) as ApiErrorBody;
+  } catch {
+    body = undefined;
+  }
+  return new ApiError(
+    response.status,
+    body?.error?.code ?? "http_error",
+    body?.error?.message ?? (response.statusText || "Request failed"),
+    body?.error?.details,
+  );
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+/** Rotate the refresh-token cookie once, sharing a single request between concurrent callers. */
+export async function refreshSession(): Promise<boolean> {
+  refreshInFlight ??= fetch(buildUrl("/auth/refresh"), {
+    method: "POST",
+    credentials: "include",
+  })
+    .then((r) => r.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
+
+const NO_REFRESH_PATHS = ["/auth/login", "/auth/refresh", "/auth/logout"];
+
+/**
+ * Central API request helper. Sends cookies (HttpOnly auth), serialises JSON or FormData,
+ * converts error envelopes into ApiError, and retries once after refreshing an expired session.
+ */
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const {
+    method = "GET",
+    body,
+    query,
+    signal,
+    skipAuthRefresh = false,
+  } = options;
+  const isFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
+
+  const response = await fetch(buildUrl(path, query), {
+    method,
+    credentials: "include",
+    signal,
+    headers:
+      body !== undefined && !isFormData
+        ? { "Content-Type": "application/json" }
+        : undefined,
+    body:
+      body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
+  });
+
+  if (
+    response.status === 401 &&
+    !skipAuthRefresh &&
+    !NO_REFRESH_PATHS.some((p) => path.startsWith(p)) &&
+    (await refreshSession())
+  ) {
+    return apiRequest<T>(path, { ...options, skipAuthRefresh: true });
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+export const api = {
+  get: <T>(
+    path: string,
+    query?: RequestOptions["query"],
+    signal?: AbortSignal,
+  ) => apiRequest<T>(path, { query, signal }),
+  post: <T>(path: string, body?: unknown) =>
+    apiRequest<T>(path, { method: "POST", body }),
+  patch: <T>(path: string, body?: unknown) =>
+    apiRequest<T>(path, { method: "PATCH", body }),
+  delete: <T>(path: string) => apiRequest<T>(path, { method: "DELETE" }),
+};
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof Error) return error.message;
+  return "Something went wrong";
+}

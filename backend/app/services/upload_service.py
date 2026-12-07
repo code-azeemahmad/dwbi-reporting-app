@@ -1,0 +1,203 @@
+"""Image uploads: content validation, pending uploads, and attachment to issues (ADR-P001)."""
+
+import logging
+import re
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from fastapi import UploadFile
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.core.errors import ConflictError, DomainValidationError, NotFoundError
+from app.core.permissions import Principal
+from app.models import IssueImage, Upload
+from app.schemas.issue import UploadOut
+from app.services.signed_urls import sign_object_url
+from app.services.storage import ObjectStorage
+
+logger = logging.getLogger(__name__)
+
+READ_CHUNK = 64 * 1024
+ALLOWED_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+_SAFE_NAME = re.compile(r"[^A-Za-z0-9._ -]+")
+
+
+def detect_image_type(head: bytes) -> str | None:
+    """Identify JPEG/PNG/WebP from the file signature (never trust the declared type)."""
+    if head.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def sanitize_filename(name: str | None) -> str:
+    base = (name or "image").replace("\\", "/").rsplit("/", 1)[-1]
+    cleaned = _SAFE_NAME.sub("_", base).strip(" .") or "image"
+    return cleaned[:200]
+
+
+async def _read_limited(file: UploadFile, limit: int) -> bytes:
+    chunks: list[bytes] = []
+    size = 0
+    while chunk := await file.read(READ_CHUNK):
+        size += len(chunk)
+        if size > limit:
+            raise DomainValidationError(
+                f"File exceeds the {limit // (1024 * 1024)} MB limit", code="file_too_large"
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _object_key(content_type: str) -> str:
+    now = datetime.now(UTC)
+    return f"images/{now:%Y/%m}/{uuid.uuid4().hex}.{ALLOWED_TYPES[content_type]}"
+
+
+def to_upload_out(upload: Upload, settings: Settings) -> UploadOut:
+    return UploadOut(
+        id=upload.id,
+        original_filename=upload.original_filename,
+        content_type=upload.content_type,
+        file_size=upload.file_size,
+        expires_at=upload.expires_at,
+        preview_url=sign_object_url(upload.object_key, upload.content_type, settings),
+    )
+
+
+async def create_upload(
+    db: AsyncSession,
+    storage: ObjectStorage,
+    settings: Settings,
+    principal: Principal,
+    file: UploadFile,
+) -> UploadOut:
+    now = datetime.now(UTC)
+    pending = await db.scalar(
+        select(func.count()).where(
+            Upload.owner_id == principal.id, Upload.attached_at.is_(None), Upload.expires_at > now
+        )
+    )
+    if (pending or 0) >= settings.upload_max_pending_per_user:
+        raise ConflictError("Too many pending uploads; submit or remove some first")
+
+    data = await _read_limited(file, settings.upload_max_bytes)
+    if not data:
+        raise DomainValidationError("File is empty")
+    detected = detect_image_type(data[:16])
+    if detected is None:
+        raise DomainValidationError("Only JPEG, PNG and WebP images are accepted", code="bad_type")
+    declared = (file.content_type or "").lower()
+    if declared and declared != detected:
+        raise DomainValidationError(
+            "File content does not match its declared type", code="bad_type"
+        )
+
+    key = _object_key(detected)
+    await storage.put(key, data)
+    upload = Upload(
+        owner_id=principal.id,
+        object_key=key,
+        original_filename=sanitize_filename(file.filename),
+        content_type=detected,
+        file_size=len(data),
+        expires_at=now + timedelta(hours=settings.upload_pending_ttl_hours),
+    )
+    db.add(upload)
+    try:
+        await db.commit()
+    except Exception:
+        await storage.delete(key)
+        raise
+    return to_upload_out(upload, settings)
+
+
+async def delete_upload(
+    db: AsyncSession, storage: ObjectStorage, principal: Principal, upload_id: uuid.UUID
+) -> None:
+    upload = await db.scalar(
+        select(Upload).where(
+            Upload.id == upload_id, Upload.owner_id == principal.id, Upload.attached_at.is_(None)
+        )
+    )
+    if upload is None:
+        raise NotFoundError("Upload not found")
+    key = upload.object_key
+    await db.delete(upload)
+    await db.commit()
+    await storage.delete(key)
+
+
+async def attach_uploads(
+    db: AsyncSession,
+    storage: ObjectStorage,
+    principal: Principal,
+    issue_id: uuid.UUID,
+    upload_ids: list[uuid.UUID],
+    max_images: int,
+) -> int:
+    """Convert verified pending uploads into issue images (caller commits).
+
+    Every upload must belong to the caller, be unexpired, unattached, and present in storage.
+    """
+    unique_ids = list(dict.fromkeys(upload_ids))
+    if not unique_ids:
+        return 0
+    existing = await db.scalar(select(func.count()).where(IssueImage.issue_id == issue_id)) or 0
+    if existing + len(unique_ids) > max_images:
+        raise DomainValidationError(f"An issue can have at most {max_images} images")
+    now = datetime.now(UTC)
+    uploads = (
+        await db.scalars(
+            select(Upload)
+            .where(
+                Upload.id.in_(unique_ids),
+                Upload.owner_id == principal.id,
+                Upload.attached_at.is_(None),
+                Upload.expires_at > now,
+            )
+            .with_for_update()
+        )
+    ).all()
+    if len(uploads) != len(unique_ids):
+        raise DomainValidationError(
+            "One or more uploads are invalid, expired or already used", code="invalid_uploads"
+        )
+    for upload in uploads:
+        if not await storage.exists(upload.object_key):
+            raise DomainValidationError("An upload is missing from storage", code="invalid_uploads")
+        db.add(
+            IssueImage(
+                issue_id=issue_id,
+                uploaded_by=principal.id,
+                object_key=upload.object_key,
+                original_filename=upload.original_filename,
+                content_type=upload.content_type,
+                file_size=upload.file_size,
+            )
+        )
+        upload.attached_at = now
+        upload.issue_id = issue_id
+    return len(uploads)
+
+
+async def cleanup_expired_uploads(db: AsyncSession, storage: ObjectStorage) -> int:
+    """Delete expired, never-attached uploads and their objects."""
+    now = datetime.now(UTC)
+    expired = (
+        await db.scalars(
+            select(Upload).where(Upload.attached_at.is_(None), Upload.expires_at <= now)
+        )
+    ).all()
+    for upload in expired:
+        await storage.delete(upload.object_key)
+    if expired:
+        await db.execute(delete(Upload).where(Upload.id.in_([u.id for u in expired])))
+        await db.commit()
+    logger.info("cleaned up %d expired uploads", len(expired))
+    return len(expired)

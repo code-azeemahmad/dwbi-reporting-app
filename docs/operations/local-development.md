@@ -1,0 +1,63 @@
+# Local Development
+
+## Prerequisites
+
+- Docker with Compose v2.
+- Optional, for running tooling outside containers: Node.js 22 (`frontend/.nvmrc`; Vitest's jsdom needs 20.19 or later) and Python 3.12.
+
+## First run
+
+```bash
+cp .env.example .env
+# Fill in JWT_SECRET (at least 32 characters) and, optionally, SEED_* values:
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+
+docker compose up -d --build                         # db, backend (runs alembic upgrade head), frontend
+docker compose exec backend python -m app.cli seed --demo   # initial admin plus demo department and users
+```
+
+| Service | URL | Notes |
+|---|---|---|
+| frontend | http://localhost:3000 | Next.js dev server with hot reload |
+| backend | http://localhost:8000 (`/docs` for OpenAPI) | uvicorn `--reload`; source is bind-mounted |
+| db | localhost:5432 | PostgreSQL 17. All ports are bound to 127.0.0.1 only |
+
+Seeding is idempotent. `seed` creates the admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. `--demo` adds a sample department (CSE), a building, floors, rooms, categories and five demo users: `teacher@`, `officer@`, `chairman@`, `maintenance@` and `teacher2@example.edu`. Their password is `SEED_DEMO_PASSWORD`. The seed data is sample data only; nothing in the application code depends on it.
+
+## Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | Local database |
+| `BACKEND_PORT`, `FRONTEND_PORT` | Published ports |
+| `CORS_ORIGINS` | Comma-separated browser origins. Also used by the CSRF origin check |
+| `NEXT_PUBLIC_API_BASE_URL` | Backend URL as seen by the browser (inlined into the bundle) |
+| `JWT_SECRET` | Required, at least 32 characters |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` | Optional seed inputs |
+
+Backend settings with defaults (`backend/app/core/config.py`): `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS`, `LOGIN_RATE_LIMIT_*`, `LOCAL_STORAGE_ROOT`, `SIGNED_URL_TTL_SECONDS`, `UPLOAD_MAX_BYTES`, `UPLOAD_MAX_IMAGES_PER_ISSUE`, `UPLOAD_MAX_PENDING_PER_USER`, `UPLOAD_PENDING_TTL_HOURS`, `DELAY_THRESHOLD_DAYS`.
+
+## Everyday commands
+
+```bash
+# Backend: lint, format check, tests (the tests create and migrate a separate *_test database)
+docker compose exec backend sh -c "ruff check . && ruff format --check . && pytest -q"
+
+# Migrations
+docker compose exec backend alembic revision --autogenerate -m "describe change"
+docker compose exec backend alembic upgrade head
+docker compose exec backend alembic check          # fails if the models and migrations disagree
+
+# Frontend (inside the container, or on the host with Node 22)
+docker compose exec frontend sh -c "npm run typecheck && npm run lint && npm test"
+npm run build                                        # production build check
+
+# Housekeeping: delete unattached uploads past their TTL
+docker compose exec backend python -m app.cli cleanup-uploads
+```
+
+Uploaded images are stored in the `object-data` Docker volume (local object storage, ADR-005). `docker compose down -v` deletes the database and all uploaded files.
+
+## Safety
+
+Never run migrations against production or connect to AWS unless explicitly authorized. Do not print secret values when inspecting environment configuration.

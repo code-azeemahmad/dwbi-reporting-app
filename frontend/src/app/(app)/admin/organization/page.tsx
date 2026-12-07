@@ -1,0 +1,137 @@
+"use client";
+
+import { useState } from "react";
+
+import { PageHeader } from "@/components/shared/page-header";
+import { EntityColumn } from "@/features/admin/entity-column";
+import {
+  useBuildings,
+  useDepartments,
+  useFloors,
+  useOrgMutation,
+  useRooms,
+} from "@/features/organization/api";
+
+export default function OrganizationPage() {
+  const [deptId, setDeptId] = useState<string>();
+  const [buildingId, setBuildingId] = useState<string>();
+  const [floorId, setFloorId] = useState<string>();
+  const departments = useDepartments(true);
+  const buildings = useBuildings(deptId, true);
+  const floors = useFloors(buildingId, true);
+  const rooms = useRooms(floorId, true);
+  const saveDept = useOrgMutation("departments");
+  const saveBuilding = useOrgMutation("buildings");
+  const saveFloor = useOrgMutation("floors");
+  const saveRoom = useOrgMutation("rooms");
+
+  return (
+    <>
+      <PageHeader
+        title="Organization structure"
+        description="Departments, buildings, floors and rooms are configuration data. Deactivate instead of deleting so history stays intact."
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Organization" },
+        ]}
+      />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <EntityColumn
+          title="Departments"
+          items={departments.data?.map((d) => ({
+            id: d.id,
+            label: d.name,
+            sublabel: d.code,
+            is_active: d.is_active,
+            values: { name: d.name, code: d.code },
+          }))}
+          isPending={departments.isPending}
+          error={departments.error}
+          selectedId={deptId}
+          onSelect={(id) => {
+            setDeptId(id);
+            setBuildingId(undefined);
+            setFloorId(undefined);
+          }}
+          fields={[
+            { name: "name", label: "Department name", required: true },
+            { name: "code", label: "Code (e.g. CSE)", required: true },
+          ]}
+          save={saveDept.mutateAsync}
+        />
+        <EntityColumn
+          title="Buildings"
+          disabledReason={deptId ? undefined : "Select a department"}
+          items={buildings.data?.map((b) => ({
+            id: b.id,
+            label: b.name,
+            sublabel: b.address ?? undefined,
+            is_active: b.is_active,
+            values: { name: b.name, address: b.address ?? "" },
+          }))}
+          isPending={buildings.isPending}
+          error={buildings.error}
+          selectedId={buildingId}
+          onSelect={(id) => {
+            setBuildingId(id);
+            setFloorId(undefined);
+          }}
+          fields={[
+            { name: "name", label: "Building name", required: true },
+            { name: "address", label: "Address (optional)" },
+          ]}
+          parentBody={{ department_id: deptId }}
+          save={saveBuilding.mutateAsync}
+        />
+        <EntityColumn
+          title="Floors"
+          disabledReason={buildingId ? undefined : "Select a building"}
+          items={floors.data?.map((f) => ({
+            id: f.id,
+            label: f.name,
+            sublabel: `Level ${f.floor_number}`,
+            is_active: f.is_active,
+            values: { name: f.name, floor_number: String(f.floor_number) },
+          }))}
+          isPending={floors.isPending}
+          error={floors.error}
+          selectedId={floorId}
+          onSelect={setFloorId}
+          fields={[
+            { name: "name", label: "Floor name", required: true },
+            {
+              name: "floor_number",
+              label: "Level number",
+              type: "number",
+              required: true,
+            },
+          ]}
+          parentBody={{ building_id: buildingId }}
+          save={saveFloor.mutateAsync}
+        />
+        <EntityColumn
+          title="Rooms"
+          disabledReason={floorId ? undefined : "Select a floor"}
+          items={rooms.data?.map((r) => ({
+            id: r.id,
+            label: r.room_number,
+            sublabel: r.room_name ?? undefined,
+            is_active: r.is_active,
+            values: {
+              room_number: r.room_number,
+              room_name: r.room_name ?? "",
+            },
+          }))}
+          isPending={rooms.isPending}
+          error={rooms.error}
+          fields={[
+            { name: "room_number", label: "Room number", required: true },
+            { name: "room_name", label: "Room name (optional)" },
+          ]}
+          parentBody={{ floor_id: floorId }}
+          save={saveRoom.mutateAsync}
+        />
+      </div>
+    </>
+  );
+}

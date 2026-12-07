@@ -1,0 +1,51 @@
+# Project Tasks
+
+Status as of 2026-12-07. A task is checked only when it was implemented **and** verified (see `progress.md` for evidence).
+
+## Documentation baseline
+- [x] Read supplied project specification; generate docs and Claude Code configuration.
+- [x] Inspect the repository and reconcile documentation with reality.
+
+## Phase 1 — Project foundation
+- [x] Root `.gitignore`, `.env.example`; Docker Compose stack (db, backend, frontend) with health checks.
+- [x] FastAPI app factory, settings, JSON logging, async SQLAlchemy session, `/health` and `/health/ready`.
+- [x] Alembic (async) with baseline revision; `alembic check` clean.
+- [x] Next.js app with TanStack Query and a typed API client; backend status page.
+
+## Phase 2 — Database and authentication
+- [x] Models and migration for identity, organization and issues; role seed.
+- [x] Argon2 passwords; JWT access + rotating refresh tokens in HttpOnly cookies; logout; `/auth/me`.
+- [x] RBAC principal with department-scoped roles; Origin-check CSRF defence; login rate limiting (per IP+account and per account).
+- [x] Idempotent seed CLI (`seed`, `seed --demo`); role-aware app shell and login page.
+
+## Phase 3 — Department and room management
+- [x] Admin CRUD for departments, buildings, floors, rooms, categories (nothing hardcoded).
+- [x] Admin user management (create, roles per department, deactivate, password reset revokes sessions).
+
+## Phase 4 — Issue reporting and image storage
+- [x] Local object storage + signed URLs (ADR-005) in place of S3.
+- [x] Upload staging with magic-byte validation, size/count/pending limits, cleanup command.
+- [x] Issue creation (location validation, financial fields), numbering, teacher "My reports", issue detail.
+
+## Phase 5 — Convenience Officer workflow
+- [x] Transition matrix (ADR-006) with history for every change; reject/duplicate reasons.
+- [x] Assignment and reassignment to maintenance staff; maintenance work queue.
+- [x] Internal vs reporter-visible comments.
+
+## Phase 6 — Chairman
+- [x] Chairman approval for financial/critical issues; guard against downgrading to bypass it.
+- [x] Dashboards (status, priority, category, room, 6-month trend, critical, delayed, avg resolution) with table views.
+
+## Phase 7 — Notifications and polish
+- [x] In-app notifications (bell, list, mark read/all).
+- [x] Loading, empty, error and confirmation states; responsive layout; keyboard/skip link.
+- [x] Security review; all HIGH/MEDIUM findings and two LOW findings fixed with regression tests.
+
+## Phase 8 — Testing and deployment
+- [x] Backend pytest suite (416 tests) and API smoke script (`backend/scripts/smoke_test.py`).
+- [x] Frontend Vitest unit tests (27 tests).
+- [x] Production artifacts: frontend `runner` stage (standalone), `compose.prod.yaml`, Nginx template, `.env.production.example`.
+- [ ] Playwright E2E suite: not added (browser download impractical on current network; API journey covered by the smoke script).
+- [ ] **Needs approval:** EC2 provisioning, DNS/TLS certificates, deployment.
+- [ ] **Needs approval:** S3 storage adapter + IAM (ADR-002 vs ADR-005).
+- [ ] Shared rate-limit store before running more than one backend worker/host.

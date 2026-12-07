@@ -1,0 +1,67 @@
+"""FastAPI application factory. Run with: uvicorn app.main:create_app --factory"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.router import api_router
+from app.core.config import Settings, get_settings
+from app.core.csrf import OriginCheckMiddleware
+from app.core.errors import register_exception_handlers
+from app.core.logging import configure_logging
+from app.core.rate_limit import ACCOUNT_LIMIT_FACTOR, SlidingWindowRateLimiter
+from app.db.session import build_engine, build_sessionmaker
+from app.services.storage import LocalObjectStorage
+
+API_V1_PREFIX = "/api/v1"
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        engine = build_engine(settings)
+        app.state.sessionmaker = build_sessionmaker(engine)
+        try:
+            yield
+        finally:
+            await engine.dispose()
+
+    is_production = settings.app_env == "production"
+    app = FastAPI(
+        title=settings.app_name,
+        lifespan=lifespan,
+        # Interactive API docs are disabled in production.
+        docs_url=None if is_production else "/docs",
+        redoc_url=None,
+        openapi_url=None if is_production else "/openapi.json",
+    )
+    app.state.settings = settings
+    app.state.storage = LocalObjectStorage(settings.local_storage_root)
+    app.state.login_limiter = SlidingWindowRateLimiter(
+        settings.login_rate_limit_attempts, settings.login_rate_limit_window_seconds
+    )
+    # Per-account ceiling that rotating source IPs cannot bypass; looser so that one
+    # attacker cannot easily lock a legitimate user out from every network.
+    app.state.account_login_limiter = SlidingWindowRateLimiter(
+        settings.login_rate_limit_attempts * ACCOUNT_LIMIT_FACTOR,
+        settings.login_rate_limit_window_seconds,
+    )
+
+    register_exception_handlers(app)
+    # Middleware order: the last added runs first. CORS must wrap the origin check so
+    # rejected responses still carry CORS headers for allowed origins.
+    app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.cors_origins)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type"],
+    )
+    app.include_router(api_router, prefix=API_V1_PREFIX)
+    return app
