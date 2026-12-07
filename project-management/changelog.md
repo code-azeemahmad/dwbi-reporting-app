@@ -21,6 +21,14 @@
 - Admin: organization browser, categories and users share one row-actions menu with confirmation. Users render as cards on phones.
 - App shell: grouped sidebar with user block, page title in the mobile header, sidebar from 1024 px.
 
+### Added (owner decisions 2026-12-08)
+- Reopening (ADR-009): the reporter, officer or chairman can send a resolved or closed issue back to review with a required reason; it is re-approved and reassigned from scratch. The button reads "Reopen".
+- Supporting documents (ADR-010): PDFs on financial requests (10 MB, 5 per issue), downloaded through short-lived attachment links. Migration `5ad2f36ddd12` adds `issue_documents` with RLS; the Supabase bucket now also accepts `application/pdf`.
+- Email (ADR-011): optional SMTP email for status changes (reporter), assignments (staff) and approval requests (chairman), sent only after commit. Off unless `SMTP_HOST` is set.
+
+### Changed (decisions)
+- ADR-P001–P005, ADR-006 and ADR-007 accepted by the owner.
+
 ### Added (E2E)
 - Playwright browser E2E suite for journeys 1–8 (`frontend/e2e/`) and `scripts/e2e.sh`, which runs it against an isolated local stack. Not yet executed.
 

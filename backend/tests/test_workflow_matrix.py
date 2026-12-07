@@ -11,9 +11,16 @@ from app.services.workflow import ActorContext, IssueContext, allowed_targets, c
 OFFICER = ActorContext(is_officer=True)
 CHAIRMAN = ActorContext(is_chairman=True)
 ASSIGNEE = ActorContext(is_current_assignee=True)
-NOBODY = ActorContext()  # teacher/reporter, admin, unrelated staff
+REPORTER = ActorContext(is_reporter=True)
+NOBODY = ActorContext()  # other teachers, admin, unrelated staff
 
-ACTORS = {"officer": OFFICER, "chairman": CHAIRMAN, "assignee": ASSIGNEE, "nobody": NOBODY}
+ACTORS = {
+    "officer": OFFICER,
+    "chairman": CHAIRMAN,
+    "assignee": ASSIGNEE,
+    "reporter": REPORTER,
+    "nobody": NOBODY,
+}
 
 # (from, to) -> actors allowed, for an ordinary issue
 EXPECTED = {
@@ -26,6 +33,9 @@ EXPECTED = {
     (S.ASSIGNED, S.IN_PROGRESS): {"officer", "chairman", "assignee"},
     (S.IN_PROGRESS, S.RESOLVED): {"officer", "chairman", "assignee"},
     (S.RESOLVED, S.CLOSED): {"officer", "chairman"},
+    # Reopening (owner decision 2026-12-07): reporter or managers, reason required.
+    (S.RESOLVED, S.UNDER_REVIEW): {"officer", "chairman", "reporter"},
+    (S.CLOSED, S.UNDER_REVIEW): {"officer", "chairman", "reporter"},
 }
 
 
@@ -54,10 +64,29 @@ def test_assignment_transition_not_available_via_status_change() -> None:
         check_transition(CHAIRMAN, issue, S.ASSIGNED, None)
 
 
-def test_terminal_states_have_no_exits() -> None:
-    for terminal in (S.CLOSED, S.REJECTED, S.DUPLICATE):
-        issue = IssueContext(status=terminal, requires_chairman_approval=False)
-        assert allowed_targets(ActorContext(True, True, True), issue) == []
+EVERYONE = ActorContext(
+    is_officer=True, is_chairman=True, is_current_assignee=True, is_reporter=True
+)
+
+
+def test_rejected_and_duplicate_are_final() -> None:
+    for final in (S.REJECTED, S.DUPLICATE):
+        issue = IssueContext(status=final, requires_chairman_approval=False)
+        assert allowed_targets(EVERYONE, issue) == []
+
+
+def test_closed_issue_can_only_be_reopened() -> None:
+    issue = IssueContext(status=S.CLOSED, requires_chairman_approval=True)
+    assert allowed_targets(EVERYONE, issue) == [S.UNDER_REVIEW]
+
+
+@pytest.mark.parametrize("source", [S.RESOLVED, S.CLOSED])
+@pytest.mark.parametrize("reason", [None, "", "   "])
+def test_reopening_requires_reason(source: S, reason: str | None) -> None:
+    issue = IssueContext(status=source, requires_chairman_approval=False)
+
+    with pytest.raises(DomainValidationError):
+        check_transition(REPORTER, issue, S.UNDER_REVIEW, reason)
 
 
 @pytest.mark.parametrize("target", [S.REJECTED, S.DUPLICATE])

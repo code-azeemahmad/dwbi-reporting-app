@@ -45,6 +45,14 @@ def _error_code(response: httpx.Response) -> str:
     return str(body.get("code") or body.get("error") or body.get("statusCode") or "")
 
 
+def _with_download(url: str, download_name: str | None) -> str:
+    """Ask Supabase to serve the object as an attachment named `download_name`."""
+    if not download_name:
+        return url
+    separator = "&" if "?" in url else "?"
+    return f"{url}{separator}download={quote(download_name, safe='')}"
+
+
 class SupabaseObjectStorage:
     def __init__(
         self,
@@ -146,7 +154,9 @@ class SupabaseObjectStorage:
             if item.get("error") or not signed:
                 raise StorageUnavailableError("Image storage could not sign a URL")
             by_path[item["path"]] = self._storage_url + signed
-        return [by_path[p] for p in paths]
+        return [
+            _with_download(by_path[p], o.download_name) for p, o in zip(paths, objects, strict=True)
+        ]
 
     async def ensure_bucket(self, max_bytes: int, allowed_types: Sequence[str]) -> bool:
         """Create the private bucket if it is missing. Returns True when created."""

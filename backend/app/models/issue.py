@@ -123,6 +123,23 @@ class IssueImage(UUIDPrimaryKey, CreatedAt, Base):
     file_size: Mapped[int] = mapped_column(BigInteger)
 
 
+class IssueDocument(UUIDPrimaryKey, CreatedAt, Base):
+    """A supporting PDF (quotation, invoice) on a financial issue."""
+
+    __tablename__ = "issue_documents"
+
+    issue_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("issues.id", ondelete="CASCADE"), index=True
+    )
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    object_key: Mapped[str] = mapped_column(String(255), unique=True)
+    original_filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(50))
+    file_size: Mapped[int] = mapped_column(BigInteger)
+
+
 class IssueComment(UUIDPrimaryKey, Timestamps, Base):
     __tablename__ = "issue_comments"
 

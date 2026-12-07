@@ -16,6 +16,8 @@ FILES_PATH = "/api/v1/files"
 class SignedObject:
     key: str
     content_type: str
+    # When set, the link downloads as an attachment with this file name.
+    download_name: str | None = None
 
 
 def _b64(data: bytes) -> str:
@@ -31,10 +33,15 @@ def _signature(payload: str, settings: Settings) -> str:
     return _b64(hmac.new(secret, payload.encode(), hashlib.sha256).digest())
 
 
-def sign_object_url(key: str, content_type: str, settings: Settings) -> str:
+def sign_object_url(
+    key: str, content_type: str, settings: Settings, download_name: str | None = None
+) -> str:
     """Return a relative URL valid for `signed_url_ttl_seconds`."""
     expires = int(time.time()) + settings.signed_url_ttl_seconds
-    payload = _b64(json.dumps({"k": key, "t": content_type, "e": expires}).encode())
+    claims: dict[str, str | int] = {"k": key, "t": content_type, "e": expires}
+    if download_name:
+        claims["n"] = download_name
+    payload = _b64(json.dumps(claims).encode())
     return f"{FILES_PATH}/{payload}.{_signature(payload, settings)}"
 
 
@@ -48,6 +55,11 @@ def verify_object_token(token: str, settings: Settings) -> SignedObject | None:
         data = json.loads(_unb64(payload))
         if int(data["e"]) < time.time():
             return None
-        return SignedObject(key=str(data["k"]), content_type=str(data["t"]))
+        name = data.get("n")
+        return SignedObject(
+            key=str(data["k"]),
+            content_type=str(data["t"]),
+            download_name=str(name) if name else None,
+        )
     except (ValueError, KeyError, TypeError):
         return None

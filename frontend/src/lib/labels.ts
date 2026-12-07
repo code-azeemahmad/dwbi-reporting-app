@@ -59,6 +59,18 @@ export const TRANSITION_ACTIONS: Record<IssueStatus, string> = {
   duplicate: "Mark duplicate",
 };
 
+const REOPENABLE: IssueStatus[] = ["resolved", "closed"];
+
+/** Resolved/closed back to under review: the reporter or a manager reopens it. */
+export function isReopen(from: IssueStatus, to: IssueStatus): boolean {
+  return REOPENABLE.includes(from) && to === "under_review";
+}
+
+/** Button verb for moving an issue from one status to another. */
+export function transitionLabel(from: IssueStatus, to: IssueStatus): string {
+  return isReopen(from, to) ? "Reopen" : TRANSITION_ACTIONS[to];
+}
+
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",

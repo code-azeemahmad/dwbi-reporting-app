@@ -17,6 +17,7 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import build_engine, build_sessionmaker
 from app.seed import seeder
+from app.services.document_service import PDF_TYPE
 from app.services.storage import build_storage
 from app.services.upload_service import ALLOWED_TYPES, cleanup_expired_uploads
 
@@ -81,7 +82,7 @@ async def _init_storage() -> None:
 
     storage = SupabaseObjectStorage.from_settings(settings)
     try:
-        created = await storage.ensure_bucket(settings.upload_max_bytes, list(ALLOWED_TYPES))
+        created = await storage.ensure_bucket(settings.upload_max_bytes, [*ALLOWED_TYPES, PDF_TYPE])
     finally:
         await storage.aclose()
     state = "created" if created else "already present"

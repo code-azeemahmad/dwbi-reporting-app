@@ -13,6 +13,8 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import ACCOUNT_LIMIT_FACTOR, SlidingWindowRateLimiter
 from app.db.session import build_engine, build_sessionmaker
+from app.services.email_service import build_mailer
+from app.services.email_service import drain as drain_email
 from app.services.storage import build_storage
 
 API_V1_PREFIX = "/api/v1"
@@ -29,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            await drain_email()
             await app.state.storage.aclose()
             await engine.dispose()
 
@@ -43,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.storage = build_storage(settings)
+    app.state.mailer = build_mailer(settings)
     app.state.login_limiter = SlidingWindowRateLimiter(
         settings.login_rate_limit_attempts, settings.login_rate_limit_window_seconds
     )

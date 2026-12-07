@@ -78,7 +78,9 @@ class LocalObjectStorage:
         return await asyncio.to_thread(self.local_path(key).is_file)
 
     async def signed_urls(self, objects: Sequence[SignedObject]) -> list[str]:
-        return [sign_object_url(o.key, o.content_type, self._settings) for o in objects]
+        return [
+            sign_object_url(o.key, o.content_type, self._settings, o.download_name) for o in objects
+        ]
 
     async def aclose(self) -> None:
         return None

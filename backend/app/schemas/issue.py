@@ -81,6 +81,7 @@ class IssuePermissions(Schema):
     can_comment_reporter_visible: bool
     can_add_images: bool
     can_remove_any_image: bool
+    can_add_documents: bool
     can_set_priority: bool
 
 
@@ -147,6 +148,10 @@ class ImageOut(Schema):
     uploaded_by: PersonRef
     created_at: datetime
     url: str
+
+
+class DocumentOut(ImageOut):
+    """Same shape as an image; `url` is a short-lived download link."""
 
 
 class UploadOut(Schema):

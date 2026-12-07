@@ -43,6 +43,8 @@ def make_settings(**overrides: object) -> Settings:
         "storage_backend": "local",
         "supabase_url": None,
         "supabase_secret_key": None,
+        # Pinned for the same reason: tests must never send real email.
+        "smtp_host": None,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)

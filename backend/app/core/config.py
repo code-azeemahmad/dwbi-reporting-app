@@ -49,11 +49,23 @@ class Settings(BaseSettings):
     signed_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
     upload_max_bytes: int = Field(default=10 * MEBIBYTE, ge=1024)
     upload_max_images_per_issue: int = Field(default=10, ge=1, le=50)
+    upload_max_documents_per_issue: int = Field(default=5, ge=1, le=20)
     upload_max_pending_per_user: int = Field(default=20, ge=1)
     upload_pending_ttl_hours: int = Field(default=24, ge=1)
 
     # Workflow
     delay_threshold_days: int = Field(default=7, ge=1)
+
+    # Email for key events (off unless SMTP_HOST is set). Sent after the database commit.
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str | None = None  # e.g. "Facility Issues <no-reply@example.edu>"
+    smtp_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    # Base URL of the web app for links in emails; defaults to the first CORS origin.
+    app_public_url: str | None = None
 
     @field_validator("database_url")
     @classmethod
@@ -86,6 +98,16 @@ class Settings(BaseSettings):
             raise ValueError("SUPABASE_SECRET_KEY is required when STORAGE_BACKEND=supabase")
         if not self.supabase_storage_bucket.startswith(SUPABASE_BUCKET_PREFIX):
             raise ValueError(f"SUPABASE_STORAGE_BUCKET must start with '{SUPABASE_BUCKET_PREFIX}'")
+        return self
+
+    @model_validator(mode="after")
+    def require_smtp_settings(self) -> "Settings":
+        if not self.smtp_host:
+            return self
+        if not self.smtp_from:
+            raise ValueError("SMTP_FROM is required when SMTP_HOST is set")
+        if self.smtp_security == "none" and self.app_env == "production":
+            raise ValueError("SMTP_SECURITY=none is not allowed in production")
         return self
 
     @property

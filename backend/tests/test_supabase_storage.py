@@ -80,6 +80,31 @@ async def test_signed_urls_are_batched_and_returned_in_request_order() -> None:
     await storage.aclose()
 
 
+async def test_document_urls_request_an_attachment_download() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths = json.loads(request.content)["paths"]
+        return httpx.Response(
+            200,
+            json=[
+                {"path": p, "signedURL": f"/object/sign/{BUCKET}/{p}?token=t", "error": None}
+                for p in paths
+            ],
+        )
+
+    storage, _ = _storage(handler)
+
+    [image_url, doc_url] = await storage.signed_urls(
+        [
+            SignedObject("images/a.png", "image/png"),
+            SignedObject("documents/b.pdf", "application/pdf", "Quote 1&2.pdf"),
+        ]
+    )
+
+    assert image_url.endswith("?token=t")
+    assert doc_url.endswith("documents/b.pdf?token=t&download=Quote%201%262.pdf")
+    await storage.aclose()
+
+
 async def test_signed_urls_with_no_objects_makes_no_request() -> None:
     storage, seen = _storage(lambda r: httpx.Response(500))
 

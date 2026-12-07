@@ -45,6 +45,20 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Image bucket `dwbi_project-images` is private; the browser gets only short-lived signed URLs after API authorisation.
 - The test suite refuses a Supabase `TEST_DATABASE_URL`.
 
+## Supporting documents (ADR-010)
+
+- PDF only: checked by the `%PDF-` file signature and the declared type, size-limited while streaming, at most 5 per issue, financial issues only.
+- Server-generated object keys under `documents/`; client file names are sanitized and used only as the download name.
+- Links are short-lived and force a download (`Content-Disposition: attachment`) both for local signed URLs and Supabase (`download=`), so a PDF is never rendered inline on the API origin. Local file responses keep `nosniff` and a sandboxing CSP.
+- Listing re-authorizes the issue first (404 for issues the user cannot see), like images.
+
+## Email (ADR-011)
+
+- SMTP credentials are server-only settings (`SMTP_PASSWORD` is a secret) and are never logged. Delivery errors are logged by exception type and message count only.
+- Sent only after the database commit, never to the acting user or deactivated accounts. Subject and recipient headers reject line breaks (header injection).
+- Emails carry what the recipient can already see in the app: issue number, title, status, the reporter-visible reason, and a link. Internal comments are never emailed.
+- `SMTP_SECURITY=none` is refused in production. Tests pin `SMTP_HOST` to empty and never send email.
+
 ## Application security
 
 - Validate all inputs with Pydantic/Zod and domain checks.

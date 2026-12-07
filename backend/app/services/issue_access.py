@@ -84,6 +84,7 @@ class IssueAccess:
             is_officer=self.is_officer,
             is_chairman=self.is_chairman,
             is_current_assignee=self.is_current_assignee,
+            is_reporter=self.is_reporter,
         )
 
     def workflow_issue(self) -> IssueContext:
@@ -114,6 +115,15 @@ class IssueAccess:
             IssueStatus.ASSIGNED,
             IssueStatus.IN_PROGRESS,
         ):
+            return True
+        return self.can_manage
+
+    @property
+    def can_add_documents(self) -> bool:
+        """Supporting PDFs: financial issues only; the reporter until review ends."""
+        if not self.category.is_financial:
+            return False
+        if self.is_reporter and self.status in (IssueStatus.SUBMITTED, IssueStatus.UNDER_REVIEW):
             return True
         return self.can_manage
 

@@ -40,6 +40,7 @@ from app.schemas.issue import (
     StatusChange,
     StatusHistoryOut,
 )
+from app.services import email_service as email
 from app.services import notification_service as notes
 from app.services import upload_service, workflow
 from app.services.issue_access import (
@@ -291,6 +292,7 @@ def _permissions(access: IssueAccess) -> IssuePermissions:
         and (access.is_manager or access.is_reporter),
         can_add_images=access.can_add_images,
         can_remove_any_image=access.can_manage,
+        can_add_documents=access.can_add_documents,
         can_set_priority=access.can_manage or access.can_edit_details,
     )
 
@@ -418,9 +420,11 @@ async def _validate_duplicate_target(
         raise DomainValidationError("The original issue must be another issue in this department")
 
 
-def _status_recipients(access: IssueAccess, target: IssueStatus, managers: set) -> set:
+def _status_recipients(
+    access: IssueAccess, target: IssueStatus, managers: set, reopened: bool
+) -> set:
     recipients = {access.issue.created_by}
-    if target == IssueStatus.RESOLVED:
+    if target == IssueStatus.RESOLVED or reopened:
         recipients |= managers
     return recipients
 
@@ -442,10 +446,17 @@ async def change_status(
         issue.duplicate_of_id = data.duplicate_of_id
 
     old_status = issue.status
+    reopened = workflow.is_reopen(IssueStatus(old_status), data.status)
     now = datetime.now(UTC)
     issue.status = data.status
     assignment = await current_assignment(db, issue.id)
-    if data.status == IssueStatus.RESOLVED:
+    if reopened:
+        # Back to review: the issue is re-approved and reassigned from scratch.
+        issue.resolved_at = None
+        issue.closed_at = None
+        if assignment is not None:
+            assignment.unassigned_at = now
+    elif data.status == IssueStatus.RESOLVED:
         issue.resolved_at = now
         if assignment is not None:
             assignment.completed_at = now
@@ -460,7 +471,7 @@ async def change_status(
             reason=data.reason or None,
         )
     )
-    await _notify_status_change(db, principal, access, data, assignment)
+    await _notify_status_change(db, principal, access, data, assignment, reopened=reopened)
     await db.commit()
     return await get_issue_detail(db, settings, principal, issue_id)
 
@@ -471,6 +482,8 @@ async def _notify_status_change(
     access: IssueAccess,
     data: StatusChange,
     assignment: IssueAssignment | None,
+    *,
+    reopened: bool = False,
 ) -> None:
     issue = access.issue
     label = data.status.value.replace("_", " ")
@@ -478,16 +491,22 @@ async def _notify_status_change(
     if data.reason:
         message += f": {data.reason}"
     managers = await notes.department_managers(db, issue.department_id)
-    recipients = _status_recipients(access, data.status, managers)
+    recipients = _status_recipients(access, data.status, managers, reopened)
     if assignment is not None:
         recipients.add(assignment.assigned_to)
+    title = (
+        f"{issue.issue_number} was reopened" if reopened else f"{issue.issue_number} is now {label}"
+    )
     notes.notify(
         db,
         recipients,
         actor_id=principal.id,
         issue=issue,
-        title=f"{issue.issue_number} is now {label}",
+        title=title,
         message=message,
+    )
+    await email.queue_email(
+        db, [issue.created_by], actor_id=principal.id, issue=issue, subject=title, message=message
     )
     awaiting_chairman = (
         data.status == IssueStatus.UNDER_REVIEW
@@ -502,6 +521,14 @@ async def _notify_status_change(
             issue=issue,
             title=f"Approval required: {issue.issue_number}",
             message="A financial or critical issue is awaiting chairman approval",
+        )
+        await email.queue_email(
+            db,
+            chairmen,
+            actor_id=principal.id,
+            issue=issue,
+            subject=f"Approval required: {issue.issue_number}",
+            message="A financial or critical issue is awaiting your approval.",
         )
 
 

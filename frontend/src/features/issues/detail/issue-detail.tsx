@@ -28,6 +28,7 @@ import { AssignPanel } from "./assign-panel";
 import { Comments } from "./comments";
 import { EditIssueDialog } from "./edit-dialog";
 import { AssignmentHistory, HistoryTimeline } from "./history";
+import { Documents } from "./documents";
 import { ImageGallery } from "./image-gallery";
 import { WorkflowActions } from "./workflow-actions";
 
@@ -109,7 +110,8 @@ export function IssueDetail({ id }: { id: string }) {
   const staffView =
     issue.permissions.can_comment_internal ||
     issue.permissions.allowed_transitions.length > 0;
-  // Mirrors the API rule: managers may remove any image; reporters their own before review.
+  // Mirrors the API rule for images and documents: managers may remove any;
+  // reporters their own before review.
   const canDelete = (image: IssueImage) =>
     issue.permissions.can_remove_any_image ||
     (issue.permissions.can_edit && image.uploaded_by.id === me?.id);
@@ -191,6 +193,7 @@ export function IssueDetail({ id }: { id: string }) {
             </p>
           </SectionCard>
           <ImageGallery issue={issue} canDelete={canDelete} />
+          <Documents issue={issue} canDelete={canDelete} />
           <Comments issue={issue} />
         </div>
         <div className="min-w-0 space-y-6">

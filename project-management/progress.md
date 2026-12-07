@@ -109,13 +109,30 @@ Checked: `tsc --noEmit`, `eslint`, `prettier` clean. The runner started the E2E 
 
 **Not executed.** The Playwright browser image (`mcr.microsoft.com/playwright:v1.65.2-noble`, ~2 GB) could not be downloaded: the registry ran at ~17–25 KB/s, and the Debian mirrors needed for a local Chromium install ran at ~3–6 KB/s. Next step: run `scripts/e2e.sh` on a better connection, then fix any selector or timing failures. Until then the suite is unverified.
 
+## Owner decisions and new features (2026-12-08)
+
+Accepted: ADR-P001–P005, ADR-006, ADR-007. New: ADR-009 (reopening), ADR-010 (PDF supporting documents), ADR-011 (SMTP email). All three were built test-first.
+
+| Check | Command | Result |
+|---|---|---|
+| Backend | `docker compose exec -T backend pytest -q` | 563 passed (adds reopen matrix rows and API tests, 9 document tests, 12 email tests, 1 Supabase download-link test) |
+| Backend lint | `ruff check app tests && ruff format --check app tests` | clean |
+| Migration `5ad2f36ddd12` | upgrade, `alembic check`, downgrade/upgrade on the test DB | clean |
+| Frontend | `vitest run` (62), `tsc --noEmit`, `eslint src e2e`, `prettier --check src e2e` (node:22-slim) | passed, clean |
+| Compose | `docker compose config -q`; prod with dummy env | valid |
+
+Applied to Supabase: `alembic upgrade head` ran `5ad2f36ddd12`. Verified `issue_documents` has RLS, the deny policy, no `anon`/`authenticated` access and `service_role` access. The `dwbi_project-images` bucket's allowed types now include `application/pdf` (still private, 10 MiB). A live PDF round trip through Supabase Storage returned the exact bytes with `Content-Disposition: attachment; filename="Quote 1.pdf"`, and the object was deleted afterwards.
+
+Email is not configured: `SMTP_HOST` is empty, so nothing is sent until the owner adds SMTP settings to `.env` (see `.env.example`). No real email was sent during development; the SMTP code is tested against a fake `smtplib`.
+
+Not covered by E2E yet: reopening, documents and email (the E2E suite has not run at all; see above).
+
 ## Awaiting owner decision
 
-1. Provisional ADRs: P001–P005, ADR-005 (local storage), ADR-006 (transition matrix), ADR-007 (numbering, global categories, multi-department roles, manual duplicates, 7-day delay threshold, no supporting documents, comment rules). See `docs/architecture/decisions.md`.
-2. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
-3. Product gaps: supporting documents for financial requests; reopening closed issues; email notifications.
-4. Repository name `dwbi-reporting-app` vs the documented product name.
+1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
+2. Repository name `dwbi-reporting-app` vs the documented product name.
+3. Optional: revoke `EXECUTE` on `public.rls_auto_enable()` (SQL above).
 
 ## Next action
 
-Run `scripts/e2e.sh` once the Playwright image can be downloaded. Owner review of the provisional decisions above and of the product gaps; AWS deployment work still awaits approval.
+Run `scripts/e2e.sh` once the Playwright image can be downloaded. Configure SMTP if email is wanted. AWS deployment work still awaits approval.

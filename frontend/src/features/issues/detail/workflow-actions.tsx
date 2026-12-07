@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api-client";
-import { STATUS_LABELS, TRANSITION_ACTIONS } from "@/lib/labels";
+import { STATUS_LABELS, isReopen, transitionLabel } from "@/lib/labels";
 import type { IssueDetail, IssueStatus } from "@/types/api";
 
 import { useChangeStatus } from "../api";
@@ -26,7 +26,10 @@ export function WorkflowActions({ issue }: { issue: IssueDetail }) {
   const transitions = issue.permissions.allowed_transitions;
   if (transitions.length === 0) return null;
 
-  const needsReason = target !== null && NEEDS_REASON.includes(target);
+  const needsReason =
+    target !== null &&
+    (NEEDS_REASON.includes(target) || isReopen(issue.status, target));
+  const label = (t: IssueStatus) => transitionLabel(issue.status, t);
   const close = () => {
     setTarget(null);
     setReason("");
@@ -62,20 +65,20 @@ export function WorkflowActions({ issue }: { issue: IssueDetail }) {
             variant={DESTRUCTIVE.includes(t) ? "outline" : "default"}
             onClick={() => setTarget(t)}
           >
-            {TRANSITION_ACTIONS[t]}
+            {label(t)}
           </Button>
         ))}
       </div>
       <ConfirmDialog
         open={target !== null}
         onOpenChange={(open) => !open && close()}
-        title={target ? `${TRANSITION_ACTIONS[target]}?` : ""}
+        title={target ? `${label(target)}?` : ""}
         description={
           target
             ? `${issue.issue_number} will move from ${STATUS_LABELS[issue.status]} to ${STATUS_LABELS[target]}.`
             : ""
         }
-        confirmLabel={target ? TRANSITION_ACTIONS[target] : "Confirm"}
+        confirmLabel={target ? label(target) : "Confirm"}
         destructive={target !== null && DESTRUCTIVE.includes(target)}
         pending={change.isPending}
         onConfirm={confirm}
@@ -94,7 +97,9 @@ export function WorkflowActions({ issue }: { issue: IssueDetail }) {
             />
             {needsReason && !reason.trim() && (
               <p className="text-sm text-muted-foreground">
-                A reason is shared with the reporter.
+                {target !== null && isReopen(issue.status, target)
+                  ? "Explain what is still wrong. The reason is kept in the history."
+                  : "A reason is shared with the reporter."}
               </p>
             )}
           </div>

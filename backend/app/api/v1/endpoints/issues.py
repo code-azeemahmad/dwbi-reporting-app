@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 
 from app.dependencies.auth import CurrentPrincipal, DbSession, SettingsDep, StorageDep
 from app.models.enums import IssuePriority, IssueStatus
@@ -14,6 +14,7 @@ from app.schemas.issue import (
     AttachImages,
     CommentCreate,
     CommentOut,
+    DocumentOut,
     ImageOut,
     IssueCreate,
     IssueDetail,
@@ -22,7 +23,13 @@ from app.schemas.issue import (
     StatusChange,
     StatusHistoryOut,
 )
-from app.services import assignment_service, comment_service, image_service, issue_service
+from app.services import (
+    assignment_service,
+    comment_service,
+    document_service,
+    image_service,
+    issue_service,
+)
 from app.services.issue_service import SORTS, IssueFilters
 
 router = APIRouter(prefix="/issues", tags=["issues"])
@@ -146,6 +153,39 @@ async def delete_image(
     storage: StorageDep,
 ) -> Response:
     await image_service.delete_image(db, storage, principal, issue_id, image_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{issue_id}/documents", response_model=list[DocumentOut])
+async def list_documents(
+    issue_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession, storage: StorageDep
+):
+    return await document_service.list_documents(db, storage, principal, issue_id)
+
+
+@router.post(
+    "/{issue_id}/documents", response_model=DocumentOut, status_code=status.HTTP_201_CREATED
+)
+async def add_document(
+    issue_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    db: DbSession,
+    settings: SettingsDep,
+    storage: StorageDep,
+    file: UploadFile = File(...),  # noqa: B008
+):
+    return await document_service.add_document(db, storage, settings, principal, issue_id, file)
+
+
+@router.delete("/{issue_id}/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_document(
+    issue_id: uuid.UUID,
+    document_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    db: DbSession,
+    storage: StorageDep,
+) -> Response:
+    await document_service.delete_document(db, storage, principal, issue_id, document_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

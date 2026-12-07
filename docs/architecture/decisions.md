@@ -24,35 +24,35 @@ Record material technical decisions here. Do not rewrite history; add a dated de
 - Decision: Every protected backend operation enforces role and department scope.
 - Reason: Frontend route protection cannot prevent direct API access or IDOR.
 
-## Decisions pending
+## Decisions that were pending (all resolved)
 
 ### ADR-P001: New-report image upload staging
-- Status: Proposed / needs approval
+- Status: Resolved. Accepted as implemented; see the "→ Accepted" entry below
 - Question: How does the system authorize presigned uploads before a final issue ID exists?
 - Options to evaluate: draft issue record; upload session with server-generated UUID; temporary staging prefix with ownership metadata.
 - Required properties: user ownership, expiration, completion verification, cleanup, no cross-user attachment.
 
 ### ADR-P002: Refresh-token persistence
-- Status: Proposed / needs approval
+- Status: Resolved. Accepted as implemented; see the "→ Accepted" entry below
 - Question: Where are refresh tokens or token identifiers stored, rotated, and revoked?
 - Required properties: rotation, reuse detection strategy, logout/revocation, secure browser storage.
 
 ### ADR-P003: Maintenance staff identity model
-- Status: Proposed / needs approval
+- Status: Resolved. Accepted as implemented; see the "→ Accepted" entry below
 - Question: Is maintenance staff a fifth role, an external assignee record, or a user type with scoped access?
 - Impact: assignment, status updates, login, dashboard, and notification permissions.
 
 ### ADR-P004: Financial approval policy
-- Status: Proposed / needs approval
+- Status: Resolved. Accepted as implemented; see the "→ Accepted" entry below
 - Question: Which role approves financial requests and what thresholds/evidence are required?
 
 ### ADR-P005: Notification reliability
-- Status: Proposed / needs approval
+- Status: Resolved. Accepted as implemented; see the "→ Accepted" entry below
 - Question: Should notifications be created in the same transaction or through an outbox/background worker?
 
-## Provisional decisions (implemented 2026-12-07, awaiting owner review)
+## Decisions implemented 2026-12-07 (accepted by the owner on 2026-12-08)
 
-The project owner authorized autonomous implementation of all phases and asked that items requiring approval be left for review. The following pending decisions blocked implementation, so a conservative default was implemented and is marked **Provisional**. Each is isolated so it can be changed without redesign.
+The project owner authorized autonomous implementation of all phases and asked that items requiring approval be left for review. The following pending decisions blocked implementation, so a conservative default was implemented and marked Provisional. The owner accepted all of them on 2026-12-08. Each stays isolated so it can be changed without redesign.
 
 ### ADR-005: Local object storage instead of AWS S3 (owner instruction)
 - Status: Accepted (owner instruction, 2026-12-07)
@@ -72,24 +72,30 @@ The project owner authorized autonomous implementation of all phases and asked t
   - Data: fresh schema plus seed. Local data is not copied (owner choice).
 - Consequences: Every future migration that adds a table must enable RLS and add the same deny policy. `tests/test_schema_isolation.py` fails otherwise. The direct connection (`db.<ref>.supabase.co`) is IPv6-only, so the session pooler (port 5432, `?ssl=require`) is used. The transaction pooler (port 6543) is not supported, because asyncpg prepared statements need session mode.
 
-### ADR-P001 → Provisional: Upload staging via owned pending uploads
+### ADR-P001 → Accepted: Upload staging via owned pending uploads
+- Status: Accepted (owner, 2026-12-08)
 - Decision: The browser uploads each image to `POST /api/v1/uploads` (multipart). The API validates type by file signature (JPEG/PNG/WebP), size and the per-user pending limit, stores the object under a server-generated key, and records an `uploads` row owned by the user with an expiry. `POST /issues` accepts `upload_ids`; the service verifies each is owned by the caller, unexpired and unattached, then converts them to `issue_images` in the same transaction as the issue. Adding images to an existing issue uses the same flow. Expired unattached uploads are deleted by `python -m app.cli cleanup-uploads`.
 - Satisfies: ownership, expiry, verification before submission, cleanup, no cross-user attachment.
 
-### ADR-P002 → Provisional: Refresh tokens
+### ADR-P002 → Accepted: Refresh tokens
+- Status: Accepted (owner, 2026-12-08)
 - Decision: A short-lived JWT access token (15 min) and an opaque refresh token (7 days), both in HttpOnly, SameSite=Lax cookies (Secure in production). Refresh tokens are stored as SHA-256 hashes in `refresh_tokens` with a `family_id`. Each refresh rotates the token; reusing a rotated token revokes the whole family. Logout revokes the presented token. State-changing requests must carry an allowed `Origin` (CSRF defence in addition to SameSite).
 
-### ADR-P003 → Provisional: Maintenance staff is a fifth, department-scoped role
+### ADR-P003 → Accepted: Maintenance staff is a fifth, department-scoped role
+- Status: Accepted (owner, 2026-12-08)
 - Decision: Role `maintenance_staff`. Maintenance staff can sign in, see only issues currently assigned to them (a reassigned staff member loses access, including to internal comments), comment on them (internal visibility), and move them Assigned → In Progress → Resolved.
 
-### ADR-P004 → Provisional: Financial approval
+### ADR-P004 → Accepted: Financial approval
+- Status: Accepted (owner, 2026-12-08)
 - Decision: Issues in a category flagged `is_financial`, and issues with priority `critical`, can be approved (Under Review → Approved) only by the Chairman. Other issues can be approved by the Convenience Officer or the Chairman. No monetary thresholds are implemented.
 - Guard (security review, 2026-12-07): once an issue requires chairman approval, only the Chairman may lower its priority from `critical` or move it to a non-financial category. Otherwise an officer could downgrade the issue and approve it alone (error code `chairman_approval_required`).
 
-### ADR-P005 → Provisional: Notifications in the same transaction
-- Decision: Notification rows are written in the same database transaction as the triggering change. No outbox or worker. Email remains deferred.
+### ADR-P005 → Accepted: Notifications in the same transaction
+- Status: Accepted (owner, 2026-12-08)
+- Decision: Notification rows are written in the same database transaction as the triggering change. No outbox or worker. Email is sent after commit (ADR-011).
 
-### ADR-006 → Provisional: Status transition matrix
+### ADR-006 → Accepted: Status transition matrix
+- Status: Accepted (owner, 2026-12-08)
 | From | To | Allowed roles | Reason required |
 |---|---|---|---|
 | submitted | under_review | officer, chairman | no |
@@ -100,14 +106,34 @@ The project owner authorized autonomous implementation of all phases and asked t
 | assigned | in_progress | assigned maintenance staff, officer, chairman | no |
 | in_progress | resolved | assigned maintenance staff, officer, chairman | no |
 | resolved | closed | officer, chairman | no |
-- Reopening and transitions out of closed/rejected/duplicate are **not** supported until approved.
+| resolved, closed | under_review (reopen) | reporter, officer, chairman | yes |
+- Rejected and duplicate are final. Reopening is described in ADR-009.
 - System administrators manage configuration and have read-only system-wide issue visibility; they do not drive the workflow.
 
-### ADR-007 → Provisional: Other open product details
+### ADR-007 → Accepted: Other open product details
+- Status: Accepted (owner, 2026-12-08)
 - Issue number: `{DEPARTMENT_CODE}-{YEAR}-{NNNNN}`, sequential per department and year (row-locked counter table).
 - Categories are global (not per department).
 - A user may hold roles in several departments (`user_roles.department_id`); the system administrator role has a null department (system-wide).
 - Duplicate detection is manual (officer/chairman marks it and may reference the original issue).
 - "Delayed" means an issue not in resolved/closed/rejected/duplicate that is older than `DELAY_THRESHOLD_DAYS` (default 7).
-- Financial issue fields: `estimated_cost`, `requested_budget`, `justification`. Supporting **documents** (non-image files) are not implemented, pending a decision on allowed formats.
+- Financial issue fields: `estimated_cost`, `requested_budget`, `justification`. Supporting documents: PDF only (ADR-010).
 - Teachers see only reporter-visible comments and can post only reporter-visible comments.
+
+## Decisions from the owner, 2026-12-08
+
+### ADR-009: Reopening resolved or closed issues
+- Status: Accepted (owner, 2026-12-08)
+- Decision: The reporter, the convenience officer or the chairman can move a resolved or closed issue back to `under_review`. A reason is required and recorded in the status history. Rejected and duplicate issues stay final.
+- On reopen, `resolved_at` and `closed_at` are cleared and the current assignment is ended (`unassigned_at`), so the issue is approved and assigned again; the previous assignee loses access until reassigned. The department's officers and chairman are notified.
+
+### ADR-010: Supporting documents for financial requests
+- Status: Accepted (owner, 2026-12-08)
+- Decision: PDF only, at most 10 MB each (`UPLOAD_MAX_BYTES`) and 5 per issue (`UPLOAD_MAX_DOCUMENTS_PER_ISSUE`), only on issues in a financial category. Checked by file signature (`%PDF-`) and declared type. Stored under a server-generated `documents/...` key in the same private bucket (`application/pdf` added to its allowed types), metadata in `issue_documents` (RLS deny policy like every table).
+- Uploaded directly to an existing issue (`POST /issues/{id}/documents`), not staged. The reporter can add documents while the issue is submitted or under review, managers until it is resolved. Removal follows the image rule. Links are short-lived and download as attachments (`Content-Disposition: attachment`), never rendered inline on the API origin.
+
+### ADR-011: Email for key events over SMTP
+- Status: Accepted (owner, 2026-12-08)
+- Decision: Generic SMTP (stdlib `smtplib` in a worker thread; no new dependency), configured by `SMTP_*` settings and off while `SMTP_HOST` is empty. Emails: status changes to the reporter, assignment to the staff member, approval requests to the chairman. Never to the acting user or deactivated users.
+- Messages are queued on the database session during the request and handed to a background task only after a successful commit (SQLAlchemy `after_commit`); a rollback discards them. Delivery failures are logged by error type only and never fail the request. No retry queue: a lost email is acceptable because the in-app notification is the record.
+

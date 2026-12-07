@@ -52,6 +52,8 @@ async def get_file(token: str, settings: SettingsDep, storage: StorageDep) -> Fi
     return FileResponse(
         path,
         media_type=signed.content_type,
+        # Documents download as attachments; images render inline.
+        filename=signed.download_name,
         headers={
             "Cache-Control": f"private, max-age={settings.signed_url_ttl_seconds}",
             "X-Content-Type-Options": "nosniff",

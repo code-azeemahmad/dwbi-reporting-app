@@ -20,6 +20,14 @@ services:
       SUPABASE_URL: ${SUPABASE_URL:?required, https://<project-ref>.supabase.co}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?required, server-only secret key}
       SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-dwbi_project-images}
+      # Email for key events; off while SMTP_HOST is empty.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      APP_PUBLIC_URL: ${PUBLIC_ORIGIN:?required}
     # Controlled, one-shot migration step; the API only starts after it succeeds.
     command: ["alembic", "upgrade", "head"]
     restart: "no"

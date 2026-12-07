@@ -8,6 +8,7 @@ import type {
   Comment,
   CommentVisibility,
   IssueDetail,
+  IssueDocument,
   IssueImage,
   IssueListItem,
   IssuePriority,
@@ -67,6 +68,17 @@ export function useIssueImages(id: string) {
     queryKey: issueKeys.part(id, "images"),
     queryFn: () => api.get<IssueImage[]>(`/issues/${id}/images`),
     // Signed URLs are short-lived; refresh well before they expire.
+    staleTime: 60_000,
+    refetchInterval: 4 * 60_000,
+  });
+}
+
+export function useIssueDocuments(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: issueKeys.part(id, "documents"),
+    queryFn: () => api.get<IssueDocument[]>(`/issues/${id}/documents`),
+    enabled,
+    // Download links are short-lived; refresh well before they expire.
     staleTime: 60_000,
     refetchInterval: 4 * 60_000,
   });
@@ -175,6 +187,27 @@ export function useDeleteImage(id: string) {
   return useMutation({
     mutationFn: (imageId: string) =>
       api.delete<void>(`/issues/${id}/images/${imageId}`),
+    onSuccess: invalidate,
+  });
+}
+
+export function useAddDocument(id: string) {
+  const invalidate = useInvalidateIssue(id);
+  return useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return api.post<IssueDocument>(`/issues/${id}/documents`, form);
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteDocument(id: string) {
+  const invalidate = useInvalidateIssue(id);
+  return useMutation({
+    mutationFn: (documentId: string) =>
+      api.delete<void>(`/issues/${id}/documents/${documentId}`),
     onSuccess: invalidate,
   });
 }

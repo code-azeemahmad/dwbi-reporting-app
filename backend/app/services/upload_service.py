@@ -41,7 +41,7 @@ def sanitize_filename(name: str | None) -> str:
     return cleaned[:200]
 
 
-async def _read_limited(file: UploadFile, limit: int) -> bytes:
+async def read_limited(file: UploadFile, limit: int) -> bytes:
     chunks: list[bytes] = []
     size = 0
     while chunk := await file.read(READ_CHUNK):
@@ -89,7 +89,7 @@ async def create_upload(
     if (pending or 0) >= settings.upload_max_pending_per_user:
         raise ConflictError("Too many pending uploads; submit or remove some first")
 
-    data = await _read_limited(file, settings.upload_max_bytes)
+    data = await read_limited(file, settings.upload_max_bytes)
     if not data:
         raise DomainValidationError("File is empty")
     detected = detect_image_type(data[:16])

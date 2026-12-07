@@ -112,6 +112,7 @@ export interface IssuePermissions {
   can_comment_reporter_visible: boolean;
   can_add_images: boolean;
   can_remove_any_image: boolean;
+  can_add_documents: boolean;
   can_set_priority: boolean;
 }
 
@@ -160,6 +161,9 @@ export interface IssueImage {
   created_at: string;
   url: string;
 }
+
+/** Supporting PDF; `url` is a short-lived download link. */
+export type IssueDocument = IssueImage;
 
 export interface UploadResult {
   id: string;

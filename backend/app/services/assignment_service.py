@@ -18,9 +18,14 @@ from app.core.permissions import Principal
 from app.models import IssueAssignment, IssueStatusHistory, User
 from app.models.enums import IssueStatus, RoleName
 from app.schemas.issue import AssignmentCreate, AssignmentOut, IssueDetail, PersonRef
+from app.services import email_service as email
 from app.services import issue_service
 from app.services import notification_service as notes
 from app.services.issue_access import current_assignment, load_issue_for
+
+
+def _instructions(notes_text: str | None) -> str:
+    return f"\n\nInstructions: {notes_text.strip()}" if notes_text and notes_text.strip() else ""
 
 
 async def assign_issue(
@@ -72,6 +77,14 @@ async def assign_issue(
         issue=issue,
         title=f"Assigned to you: {issue.issue_number}",
         message=issue.title,
+    )
+    await email.queue_email(
+        db,
+        [data.assigned_to],
+        actor_id=principal.id,
+        issue=issue,
+        subject=f"Assigned to you: {issue.issue_number}",
+        message=f"You have been assigned this issue.{_instructions(data.notes)}",
     )
     notes.notify(
         db,
