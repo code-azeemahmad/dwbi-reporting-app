@@ -46,3 +46,22 @@ async def test_state_changing_request_from_foreign_origin_rejected(client: Async
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "origin_not_allowed"
+
+
+async def test_database_outage_on_a_normal_endpoint_is_a_clean_503(client: AsyncClient) -> None:
+    """A remote database that times out or refuses must not surface as a 500.
+
+    Regression: a Supabase pooler connect timeout escaped as a raw TimeoutError, returned
+    500 and made uvicorn drop the keep-alive connection.
+    """
+    response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "someone@example.edu", "password": "irrelevant-password"},
+        headers={"Origin": "http://localhost:3000"},
+    )
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["error"]["code"] == "database_unavailable"
+    # Never echo connection details (host, user, password) back to the client.
+    assert "127.0.0.1" not in response.text and "nobody" not in response.text

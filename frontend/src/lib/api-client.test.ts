@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiRequest, buildUrl } from "./api-client";
+import { ApiError, apiRequest, buildUrl, resolveAssetUrl } from "./api-client";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -22,6 +22,29 @@ describe("buildUrl", () => {
     expect(url).toBe(
       "http://localhost:8000/api/v1/issues?status=submitted&status=approved&page=2",
     );
+  });
+});
+
+describe("resolveAssetUrl", () => {
+  it("prefixes local signed paths with the API origin", () => {
+    expect(resolveAssetUrl("/api/v1/files/abc.def")).toBe(
+      "http://localhost:8000/api/v1/files/abc.def",
+    );
+  });
+
+  it("keeps absolute Supabase signed URLs unchanged", () => {
+    const url =
+      "https://ref.supabase.co/storage/v1/object/sign/dwbi_project-images/images/a.png?token=t";
+    expect(resolveAssetUrl(url)).toBe(url);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "data:image/png;base64,AAAA",
+    "//evil.example/x.png",
+    "not a url",
+  ])("refuses unsafe or malformed URL %s", (url) => {
+    expect(resolveAssetUrl(url)).toBeUndefined();
   });
 });
 

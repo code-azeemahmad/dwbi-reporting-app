@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from alembic import command
 from app.core.config import Settings
-from app.db.base import Base
+from app.db.base import DB_SCHEMA, Base
 from app.main import create_app
 from tests.factories import DEFAULT_PASSWORD
 
@@ -38,6 +38,11 @@ def make_settings(**overrides: object) -> Settings:
         "cors_origins": ALLOWED_ORIGIN,
         "jwt_secret": TEST_JWT_SECRET,
         "local_storage_root": "/tmp/facility-test-objects",  # noqa: S108
+        # Pinned: the container may carry STORAGE_BACKEND=supabase for the running app,
+        # and tests must never write to the real bucket.
+        "storage_backend": "local",
+        "supabase_url": None,
+        "supabase_secret_key": None,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
@@ -78,6 +83,7 @@ async def _ensure_database(url: str) -> None:
 async def _reset_schema(url: str) -> None:
     engine = create_async_engine(url)
     async with engine.begin() as conn:
+        await conn.execute(text(f'DROP SCHEMA IF EXISTS "{DB_SCHEMA}" CASCADE'))
         await conn.execute(text("DROP SCHEMA public CASCADE"))
         await conn.execute(text("CREATE SCHEMA public"))
     await engine.dispose()
@@ -88,6 +94,9 @@ async def test_database_url() -> str:
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
         pytest.skip("TEST_DATABASE_URL not set; run inside Docker Compose for DB tests")
+    if "supabase" in (make_url(url).host or ""):
+        # The suite drops schemas and truncates tables: never against a shared database.
+        pytest.exit("TEST_DATABASE_URL points at Supabase; use the local db service", 2)
     await _ensure_database(url)
     await _reset_schema(url)
     cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
@@ -108,7 +117,9 @@ async def app(test_database_url: str, tmp_path: Path) -> AsyncIterator[FastAPI]:
     async with application.router.lifespan_context(application):
         yield application
         tables = ", ".join(
-            f'"{t.name}"' for t in Base.metadata.sorted_tables if t.name not in _KEEP_TABLES
+            f'"{t.schema}"."{t.name}"'
+            for t in Base.metadata.sorted_tables
+            if t.name not in _KEEP_TABLES
         )
         async with application.state.sessionmaker() as session:
             await session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))

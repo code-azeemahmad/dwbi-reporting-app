@@ -10,7 +10,7 @@ from app.dependencies.auth import CurrentPrincipal, DbSession, SettingsDep, Stor
 from app.schemas.issue import UploadOut
 from app.services import upload_service
 from app.services.signed_urls import verify_object_token
-from app.services.storage import InvalidObjectKeyError
+from app.services.storage import InvalidObjectKeyError, LocalObjectStorage
 
 router = APIRouter(tags=["uploads"])
 
@@ -37,6 +37,9 @@ async def delete_upload(
 @router.get("/files/{token}", include_in_schema=False)
 async def get_file(token: str, settings: SettingsDep, storage: StorageDep) -> FileResponse:
     """Serve an object for a valid, unexpired signed token (issued only after authorisation)."""
+    # Only the local backend serves bytes itself; Supabase URLs point at Supabase.
+    if not isinstance(storage, LocalObjectStorage):
+        raise NotFoundError("File not found or link expired")
     signed = verify_object_token(token, settings)
     if signed is None:
         raise NotFoundError("File not found or link expired")

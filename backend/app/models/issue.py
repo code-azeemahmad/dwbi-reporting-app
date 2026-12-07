@@ -28,9 +28,11 @@ class Issue(UUIDPrimaryKey, Timestamps, Base):
         ForeignKey("departments.id", ondelete="RESTRICT"), index=True
     )
     building_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("buildings.id", ondelete="RESTRICT")
+        ForeignKey("buildings.id", ondelete="RESTRICT"), index=True
     )
-    floor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("floors.id", ondelete="RESTRICT"))
+    floor_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("floors.id", ondelete="RESTRICT"), index=True
+    )
     room_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("rooms.id", ondelete="RESTRICT"), index=True
     )
@@ -51,7 +53,7 @@ class Issue(UUIDPrimaryKey, Timestamps, Base):
     justification: Mapped[str | None] = mapped_column(Text)
 
     duplicate_of_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("issues.id", ondelete="SET NULL")
+        ForeignKey("issues.id", ondelete="SET NULL"), index=True
     )
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -101,7 +103,9 @@ class Upload(UUIDPrimaryKey, CreatedAt, Base):
     file_size: Mapped[int] = mapped_column(BigInteger)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     attached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    issue_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("issues.id", ondelete="SET NULL"))
+    issue_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("issues.id", ondelete="SET NULL"), index=True
+    )
 
 
 class IssueImage(UUIDPrimaryKey, CreatedAt, Base):
@@ -110,7 +114,9 @@ class IssueImage(UUIDPrimaryKey, CreatedAt, Base):
     issue_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("issues.id", ondelete="CASCADE"), index=True
     )
-    uploaded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
     object_key: Mapped[str] = mapped_column(String(255), unique=True)
     original_filename: Mapped[str] = mapped_column(String(255))
     content_type: Mapped[str] = mapped_column(String(50))
@@ -123,7 +129,9 @@ class IssueComment(UUIDPrimaryKey, Timestamps, Base):
     issue_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("issues.id", ondelete="CASCADE"), index=True
     )
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
     content: Mapped[str] = mapped_column(Text)
     visibility: Mapped[str] = mapped_column(String(20))
 
@@ -140,7 +148,9 @@ class IssueStatusHistory(UUIDPrimaryKey, CreatedAt, Base):
     issue_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("issues.id", ondelete="CASCADE"), index=True
     )
-    changed_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    changed_by: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
     old_status: Mapped[str | None] = mapped_column(String(20))
     new_status: Mapped[str] = mapped_column(String(20))
     reason: Mapped[str | None] = mapped_column(Text)
@@ -161,7 +171,9 @@ class IssueAssignment(UUIDPrimaryKey, Base):
     assigned_to: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), index=True
     )
-    assigned_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    assigned_by: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
     notes: Mapped[str | None] = mapped_column(Text)
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # Set when the assignee resolves the work.

@@ -13,12 +13,12 @@ from app.models.enums import IssueStatus
 from app.schemas.issue import ImageOut, PersonRef
 from app.services import upload_service
 from app.services.issue_access import load_issue_for
-from app.services.signed_urls import sign_object_url
+from app.services.signed_urls import SignedObject
 from app.services.storage import ObjectStorage
 
 
 async def list_images(
-    db: AsyncSession, settings: Settings, principal: Principal, issue_id: uuid.UUID
+    db: AsyncSession, storage: ObjectStorage, principal: Principal, issue_id: uuid.UUID
 ) -> list[ImageOut]:
     # Authorise issue access before issuing any object URL.
     await load_issue_for(db, principal, issue_id)
@@ -28,6 +28,11 @@ async def list_images(
         .where(IssueImage.issue_id == issue_id)
         .order_by(IssueImage.created_at.asc(), IssueImage.id)
     )
+    pairs = rows.all()
+    # One batched signing request, not one per image.
+    urls = await storage.signed_urls(
+        [SignedObject(key=img.object_key, content_type=img.content_type) for img, _ in pairs]
+    )
     return [
         ImageOut(
             id=img.id,
@@ -36,9 +41,9 @@ async def list_images(
             file_size=img.file_size,
             uploaded_by=PersonRef.model_validate(user),
             created_at=img.created_at,
-            url=sign_object_url(img.object_key, img.content_type, settings),
+            url=url,
         )
-        for img, user in rows.all()
+        for (img, user), url in zip(pairs, urls, strict=True)
     ]
 
 
@@ -57,7 +62,7 @@ async def add_images(
         db, storage, principal, issue_id, upload_ids, settings.upload_max_images_per_issue
     )
     await db.commit()
-    return await list_images(db, settings, principal, issue_id)
+    return await list_images(db, storage, principal, issue_id)
 
 
 async def delete_image(

@@ -34,7 +34,7 @@ async def test_cleanup_removes_only_expired_unattached_uploads(db: AsyncSession,
         ("images/old.png", now - timedelta(hours=1)),
         ("images/new.png", now + timedelta(hours=1)),
     ):
-        await storage.put(key, b"x")
+        await storage.put(key, b"x", "image/png")
         db.add(
             Upload(
                 owner_id=owner.id,

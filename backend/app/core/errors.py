@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,11 @@ class RateLimitedError(AppError):
     code = "rate_limited"
 
 
+class ServiceUnavailableError(AppError):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    code = "service_unavailable"
+
+
 def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return {"error": {"code": code, "message": message, "details": details}}
 
@@ -69,6 +75,12 @@ _HTTP_CODES = {
     405: "method_not_allowed",
     413: "payload_too_large",
 }
+
+
+# Raised when the database cannot be reached or does not answer in time (a remote pooler
+# such as Supabase's can be slow or briefly unavailable). TimeoutError and ConnectionError
+# come straight from asyncpg's connect; SQLAlchemy wraps failures on live connections.
+DATABASE_UNAVAILABLE_ERRORS = (TimeoutError, ConnectionError, OperationalError, InterfaceError)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -95,6 +107,23 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             error_body(code, str(exc.detail)), status_code=exc.status_code, headers=exc.headers
         )
+
+    async def handle_database_unavailable(request: Request, exc: Exception) -> JSONResponse:
+        # Log the type only: driver messages can embed host and user names.
+        logger.warning(
+            "database unavailable on %s %s: %s",
+            request.method,
+            request.url.path,
+            type(exc).__name__,
+        )
+        return JSONResponse(
+            error_body("database_unavailable", "The service is temporarily unavailable"),
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            headers={"Retry-After": "5"},
+        )
+
+    for error_type in DATABASE_UNAVAILABLE_ERRORS:
+        app.add_exception_handler(error_type, handle_database_unavailable)
 
     @app.exception_handler(Exception)
     async def handle_unexpected(request: Request, exc: Exception) -> JSONResponse:

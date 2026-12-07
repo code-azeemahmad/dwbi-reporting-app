@@ -2,6 +2,7 @@
 
     python -m app.cli seed [--demo]     initial organization/categories (+ admin, demo users)
     python -m app.cli cleanup-uploads   delete expired, never-attached uploads
+    python -m app.cli init-storage      create the private Supabase Storage bucket
 
 Admin credentials come from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD and demo-user
 password from SEED_DEMO_PASSWORD. Values are never printed.
@@ -16,8 +17,8 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import build_engine, build_sessionmaker
 from app.seed import seeder
-from app.services.storage import LocalObjectStorage
-from app.services.upload_service import cleanup_expired_uploads
+from app.services.storage import build_storage
+from app.services.upload_service import ALLOWED_TYPES, cleanup_expired_uploads
 
 MIN_PASSWORD_LENGTH = 10
 
@@ -62,11 +63,29 @@ async def _cleanup() -> None:
     engine = build_engine(settings)
     try:
         async with build_sessionmaker(engine)() as db:
-            storage = LocalObjectStorage(settings.local_storage_root)
-            removed = await cleanup_expired_uploads(db, storage)
+            storage = build_storage(settings)
+            try:
+                removed = await cleanup_expired_uploads(db, storage)
+            finally:
+                await storage.aclose()
             print(f"removed {removed} expired uploads")
     finally:
         await engine.dispose()
+
+
+async def _init_storage() -> None:
+    settings = get_settings()
+    if settings.storage_backend != "supabase":
+        sys.exit("STORAGE_BACKEND is not 'supabase'; nothing to create")
+    from app.services.supabase_storage import SupabaseObjectStorage
+
+    storage = SupabaseObjectStorage.from_settings(settings)
+    try:
+        created = await storage.ensure_bucket(settings.upload_max_bytes, list(ALLOWED_TYPES))
+    finally:
+        await storage.aclose()
+    state = "created" if created else "already present"
+    print(f"private bucket {settings.supabase_storage_bucket!r} {state}")
 
 
 def main() -> None:
@@ -75,10 +94,13 @@ def main() -> None:
     seed = sub.add_parser("seed", help="seed initial data")
     seed.add_argument("--demo", action="store_true", help="also create local demo users")
     sub.add_parser("cleanup-uploads", help="delete expired pending uploads")
+    sub.add_parser("init-storage", help="create the private Supabase Storage bucket")
     args = parser.parse_args()
     configure_logging(get_settings().log_level)
     if args.command == "seed":
         asyncio.run(_seed(args.demo))
+    elif args.command == "init-storage":
+        asyncio.run(_init_storage())
     else:
         asyncio.run(_cleanup())
 

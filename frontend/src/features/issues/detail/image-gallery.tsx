@@ -18,8 +18,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { API_BASE_URL } from "@/lib/config";
-import { errorMessage } from "@/lib/api-client";
+import { errorMessage, resolveAssetUrl } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/labels";
 import type { IssueDetail, IssueImage } from "@/types/api";
 
@@ -27,7 +26,7 @@ import { useAttachImages, useDeleteImage, useIssueImages } from "../api";
 import { ImageUploader, summarize, type UploadItem } from "../image-uploader";
 import { MAX_IMAGES } from "../upload";
 
-const imageSrc = (image: IssueImage) => `${API_BASE_URL}${image.url}`;
+const imageSrc = (image: IssueImage) => resolveAssetUrl(image.url);
 
 function AddImages({
   issue,

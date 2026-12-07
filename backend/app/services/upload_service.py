@@ -14,7 +14,7 @@ from app.core.errors import ConflictError, DomainValidationError, NotFoundError
 from app.core.permissions import Principal
 from app.models import IssueImage, Upload
 from app.schemas.issue import UploadOut
-from app.services.signed_urls import sign_object_url
+from app.services.signed_urls import SignedObject
 from app.services.storage import ObjectStorage
 
 logger = logging.getLogger(__name__)
@@ -59,14 +59,17 @@ def _object_key(content_type: str) -> str:
     return f"images/{now:%Y/%m}/{uuid.uuid4().hex}.{ALLOWED_TYPES[content_type]}"
 
 
-def to_upload_out(upload: Upload, settings: Settings) -> UploadOut:
+async def to_upload_out(upload: Upload, storage: ObjectStorage) -> UploadOut:
+    [preview_url] = await storage.signed_urls(
+        [SignedObject(key=upload.object_key, content_type=upload.content_type)]
+    )
     return UploadOut(
         id=upload.id,
         original_filename=upload.original_filename,
         content_type=upload.content_type,
         file_size=upload.file_size,
         expires_at=upload.expires_at,
-        preview_url=sign_object_url(upload.object_key, upload.content_type, settings),
+        preview_url=preview_url,
     )
 
 
@@ -99,7 +102,7 @@ async def create_upload(
         )
 
     key = _object_key(detected)
-    await storage.put(key, data)
+    await storage.put(key, data, detected)
     upload = Upload(
         owner_id=principal.id,
         object_key=key,
@@ -114,7 +117,7 @@ async def create_upload(
     except Exception:
         await storage.delete(key)
         raise
-    return to_upload_out(upload, settings)
+    return await to_upload_out(upload, storage)
 
 
 async def delete_upload(

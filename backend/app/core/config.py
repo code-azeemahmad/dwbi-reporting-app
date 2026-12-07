@@ -3,13 +3,15 @@
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ASYNC_DRIVER_PREFIX = "postgresql+asyncpg://"
 MIN_SECRET_LENGTH = 32
 
 MEBIBYTE = 1024 * 1024
+# The Supabase instance is shared; this app's buckets must carry its prefix.
+SUPABASE_BUCKET_PREFIX = "dwbi_project-"
 
 
 class Settings(BaseSettings):
@@ -22,7 +24,9 @@ class Settings(BaseSettings):
     # Database
     database_url: str
     db_echo: bool = False
-    db_connect_timeout_seconds: float = 5.0
+    # Covers a remote pooler's TLS + SCRAM handshake (measured 4-14 s to Supabase from
+    # here). Paid only when the pool opens a new connection; local connects are instant.
+    db_connect_timeout_seconds: float = Field(default=20.0, gt=0, le=60)
 
     # HTTP
     cors_origins: Annotated[list[str], NoDecode] = []
@@ -36,8 +40,12 @@ class Settings(BaseSettings):
     login_rate_limit_attempts: int = Field(default=5, ge=1)
     login_rate_limit_window_seconds: int = Field(default=900, ge=1)
 
-    # Object storage (local filesystem; see ADR-005)
+    # Object storage: local filesystem (ADR-005) or a private Supabase Storage bucket
+    storage_backend: Literal["local", "supabase"] = "local"
     local_storage_root: str = "/data/objects"
+    supabase_url: str | None = None  # e.g. https://<project-ref>.supabase.co
+    supabase_secret_key: SecretStr | None = None  # server-only; never sent to the browser
+    supabase_storage_bucket: str = "dwbi_project-images"
     signed_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
     upload_max_bytes: int = Field(default=10 * MEBIBYTE, ge=1024)
     upload_max_images_per_issue: int = Field(default=10, ge=1, le=50)
@@ -67,6 +75,18 @@ class Settings(BaseSettings):
         if len(value.get_secret_value()) < MIN_SECRET_LENGTH:
             raise ValueError(f"JWT_SECRET must be at least {MIN_SECRET_LENGTH} characters")
         return value
+
+    @model_validator(mode="after")
+    def require_supabase_settings(self) -> "Settings":
+        if self.storage_backend != "supabase":
+            return self
+        if not self.supabase_url or not self.supabase_url.startswith("https://"):
+            raise ValueError("SUPABASE_URL must be an https:// URL when STORAGE_BACKEND=supabase")
+        if self.supabase_secret_key is None or not self.supabase_secret_key.get_secret_value():
+            raise ValueError("SUPABASE_SECRET_KEY is required when STORAGE_BACKEND=supabase")
+        if not self.supabase_storage_bucket.startswith(SUPABASE_BUCKET_PREFIX):
+            raise ValueError(f"SUPABASE_STORAGE_BUCKET must start with '{SUPABASE_BUCKET_PREFIX}'")
+        return self
 
     @property
     def is_development(self) -> bool:

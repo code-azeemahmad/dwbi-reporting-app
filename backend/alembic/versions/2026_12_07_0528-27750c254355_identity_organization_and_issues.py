@@ -10,6 +10,8 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
+SCHEMA = "dwbi_project"  # frozen literal: migrations must not depend on app code
+
 
 # revision identifiers, used by Alembic.
 revision: str = '27750c254355'
@@ -32,7 +34,8 @@ def upgrade() -> None:
     sa.CheckConstraint('code = upper(code)', name=op.f('ck_departments_code_uppercase')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_departments')),
     sa.UniqueConstraint('code', name=op.f('uq_departments_code')),
-    sa.UniqueConstraint('name', name=op.f('uq_departments_name'))
+    sa.UniqueConstraint('name', name=op.f('uq_departments_name')),
+    schema=SCHEMA,
     )
     op.create_table('issue_categories',
     sa.Column('name', sa.String(length=100), nullable=False),
@@ -43,7 +46,8 @@ def upgrade() -> None:
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_issue_categories')),
-    sa.UniqueConstraint('name', name=op.f('uq_issue_categories_name'))
+    sa.UniqueConstraint('name', name=op.f('uq_issue_categories_name')),
+    schema=SCHEMA,
     )
     roles_table = op.create_table('roles',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -51,7 +55,8 @@ def upgrade() -> None:
     sa.Column('description', sa.Text(), nullable=True),
     sa.CheckConstraint("name IN ('teacher', 'convenience_officer', 'chairman', 'system_admin', 'maintenance_staff')", name=op.f('ck_roles_name_valid')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_roles')),
-    sa.UniqueConstraint('name', name=op.f('uq_roles_name'))
+    sa.UniqueConstraint('name', name=op.f('uq_roles_name')),
+    schema=SCHEMA,
     )
     op.create_table('users',
     sa.Column('full_name', sa.String(length=200), nullable=False),
@@ -63,7 +68,8 @@ def upgrade() -> None:
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.CheckConstraint('email = lower(email)', name=op.f('ck_users_email_lowercase')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_users')),
-    sa.UniqueConstraint('email', name=op.f('uq_users_email'))
+    sa.UniqueConstraint('email', name=op.f('uq_users_email')),
+    schema=SCHEMA,
     )
     op.create_table('buildings',
     sa.Column('department_id', sa.Uuid(), nullable=False),
@@ -73,17 +79,19 @@ def upgrade() -> None:
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['department_id'], ['departments.id'], name=op.f('fk_buildings_department_id_departments'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['department_id'], [f'{SCHEMA}.departments.id'], name=op.f('fk_buildings_department_id_departments'), ondelete='RESTRICT'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_buildings')),
-    sa.UniqueConstraint('department_id', 'name', name=op.f('uq_buildings_department_id'))
+    sa.UniqueConstraint('department_id', 'name', name=op.f('uq_buildings_department_id')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_buildings_department_id'), 'buildings', ['department_id'], unique=False)
+    op.create_index(op.f('ix_buildings_department_id'), 'buildings', ['department_id'], unique=False, schema=SCHEMA)
     op.create_table('issue_counters',
     sa.Column('department_id', sa.Uuid(), nullable=False),
     sa.Column('year', sa.Integer(), nullable=False),
     sa.Column('last_value', sa.Integer(), nullable=False),
-    sa.ForeignKeyConstraint(['department_id'], ['departments.id'], name=op.f('fk_issue_counters_department_id_departments'), ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('department_id', 'year', name=op.f('pk_issue_counters'))
+    sa.ForeignKeyConstraint(['department_id'], [f'{SCHEMA}.departments.id'], name=op.f('fk_issue_counters_department_id_departments'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('department_id', 'year', name=op.f('pk_issue_counters')),
+    schema=SCHEMA,
     )
     op.create_table('refresh_tokens',
     sa.Column('user_id', sa.Uuid(), nullable=False),
@@ -94,26 +102,28 @@ def upgrade() -> None:
     sa.Column('replaced_by_id', sa.Uuid(), nullable=True),
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['replaced_by_id'], ['refresh_tokens.id'], name=op.f('fk_refresh_tokens_replaced_by_id_refresh_tokens'), ondelete='SET NULL'),
-    sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_refresh_tokens_user_id_users'), ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['replaced_by_id'], [f'{SCHEMA}.refresh_tokens.id'], name=op.f('fk_refresh_tokens_replaced_by_id_refresh_tokens'), ondelete='SET NULL'),
+    sa.ForeignKeyConstraint(['user_id'], [f'{SCHEMA}.users.id'], name=op.f('fk_refresh_tokens_user_id_users'), ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_refresh_tokens')),
-    sa.UniqueConstraint('token_hash', name=op.f('uq_refresh_tokens_token_hash'))
+    sa.UniqueConstraint('token_hash', name=op.f('uq_refresh_tokens_token_hash')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_refresh_tokens_family_id'), 'refresh_tokens', ['family_id'], unique=False)
-    op.create_index(op.f('ix_refresh_tokens_user_id'), 'refresh_tokens', ['user_id'], unique=False)
+    op.create_index(op.f('ix_refresh_tokens_family_id'), 'refresh_tokens', ['family_id'], unique=False, schema=SCHEMA)
+    op.create_index(op.f('ix_refresh_tokens_user_id'), 'refresh_tokens', ['user_id'], unique=False, schema=SCHEMA)
     op.create_table('user_roles',
     sa.Column('user_id', sa.Uuid(), nullable=False),
     sa.Column('role_id', sa.Integer(), nullable=False),
     sa.Column('department_id', sa.Uuid(), nullable=True),
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['department_id'], ['departments.id'], name=op.f('fk_user_roles_department_id_departments'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['role_id'], ['roles.id'], name=op.f('fk_user_roles_role_id_roles'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_user_roles_user_id_users'), ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['department_id'], [f'{SCHEMA}.departments.id'], name=op.f('fk_user_roles_department_id_departments'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['role_id'], [f'{SCHEMA}.roles.id'], name=op.f('fk_user_roles_role_id_roles'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['user_id'], [f'{SCHEMA}.users.id'], name=op.f('fk_user_roles_user_id_users'), ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_user_roles')),
-    sa.UniqueConstraint('user_id', 'role_id', 'department_id', name='uq_user_roles_user_role_department', postgresql_nulls_not_distinct=True)
+    sa.UniqueConstraint('user_id', 'role_id', 'department_id', name='uq_user_roles_user_role_department', postgresql_nulls_not_distinct=True),
+    schema=SCHEMA,
     )
-    op.create_index('ix_user_roles_department_role', 'user_roles', ['department_id', 'role_id'], unique=False)
+    op.create_index('ix_user_roles_department_role', 'user_roles', ['department_id', 'role_id'], unique=False, schema=SCHEMA)
     op.create_table('floors',
     sa.Column('building_id', sa.Uuid(), nullable=False),
     sa.Column('name', sa.String(length=100), nullable=False),
@@ -122,11 +132,12 @@ def upgrade() -> None:
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['building_id'], ['buildings.id'], name=op.f('fk_floors_building_id_buildings'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['building_id'], [f'{SCHEMA}.buildings.id'], name=op.f('fk_floors_building_id_buildings'), ondelete='RESTRICT'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_floors')),
-    sa.UniqueConstraint('building_id', 'floor_number', name=op.f('uq_floors_building_id'))
+    sa.UniqueConstraint('building_id', 'floor_number', name=op.f('uq_floors_building_id')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_floors_building_id'), 'floors', ['building_id'], unique=False)
+    op.create_index(op.f('ix_floors_building_id'), 'floors', ['building_id'], unique=False, schema=SCHEMA)
     op.create_table('rooms',
     sa.Column('floor_id', sa.Uuid(), nullable=False),
     sa.Column('room_number', sa.String(length=50), nullable=False),
@@ -135,11 +146,12 @@ def upgrade() -> None:
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['floor_id'], ['floors.id'], name=op.f('fk_rooms_floor_id_floors'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['floor_id'], [f'{SCHEMA}.floors.id'], name=op.f('fk_rooms_floor_id_floors'), ondelete='RESTRICT'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_rooms')),
-    sa.UniqueConstraint('floor_id', 'room_number', name=op.f('uq_rooms_floor_id'))
+    sa.UniqueConstraint('floor_id', 'room_number', name=op.f('uq_rooms_floor_id')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_rooms_floor_id'), 'rooms', ['floor_id'], unique=False)
+    op.create_index(op.f('ix_rooms_floor_id'), 'rooms', ['floor_id'], unique=False, schema=SCHEMA)
     op.create_table('issues',
     sa.Column('issue_number', sa.String(length=40), nullable=False),
     sa.Column('department_id', sa.Uuid(), nullable=False),
@@ -168,24 +180,25 @@ def upgrade() -> None:
     sa.CheckConstraint('floor_id IS NULL OR building_id IS NOT NULL', name=op.f('ck_issues_floor_requires_building')),
     sa.CheckConstraint('requested_budget IS NULL OR requested_budget >= 0', name=op.f('ck_issues_requested_budget_nonneg')),
     sa.CheckConstraint('room_id IS NULL OR floor_id IS NOT NULL', name=op.f('ck_issues_room_requires_floor')),
-    sa.ForeignKeyConstraint(['building_id'], ['buildings.id'], name=op.f('fk_issues_building_id_buildings'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['category_id'], ['issue_categories.id'], name=op.f('fk_issues_category_id_issue_categories'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['created_by'], ['users.id'], name=op.f('fk_issues_created_by_users'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['department_id'], ['departments.id'], name=op.f('fk_issues_department_id_departments'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['duplicate_of_id'], ['issues.id'], name=op.f('fk_issues_duplicate_of_id_issues'), ondelete='SET NULL'),
-    sa.ForeignKeyConstraint(['floor_id'], ['floors.id'], name=op.f('fk_issues_floor_id_floors'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['room_id'], ['rooms.id'], name=op.f('fk_issues_room_id_rooms'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['building_id'], [f'{SCHEMA}.buildings.id'], name=op.f('fk_issues_building_id_buildings'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['category_id'], [f'{SCHEMA}.issue_categories.id'], name=op.f('fk_issues_category_id_issue_categories'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['created_by'], [f'{SCHEMA}.users.id'], name=op.f('fk_issues_created_by_users'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['department_id'], [f'{SCHEMA}.departments.id'], name=op.f('fk_issues_department_id_departments'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['duplicate_of_id'], [f'{SCHEMA}.issues.id'], name=op.f('fk_issues_duplicate_of_id_issues'), ondelete='SET NULL'),
+    sa.ForeignKeyConstraint(['floor_id'], [f'{SCHEMA}.floors.id'], name=op.f('fk_issues_floor_id_floors'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['room_id'], [f'{SCHEMA}.rooms.id'], name=op.f('fk_issues_room_id_rooms'), ondelete='RESTRICT'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_issues')),
-    sa.UniqueConstraint('issue_number', name=op.f('uq_issues_issue_number'))
+    sa.UniqueConstraint('issue_number', name=op.f('uq_issues_issue_number')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_issues_category_id'), 'issues', ['category_id'], unique=False)
-    op.create_index('ix_issues_created_at', 'issues', ['created_at'], unique=False)
-    op.create_index(op.f('ix_issues_created_by'), 'issues', ['created_by'], unique=False)
-    op.create_index(op.f('ix_issues_department_id'), 'issues', ['department_id'], unique=False)
-    op.create_index('ix_issues_department_status_created', 'issues', ['department_id', 'status', 'created_at'], unique=False)
-    op.create_index(op.f('ix_issues_priority'), 'issues', ['priority'], unique=False)
-    op.create_index(op.f('ix_issues_room_id'), 'issues', ['room_id'], unique=False)
-    op.create_index(op.f('ix_issues_status'), 'issues', ['status'], unique=False)
+    op.create_index(op.f('ix_issues_category_id'), 'issues', ['category_id'], unique=False, schema=SCHEMA)
+    op.create_index('ix_issues_created_at', 'issues', ['created_at'], unique=False, schema=SCHEMA)
+    op.create_index(op.f('ix_issues_created_by'), 'issues', ['created_by'], unique=False, schema=SCHEMA)
+    op.create_index(op.f('ix_issues_department_id'), 'issues', ['department_id'], unique=False, schema=SCHEMA)
+    op.create_index('ix_issues_department_status_created', 'issues', ['department_id', 'status', 'created_at'], unique=False, schema=SCHEMA)
+    op.create_index(op.f('ix_issues_priority'), 'issues', ['priority'], unique=False, schema=SCHEMA)
+    op.create_index(op.f('ix_issues_room_id'), 'issues', ['room_id'], unique=False, schema=SCHEMA)
+    op.create_index(op.f('ix_issues_status'), 'issues', ['status'], unique=False, schema=SCHEMA)
     op.create_table('issue_assignments',
     sa.Column('issue_id', sa.Uuid(), nullable=False),
     sa.Column('assigned_to', sa.Uuid(), nullable=False),
@@ -195,13 +208,14 @@ def upgrade() -> None:
     sa.Column('completed_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('unassigned_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('id', sa.Uuid(), nullable=False),
-    sa.ForeignKeyConstraint(['assigned_by'], ['users.id'], name=op.f('fk_issue_assignments_assigned_by_users'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['assigned_to'], ['users.id'], name=op.f('fk_issue_assignments_assigned_to_users'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['issue_id'], ['issues.id'], name=op.f('fk_issue_assignments_issue_id_issues'), ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id', name=op.f('pk_issue_assignments'))
+    sa.ForeignKeyConstraint(['assigned_by'], [f'{SCHEMA}.users.id'], name=op.f('fk_issue_assignments_assigned_by_users'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['assigned_to'], [f'{SCHEMA}.users.id'], name=op.f('fk_issue_assignments_assigned_to_users'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['issue_id'], [f'{SCHEMA}.issues.id'], name=op.f('fk_issue_assignments_issue_id_issues'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id', name=op.f('pk_issue_assignments')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_issue_assignments_assigned_to'), 'issue_assignments', ['assigned_to'], unique=False)
-    op.create_index(op.f('ix_issue_assignments_issue_id'), 'issue_assignments', ['issue_id'], unique=False)
+    op.create_index(op.f('ix_issue_assignments_assigned_to'), 'issue_assignments', ['assigned_to'], unique=False, schema=SCHEMA)
+    op.create_index(op.f('ix_issue_assignments_issue_id'), 'issue_assignments', ['issue_id'], unique=False, schema=SCHEMA)
     op.create_table('issue_comments',
     sa.Column('issue_id', sa.Uuid(), nullable=False),
     sa.Column('user_id', sa.Uuid(), nullable=False),
@@ -211,11 +225,12 @@ def upgrade() -> None:
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.CheckConstraint("visibility IN ('internal', 'reporter_visible')", name=op.f('ck_issue_comments_visibility_valid')),
-    sa.ForeignKeyConstraint(['issue_id'], ['issues.id'], name=op.f('fk_issue_comments_issue_id_issues'), ondelete='CASCADE'),
-    sa.ForeignKeyConstraint(['user_id'], ['users.id'], name=op.f('fk_issue_comments_user_id_users'), ondelete='RESTRICT'),
-    sa.PrimaryKeyConstraint('id', name=op.f('pk_issue_comments'))
+    sa.ForeignKeyConstraint(['issue_id'], [f'{SCHEMA}.issues.id'], name=op.f('fk_issue_comments_issue_id_issues'), ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['user_id'], [f'{SCHEMA}.users.id'], name=op.f('fk_issue_comments_user_id_users'), ondelete='RESTRICT'),
+    sa.PrimaryKeyConstraint('id', name=op.f('pk_issue_comments')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_issue_comments_issue_id'), 'issue_comments', ['issue_id'], unique=False)
+    op.create_index(op.f('ix_issue_comments_issue_id'), 'issue_comments', ['issue_id'], unique=False, schema=SCHEMA)
     op.create_table('issue_images',
     sa.Column('issue_id', sa.Uuid(), nullable=False),
     sa.Column('uploaded_by', sa.Uuid(), nullable=False),
@@ -225,12 +240,13 @@ def upgrade() -> None:
     sa.Column('file_size', sa.BigInteger(), nullable=False),
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['issue_id'], ['issues.id'], name=op.f('fk_issue_images_issue_id_issues'), ondelete='CASCADE'),
-    sa.ForeignKeyConstraint(['uploaded_by'], ['users.id'], name=op.f('fk_issue_images_uploaded_by_users'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['issue_id'], [f'{SCHEMA}.issues.id'], name=op.f('fk_issue_images_issue_id_issues'), ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['uploaded_by'], [f'{SCHEMA}.users.id'], name=op.f('fk_issue_images_uploaded_by_users'), ondelete='RESTRICT'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_issue_images')),
-    sa.UniqueConstraint('object_key', name=op.f('uq_issue_images_object_key'))
+    sa.UniqueConstraint('object_key', name=op.f('uq_issue_images_object_key')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_issue_images_issue_id'), 'issue_images', ['issue_id'], unique=False)
+    op.create_index(op.f('ix_issue_images_issue_id'), 'issue_images', ['issue_id'], unique=False, schema=SCHEMA)
     op.create_table('issue_status_history',
     sa.Column('issue_id', sa.Uuid(), nullable=False),
     sa.Column('changed_by', sa.Uuid(), nullable=False),
@@ -240,11 +256,12 @@ def upgrade() -> None:
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.CheckConstraint("new_status IN ('submitted', 'under_review', 'approved', 'assigned', 'in_progress', 'resolved', 'closed', 'rejected', 'duplicate')", name=op.f('ck_issue_status_history_new_status_valid')),
-    sa.ForeignKeyConstraint(['changed_by'], ['users.id'], name=op.f('fk_issue_status_history_changed_by_users'), ondelete='RESTRICT'),
-    sa.ForeignKeyConstraint(['issue_id'], ['issues.id'], name=op.f('fk_issue_status_history_issue_id_issues'), ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id', name=op.f('pk_issue_status_history'))
+    sa.ForeignKeyConstraint(['changed_by'], [f'{SCHEMA}.users.id'], name=op.f('fk_issue_status_history_changed_by_users'), ondelete='RESTRICT'),
+    sa.ForeignKeyConstraint(['issue_id'], [f'{SCHEMA}.issues.id'], name=op.f('fk_issue_status_history_issue_id_issues'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id', name=op.f('pk_issue_status_history')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_issue_status_history_issue_id'), 'issue_status_history', ['issue_id'], unique=False)
+    op.create_index(op.f('ix_issue_status_history_issue_id'), 'issue_status_history', ['issue_id'], unique=False, schema=SCHEMA)
     op.create_table('notifications',
     sa.Column('recipient_id', sa.Uuid(), nullable=False),
     sa.Column('issue_id', sa.Uuid(), nullable=True),
@@ -253,11 +270,12 @@ def upgrade() -> None:
     sa.Column('is_read', sa.Boolean(), server_default=sa.text('false'), nullable=False),
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['issue_id'], ['issues.id'], name=op.f('fk_notifications_issue_id_issues'), ondelete='CASCADE'),
-    sa.ForeignKeyConstraint(['recipient_id'], ['users.id'], name=op.f('fk_notifications_recipient_id_users'), ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id', name=op.f('pk_notifications'))
+    sa.ForeignKeyConstraint(['issue_id'], [f'{SCHEMA}.issues.id'], name=op.f('fk_notifications_issue_id_issues'), ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['recipient_id'], [f'{SCHEMA}.users.id'], name=op.f('fk_notifications_recipient_id_users'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id', name=op.f('pk_notifications')),
+    schema=SCHEMA,
     )
-    op.create_index('ix_notifications_recipient_read_created', 'notifications', ['recipient_id', 'is_read', 'created_at'], unique=False)
+    op.create_index('ix_notifications_recipient_read_created', 'notifications', ['recipient_id', 'is_read', 'created_at'], unique=False, schema=SCHEMA)
     op.create_table('uploads',
     sa.Column('owner_id', sa.Uuid(), nullable=False),
     sa.Column('object_key', sa.String(length=255), nullable=False),
@@ -269,13 +287,14 @@ def upgrade() -> None:
     sa.Column('issue_id', sa.Uuid(), nullable=True),
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['issue_id'], ['issues.id'], name=op.f('fk_uploads_issue_id_issues'), ondelete='SET NULL'),
-    sa.ForeignKeyConstraint(['owner_id'], ['users.id'], name=op.f('fk_uploads_owner_id_users'), ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['issue_id'], [f'{SCHEMA}.issues.id'], name=op.f('fk_uploads_issue_id_issues'), ondelete='SET NULL'),
+    sa.ForeignKeyConstraint(['owner_id'], [f'{SCHEMA}.users.id'], name=op.f('fk_uploads_owner_id_users'), ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_uploads')),
-    sa.UniqueConstraint('object_key', name=op.f('uq_uploads_object_key'))
+    sa.UniqueConstraint('object_key', name=op.f('uq_uploads_object_key')),
+    schema=SCHEMA,
     )
-    op.create_index(op.f('ix_uploads_expires_at'), 'uploads', ['expires_at'], unique=False)
-    op.create_index(op.f('ix_uploads_owner_id'), 'uploads', ['owner_id'], unique=False)
+    op.create_index(op.f('ix_uploads_expires_at'), 'uploads', ['expires_at'], unique=False, schema=SCHEMA)
+    op.create_index(op.f('ix_uploads_owner_id'), 'uploads', ['owner_id'], unique=False, schema=SCHEMA)
     # ### end Alembic commands ###
 
     # Reference data: the fixed set of roles the authorization model is built on.
@@ -291,43 +310,43 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Downgrade schema."""
     # ### commands auto generated by Alembic - please adjust! ###
-    op.drop_index(op.f('ix_uploads_owner_id'), table_name='uploads')
-    op.drop_index(op.f('ix_uploads_expires_at'), table_name='uploads')
-    op.drop_table('uploads')
-    op.drop_index('ix_notifications_recipient_read_created', table_name='notifications')
-    op.drop_table('notifications')
-    op.drop_index(op.f('ix_issue_status_history_issue_id'), table_name='issue_status_history')
-    op.drop_table('issue_status_history')
-    op.drop_index(op.f('ix_issue_images_issue_id'), table_name='issue_images')
-    op.drop_table('issue_images')
-    op.drop_index(op.f('ix_issue_comments_issue_id'), table_name='issue_comments')
-    op.drop_table('issue_comments')
-    op.drop_index(op.f('ix_issue_assignments_issue_id'), table_name='issue_assignments')
-    op.drop_index(op.f('ix_issue_assignments_assigned_to'), table_name='issue_assignments')
-    op.drop_table('issue_assignments')
-    op.drop_index(op.f('ix_issues_status'), table_name='issues')
-    op.drop_index(op.f('ix_issues_room_id'), table_name='issues')
-    op.drop_index(op.f('ix_issues_priority'), table_name='issues')
-    op.drop_index('ix_issues_department_status_created', table_name='issues')
-    op.drop_index(op.f('ix_issues_department_id'), table_name='issues')
-    op.drop_index(op.f('ix_issues_created_by'), table_name='issues')
-    op.drop_index('ix_issues_created_at', table_name='issues')
-    op.drop_index(op.f('ix_issues_category_id'), table_name='issues')
-    op.drop_table('issues')
-    op.drop_index(op.f('ix_rooms_floor_id'), table_name='rooms')
-    op.drop_table('rooms')
-    op.drop_index(op.f('ix_floors_building_id'), table_name='floors')
-    op.drop_table('floors')
-    op.drop_index('ix_user_roles_department_role', table_name='user_roles')
-    op.drop_table('user_roles')
-    op.drop_index(op.f('ix_refresh_tokens_user_id'), table_name='refresh_tokens')
-    op.drop_index(op.f('ix_refresh_tokens_family_id'), table_name='refresh_tokens')
-    op.drop_table('refresh_tokens')
-    op.drop_table('issue_counters')
-    op.drop_index(op.f('ix_buildings_department_id'), table_name='buildings')
-    op.drop_table('buildings')
-    op.drop_table('users')
-    op.drop_table('roles')
-    op.drop_table('issue_categories')
-    op.drop_table('departments')
+    op.drop_index(op.f('ix_uploads_owner_id'), table_name='uploads', schema=SCHEMA)
+    op.drop_index(op.f('ix_uploads_expires_at'), table_name='uploads', schema=SCHEMA)
+    op.drop_table('uploads', schema=SCHEMA)
+    op.drop_index('ix_notifications_recipient_read_created', table_name='notifications', schema=SCHEMA)
+    op.drop_table('notifications', schema=SCHEMA)
+    op.drop_index(op.f('ix_issue_status_history_issue_id'), table_name='issue_status_history', schema=SCHEMA)
+    op.drop_table('issue_status_history', schema=SCHEMA)
+    op.drop_index(op.f('ix_issue_images_issue_id'), table_name='issue_images', schema=SCHEMA)
+    op.drop_table('issue_images', schema=SCHEMA)
+    op.drop_index(op.f('ix_issue_comments_issue_id'), table_name='issue_comments', schema=SCHEMA)
+    op.drop_table('issue_comments', schema=SCHEMA)
+    op.drop_index(op.f('ix_issue_assignments_issue_id'), table_name='issue_assignments', schema=SCHEMA)
+    op.drop_index(op.f('ix_issue_assignments_assigned_to'), table_name='issue_assignments', schema=SCHEMA)
+    op.drop_table('issue_assignments', schema=SCHEMA)
+    op.drop_index(op.f('ix_issues_status'), table_name='issues', schema=SCHEMA)
+    op.drop_index(op.f('ix_issues_room_id'), table_name='issues', schema=SCHEMA)
+    op.drop_index(op.f('ix_issues_priority'), table_name='issues', schema=SCHEMA)
+    op.drop_index('ix_issues_department_status_created', table_name='issues', schema=SCHEMA)
+    op.drop_index(op.f('ix_issues_department_id'), table_name='issues', schema=SCHEMA)
+    op.drop_index(op.f('ix_issues_created_by'), table_name='issues', schema=SCHEMA)
+    op.drop_index('ix_issues_created_at', table_name='issues', schema=SCHEMA)
+    op.drop_index(op.f('ix_issues_category_id'), table_name='issues', schema=SCHEMA)
+    op.drop_table('issues', schema=SCHEMA)
+    op.drop_index(op.f('ix_rooms_floor_id'), table_name='rooms', schema=SCHEMA)
+    op.drop_table('rooms', schema=SCHEMA)
+    op.drop_index(op.f('ix_floors_building_id'), table_name='floors', schema=SCHEMA)
+    op.drop_table('floors', schema=SCHEMA)
+    op.drop_index('ix_user_roles_department_role', table_name='user_roles', schema=SCHEMA)
+    op.drop_table('user_roles', schema=SCHEMA)
+    op.drop_index(op.f('ix_refresh_tokens_user_id'), table_name='refresh_tokens', schema=SCHEMA)
+    op.drop_index(op.f('ix_refresh_tokens_family_id'), table_name='refresh_tokens', schema=SCHEMA)
+    op.drop_table('refresh_tokens', schema=SCHEMA)
+    op.drop_table('issue_counters', schema=SCHEMA)
+    op.drop_index(op.f('ix_buildings_department_id'), table_name='buildings', schema=SCHEMA)
+    op.drop_table('buildings', schema=SCHEMA)
+    op.drop_table('users', schema=SCHEMA)
+    op.drop_table('roles', schema=SCHEMA)
+    op.drop_table('issue_categories', schema=SCHEMA)
+    op.drop_table('departments', schema=SCHEMA)
     # ### end Alembic commands ###

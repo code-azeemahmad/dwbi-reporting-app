@@ -1,14 +1,14 @@
 import asyncio
 from logging.config import fileConfig
 
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 import app.models  # noqa: F401  (registers models on Base.metadata)
 from alembic import context
 from app.core.config import get_settings
-from app.db.base import Base
+from app.db.base import DB_SCHEMA, Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -51,6 +51,9 @@ def run_migrations_offline() -> None:
     context.configure(
         url=url,
         target_metadata=target_metadata,
+        include_schemas=True,
+        include_name=_include_name,
+        version_table_schema=DB_SCHEMA,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
@@ -59,8 +62,25 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def _include_name(name: str | None, type_: str, parent_names: object) -> bool:
+    """Restrict autogenerate to this app's schema; other apps share the database."""
+    if type_ == "schema":
+        return name == DB_SCHEMA
+    return True
+
+
 def do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+    # The version table lives in DB_SCHEMA, so the schema must exist before Alembic runs.
+    connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{DB_SCHEMA}"'))
+    connection.commit()
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        compare_type=True,
+        include_schemas=True,
+        include_name=_include_name,
+        version_table_schema=DB_SCHEMA,
+    )
 
     with context.begin_transaction():
         context.run_migrations()

@@ -3,9 +3,14 @@
 from sqlalchemy import MetaData
 from sqlalchemy.orm import DeclarativeBase
 
+# All of this app's objects live in one schema: the Supabase instance is shared with
+# other applications, so nothing may be created in `public`.
+DB_SCHEMA = "dwbi_project"
+
 # Deterministic constraint names keep Alembic migrations stable and reviewable.
 NAMING_CONVENTION = {
-    "ix": "ix_%(column_0_label)s",
+    # table_name + column_0_name, not column_0_label: the label would include the schema.
+    "ix": "ix_%(table_name)s_%(column_0_name)s",
     "uq": "uq_%(table_name)s_%(column_0_name)s",
     "ck": "ck_%(table_name)s_%(constraint_name)s",
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
@@ -14,4 +19,4 @@ NAMING_CONVENTION = {
 
 
 class Base(DeclarativeBase):
-    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    metadata = MetaData(schema=DB_SCHEMA, naming_convention=NAMING_CONVENTION)

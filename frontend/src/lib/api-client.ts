@@ -1,4 +1,4 @@
-import { API_V1 } from "@/lib/config";
+import { API_BASE_URL, API_V1 } from "@/lib/config";
 
 /** Error envelope returned by the backend: { error: { code, message, details } }. */
 export interface ApiErrorBody {
@@ -33,6 +33,24 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Internal: skip the automatic refresh-and-retry on 401. */
   skipAuthRefresh?: boolean;
+}
+
+const ASSET_PROTOCOLS = new Set(["http:", "https:"]);
+
+/**
+ * Turn a signed object URL from the API into an <img> src.
+ * Local storage returns a path on the API ("/api/v1/files/..."); Supabase Storage
+ * returns an absolute https URL. Anything that is not http(s) is refused.
+ */
+export function resolveAssetUrl(url: string): string | undefined {
+  if (url.startsWith("/") && !url.startsWith("//"))
+    return `${API_BASE_URL}${url}`;
+  try {
+    const parsed = new URL(url);
+    return ASSET_PROTOCOLS.has(parsed.protocol) ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function buildUrl(

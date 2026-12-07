@@ -37,6 +37,14 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Delete objects only through authorized backend operations.
 - Do not persist permanent public URLs or expose AWS credentials to frontend.
 
+## Supabase (ADR-008)
+
+- All application objects live in the `dwbi_project` schema of a shared Supabase instance; nothing is created in `public`.
+- Every table has RLS enabled with a restrictive deny-all policy; `anon` and `authenticated` hold no privileges. Only the backend (table owner) and `service_role` can read data.
+- The Supabase secret key and database password are server-side environment variables only; they never reach the frontend bundle or logs (storage errors log the status and error code, never the request).
+- Image bucket `dwbi_project-images` is private; the browser gets only short-lived signed URLs after API authorisation.
+- The test suite refuses a Supabase `TEST_DATABASE_URL`.
+
 ## Application security
 
 - Validate all inputs with Pydantic/Zod and domain checks.

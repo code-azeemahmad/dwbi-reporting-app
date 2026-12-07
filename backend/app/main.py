@@ -13,7 +13,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import ACCOUNT_LIMIT_FACTOR, SlidingWindowRateLimiter
 from app.db.session import build_engine, build_sessionmaker
-from app.services.storage import LocalObjectStorage
+from app.services.storage import build_storage
 
 API_V1_PREFIX = "/api/v1"
 
@@ -29,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            await app.state.storage.aclose()
             await engine.dispose()
 
     is_production = settings.app_env == "production"
@@ -41,7 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if is_production else "/openapi.json",
     )
     app.state.settings = settings
-    app.state.storage = LocalObjectStorage(settings.local_storage_root)
+    app.state.storage = build_storage(settings)
     app.state.login_limiter = SlidingWindowRateLimiter(
         settings.login_rate_limit_attempts, settings.login_rate_limit_window_seconds
     )

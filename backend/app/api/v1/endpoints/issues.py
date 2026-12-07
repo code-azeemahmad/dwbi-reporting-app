@@ -116,9 +116,9 @@ async def list_history(issue_id: uuid.UUID, principal: CurrentPrincipal, db: DbS
 
 @router.get("/{issue_id}/images", response_model=list[ImageOut])
 async def list_images(
-    issue_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession, settings: SettingsDep
+    issue_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession, storage: StorageDep
 ):
-    return await image_service.list_images(db, settings, principal, issue_id)
+    return await image_service.list_images(db, storage, principal, issue_id)
 
 
 @router.post(

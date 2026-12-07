@@ -58,6 +58,19 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Status: Accepted (owner instruction, 2026-12-07)
 - Decision: Images are stored through an `ObjectStorage` interface (`backend/app/services/storage.py`) with a local-filesystem implementation (`LOCAL_STORAGE_ROOT`). Reads go through short-lived HMAC-signed URLs served by the API, mirroring S3 presigned GET semantics. An S3 implementation can replace the local one later without API changes.
 - Consequences: No AWS access is used. Production S3/IAM work remains pending approval.
+- Update (ADR-008): a Supabase Storage implementation now exists alongside the local one; `STORAGE_BACKEND` selects it.
+
+### ADR-008: Supabase PostgreSQL and Storage in a shared instance (owner instruction)
+- Status: Accepted (owner instruction, 2026-12-07)
+- Context: The database moves from the local PostgreSQL container to a Supabase project shared with other applications. The owner's rules for that instance: every object in the `dwbi_project` schema, RLS with explicit policies on every table, buckets prefixed `dwbi_project-`.
+- Decision:
+  - All tables, indexes, constraints and the `alembic_version` table live in `dwbi_project` (`DB_SCHEMA` in `backend/app/db/base.py`). Migrations qualify every object with the schema, and nothing is created in `public`.
+  - Access is backend-only (owner choice). The FastAPI backend connects as the table owner through the Supavisor session pooler and keeps enforcing RBAC and department isolation itself (ADR-004). Every table has RLS enabled and a RESTRICTIVE `deny_all_client_roles` policy (`USING (false) WITH CHECK (false)`). `anon` and `authenticated` get no grants, and `service_role` keeps full access for operators. So the Data API can never expose rows, including password hashes, even if the schema is exposed by mistake.
+  - Authentication stays in FastAPI (owner choice): its own `users` table, Argon2 and JWT cookies. Supabase Auth and `auth.users` are not used, so no `profiles` table is needed.
+  - Images go to the private bucket `dwbi_project-images` through the Storage REST API (`SupabaseObjectStorage`), using the server-only secret key. The browser receives only short-lived Supabase signed URLs, issued after the API authorises access. Signing is batched (one request per image list).
+  - Tests always use the local PostgreSQL container. The suite refuses to run against a Supabase host because it drops schemas and truncates tables.
+  - Data: fresh schema plus seed. Local data is not copied (owner choice).
+- Consequences: Every future migration that adds a table must enable RLS and add the same deny policy. `tests/test_schema_isolation.py` fails otherwise. The direct connection (`db.<ref>.supabase.co`) is IPv6-only, so the session pooler (port 5432, `?ssl=require`) is used. The transaction pooler (port 6543) is not supported, because asyncpg prepared statements need session mode.
 
 ### ADR-P001 → Provisional: Upload staging via owned pending uploads
 - Decision: The browser uploads each image to `POST /api/v1/uploads` (multipart). The API validates type by file signature (JPEG/PNG/WebP), size and the per-user pending limit, stores the object under a server-generated key, and records an `uploads` row owned by the user with an expiry. `POST /issues` accepts `upload_ids`; the service verifies each is owned by the caller, unexpired and unattached, then converts them to `issue_images` in the same transaction as the issue. Adding images to an existing issue uses the same flow. Expired unattached uploads are deleted by `python -m app.cli cleanup-uploads`.
