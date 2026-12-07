@@ -1,7 +1,7 @@
 """Role dashboards. Every aggregate is computed over the caller's authorised scope only."""
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from sqlalchemy import ColumnElement, extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -138,14 +138,19 @@ async def _room_counts(db: AsyncSession, scope) -> list[CountItem]:
     return [CountItem(key=str(k), label=lbl, count=c) for k, lbl, c in rows.all()]
 
 
+def trend_month_starts(now: datetime, count: int) -> list[datetime]:
+    """First instant of each of the last `count` calendar months, ending with the current one."""
+    starts = []
+    for back in range(count - 1, -1, -1):
+        year, month_index = divmod(now.year * 12 + now.month - 1 - back, 12)
+        starts.append(datetime(year, month_index + 1, 1, tzinfo=UTC))
+    return starts
+
+
 async def _trend(db: AsyncSession, scope) -> list[TrendPoint]:
-    now = datetime.now(UTC)
-    start = (now.replace(day=1) - timedelta(days=31 * (TREND_MONTHS - 1))).replace(day=1)
-    months = []
-    cursor = start
-    for _ in range(TREND_MONTHS):
-        months.append(cursor.strftime("%Y-%m"))
-        cursor = (cursor + timedelta(days=32)).replace(day=1)
+    starts = trend_month_starts(datetime.now(UTC), TREND_MONTHS)
+    start = starts[0]
+    months = [s.strftime("%Y-%m") for s in starts]
 
     async def by_month(column) -> dict[str, int]:
         month = func.to_char(func.date_trunc("month", column), "YYYY-MM")

@@ -189,7 +189,9 @@ export function ImageUploader({
                   </div>
                 )}
                 {item.state === "done" && (
-                  <p className="text-emerald-700">Uploaded</p>
+                  <p className="font-medium text-[var(--tone-success-fg)]">
+                    Uploaded
+                  </p>
                 )}
                 {item.state === "error" && (
                   <p className="flex items-start gap-1 text-destructive">

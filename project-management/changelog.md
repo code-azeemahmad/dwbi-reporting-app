@@ -12,6 +12,18 @@
 - Phase 7: in-app notifications; UI states and responsive/accessibility polish.
 - Phase 8 (partial): backend and frontend test suites, API smoke script, production frontend image, `compose.prod.yaml`, Nginx template.
 
+### Changed (UI/UX redesign)
+- Design tokens: status tones, type scale, sidebar accent, motion. Shared `SectionCard`, `StatCard`, `DescriptionList` and `WorkflowPipeline` components.
+- Role dashboards: workflow pipeline, actionable stat cards, charts using the app's wording and month labels.
+- Issues: labelled filters, removable filter chips with Clear all, mobile filter sheet, issue table that fits tablet widths.
+- Issue detail: labelled priority control, workflow actions sticky on mobile, staff-only comment visibility as a segmented control.
+- Report form: numbered sections and a sticky mobile submit. Login: split layout, show/hide password, Caps Lock hint.
+- Admin: organization browser, categories and users share one row-actions menu with confirmation. Users render as cards on phones.
+- App shell: grouped sidebar with user block, page title in the mobile header, sidebar from 1024 px.
+
+### Fixed
+- Dashboard trend chart omitted the current month.
+
 ### Security
 - Fixed findings from the Phase 7 security review (see `progress.md`).
 

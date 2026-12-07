@@ -10,12 +10,29 @@ export function EmptyState({
   description,
   icon: Icon = Inbox,
   action,
+  compact = false,
 }: {
   title: string;
   description?: string;
   icon?: LucideIcon;
   action?: React.ReactNode;
+  /** One-line variant for sections inside a page (e.g. "Nothing is delayed"). */
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg bg-muted/60 px-4 py-3 text-sm">
+        <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0">
+          <p className="font-medium">{title}</p>
+          {description && (
+            <p className="text-muted-foreground">{description}</p>
+          )}
+        </div>
+        {action && <div className="ml-auto shrink-0">{action}</div>}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-6 py-10 text-center">
       <Icon aria-hidden className="size-8 text-muted-foreground" />

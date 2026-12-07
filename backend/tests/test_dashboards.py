@@ -86,3 +86,41 @@ async def test_admin_dashboard_counts(db: AsyncSession, login_as: LoginAs) -> No
     body = (await admin.get(f"{API}/dashboard/admin")).json()
 
     assert body["departments"] == 1 and body["rooms"] == 1 and body["users"] == 6
+
+
+def test_trend_months_end_with_the_current_month() -> None:
+    # Regression: approximating months as 31 days dropped the current month (Dec -> Jun..Nov).
+    from app.services.dashboard_service import trend_month_starts
+
+    starts = trend_month_starts(datetime(2026, 12, 7, 15, 0, tzinfo=UTC), 6)
+
+    assert [s.strftime("%Y-%m") for s in starts] == [
+        "2026-07",
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12",
+    ]
+
+
+def test_trend_months_cross_year_boundary() -> None:
+    from app.services.dashboard_service import trend_month_starts
+
+    starts = trend_month_starts(datetime(2027, 2, 28, tzinfo=UTC), 6)
+
+    assert [s.strftime("%Y-%m") for s in starts][0] == "2026-09"
+    assert starts[-1] == datetime(2027, 2, 1, tzinfo=UTC)
+
+
+async def test_chairman_trend_counts_issues_reported_this_month(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    d = await make_dept(db)
+    await create_issue(await login_as(d.teacher), d)
+    chairman = await login_as(d.chairman)
+
+    trend = (await chairman.get(f"{API}/dashboard/chairman")).json()["trend"]
+
+    assert trend[-1]["month"] == datetime.now(UTC).strftime("%Y-%m")
+    assert trend[-1]["reported"] == 1

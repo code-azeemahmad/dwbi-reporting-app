@@ -1,50 +1,83 @@
-import type { LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+export type StatTone = "neutral" | "info" | "warning" | "danger" | "success";
+
+/**
+ * A single metric. When it links to the matching filtered list it shows a chevron
+ * affordance. Urgent tones calm down to neutral when the value is zero, so attention
+ * goes only where there is work.
+ */
 export function StatCard({
   label,
   value,
   icon: Icon,
   href,
-  tone = "default",
+  tone = "neutral",
+  hint,
 }: {
   label: string;
   value: number | string;
   icon?: LucideIcon;
   href?: string;
-  tone?: "default" | "warning" | "danger" | "success";
+  tone?: StatTone;
+  hint?: string;
 }) {
+  const isZero = value === 0;
+  const effectiveTone = isZero && tone !== "success" ? "neutral" : tone;
   const toneClass = {
-    default: "text-primary bg-primary/10",
-    warning: "text-amber-700 bg-amber-100",
-    danger: "text-red-700 bg-red-100",
-    success: "text-emerald-700 bg-emerald-100",
-  }[tone];
+    neutral: "tone-neutral",
+    info: "tone-info",
+    warning: "tone-warning",
+    danger: "tone-danger",
+    success: "tone-success",
+  }[effectiveTone];
+
   const body = (
-    <Card className="h-full flex-row items-center gap-4 px-5 py-4 transition-colors hover:border-primary/40">
+    <div
+      className={cn(
+        "flex h-full items-center gap-3 rounded-xl border bg-card p-4 shadow-xs sm:gap-4 sm:p-5",
+        href &&
+          "transition-[border-color,box-shadow] duration-150 ease-standard group-hover:border-primary/40 group-hover:shadow-sm",
+      )}
+    >
       {Icon && (
         <span
           className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg",
+            "hidden size-10 shrink-0 items-center justify-center rounded-lg border sm:flex",
             toneClass,
           )}
         >
           <Icon aria-hidden className="size-5" />
         </span>
       )}
-      <div className="min-w-0">
-        <p className="text-2xl font-semibold tabular-nums">{value}</p>
-        <p className="truncate text-sm text-muted-foreground">{label}</p>
+      <div className="min-w-0 flex-1">
+        <p
+          className={cn(
+            "type-metric",
+            isZero ? "text-muted-foreground" : "text-foreground",
+          )}
+        >
+          {value}
+        </p>
+        <p className="text-sm text-muted-foreground">{label}</p>
+        {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
       </div>
-    </Card>
+      {href && (
+        <ChevronRight
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        />
+      )}
+    </div>
   );
+
   return href ? (
     <Link
       href={href}
-      className="rounded-xl focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="group rounded-xl focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
     >
       {body}
     </Link>

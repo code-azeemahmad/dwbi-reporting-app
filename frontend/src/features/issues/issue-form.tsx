@@ -7,16 +7,10 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { SectionCard } from "@/components/shared/section-card";
 import { ErrorState, LoadingRows } from "@/components/shared/states";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -109,171 +103,160 @@ export function IssueForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>What is the problem?</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="category_id">Category</Label>
-              <NativeSelect
-                id="category_id"
-                aria-invalid={!!errors.category_id}
-                aria-describedby="category_id-error"
-                {...register("category_id", {
-                  onChange: (e) =>
-                    setValue("is_financial", financialFor(e.target.value)),
-                })}
-              >
-                <option value="">Select category</option>
-                {categories.data.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </NativeSelect>
-              {errors.category_id && (
-                <p id="category_id-error" className="text-sm text-destructive">
-                  {errors.category_id.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="priority">Priority</Label>
-              <NativeSelect id="priority" {...register("priority")}>
-                {PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {PRIORITY_LABELS[p]}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-          </div>
+      <SectionCard
+        step={1}
+        title="What is the problem?"
+        bodyClassName="space-y-4"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="title">Title</Label>
-            <Input
-              id="title"
-              placeholder="e.g. Ceiling fan not working"
-              aria-invalid={!!errors.title}
-              aria-describedby="title-error"
-              {...register("title")}
-            />
-            {errors.title && (
-              <p id="title-error" className="text-sm text-destructive">
-                {errors.title.message}
+            <Label htmlFor="category_id">Category</Label>
+            <NativeSelect
+              id="category_id"
+              aria-invalid={!!errors.category_id}
+              aria-describedby="category_id-error"
+              {...register("category_id", {
+                onChange: (e) =>
+                  setValue("is_financial", financialFor(e.target.value)),
+              })}
+            >
+              <option value="">Select category</option>
+              {categories.data.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </NativeSelect>
+            {errors.category_id && (
+              <p id="category_id-error" className="text-sm text-destructive">
+                {errors.category_id.message}
               </p>
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              rows={5}
-              placeholder="What is wrong, since when, and any safety concerns"
-              aria-invalid={!!errors.description}
-              aria-describedby="description-error"
-              {...register("description")}
-            />
-            {errors.description && (
-              <p id="description-error" className="text-sm text-destructive">
-                {errors.description.message}
-              </p>
-            )}
+            <Label htmlFor="priority">Priority</Label>
+            <NativeSelect id="priority" {...register("priority")}>
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {PRIORITY_LABELS[p]}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Where is it?</CardTitle>
-          {isFinancial && (
-            <CardDescription>
-              Financial requests can be department-wide; location is optional.
-            </CardDescription>
-          )}
-        </CardHeader>
-        <CardContent>
-          <LocationFields
-            form={form}
-            departments={departments}
-            optional={isFinancial}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="title">Title</Label>
+          <Input
+            id="title"
+            placeholder="e.g. Ceiling fan not working"
+            aria-invalid={!!errors.title}
+            aria-describedby="title-error"
+            {...register("title")}
           />
-        </CardContent>
-      </Card>
+          {errors.title && (
+            <p id="title-error" className="text-sm text-destructive">
+              {errors.title.message}
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="description">Description</Label>
+          <Textarea
+            id="description"
+            rows={5}
+            placeholder="What is wrong, since when, and any safety concerns"
+            aria-invalid={!!errors.description}
+            aria-describedby="description-error"
+            {...register("description")}
+          />
+          {errors.description && (
+            <p id="description-error" className="text-sm text-destructive">
+              {errors.description.message}
+            </p>
+          )}
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        step={2}
+        title="Where is it?"
+        description={
+          isFinancial
+            ? "Financial requests can be department-wide; location is optional."
+            : "Pick the building first; floors and rooms follow."
+        }
+      >
+        <LocationFields
+          form={form}
+          departments={departments}
+          optional={isFinancial}
+        />
+      </SectionCard>
 
       {isFinancial && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Financial details</CardTitle>
-            <CardDescription>
-              Financial requests are approved by the chairman.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="estimated_cost">Estimated cost</Label>
-              <Input
-                id="estimated_cost"
-                inputMode="decimal"
-                aria-invalid={!!errors.estimated_cost}
-                {...register("estimated_cost")}
-              />
-              {errors.estimated_cost && (
-                <p className="text-sm text-destructive">
-                  {errors.estimated_cost.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="requested_budget">Requested budget</Label>
-              <Input
-                id="requested_budget"
-                inputMode="decimal"
-                aria-invalid={!!errors.requested_budget}
-                {...register("requested_budget")}
-              />
-              {errors.requested_budget && (
-                <p className="text-sm text-destructive">
-                  {errors.requested_budget.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="justification">Justification</Label>
-              <Textarea
-                id="justification"
-                rows={3}
-                {...register("justification")}
-              />
-            </div>
-          </CardContent>
-        </Card>
+        <SectionCard
+          step={3}
+          title="Financial details"
+          description="Financial requests are approved by the chairman."
+          bodyClassName="grid gap-4 sm:grid-cols-2"
+        >
+          <div className="space-y-2">
+            <Label htmlFor="estimated_cost">Estimated cost</Label>
+            <Input
+              id="estimated_cost"
+              inputMode="decimal"
+              aria-invalid={!!errors.estimated_cost}
+              {...register("estimated_cost")}
+            />
+            {errors.estimated_cost && (
+              <p className="text-sm text-destructive">
+                {errors.estimated_cost.message}
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="requested_budget">Requested budget</Label>
+            <Input
+              id="requested_budget"
+              inputMode="decimal"
+              aria-invalid={!!errors.requested_budget}
+              {...register("requested_budget")}
+            />
+            {errors.requested_budget && (
+              <p className="text-sm text-destructive">
+                {errors.requested_budget.message}
+              </p>
+            )}
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="justification">Justification</Label>
+            <Textarea
+              id="justification"
+              rows={3}
+              {...register("justification")}
+            />
+          </div>
+        </SectionCard>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Photos</CardTitle>
-          <CardDescription>
-            Photos help staff assess the problem. They are only visible to
-            authorised staff.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ImageUploader
-            items={uploads}
-            onChange={setUploads}
-            disabled={create.isPending}
-          />
-        </CardContent>
-      </Card>
+      <SectionCard
+        step={isFinancial ? 4 : 3}
+        title="Photos (optional)"
+        description="Photos help staff assess the problem. Only authorised staff can see them."
+      >
+        <ImageUploader
+          items={uploads}
+          onChange={setUploads}
+          disabled={create.isPending}
+        />
+      </SectionCard>
 
       {create.isError && (
         <Alert variant="destructive">
           <AlertDescription>{errorMessage(create.error)}</AlertDescription>
         </Alert>
       )}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         {blocker && (
           <p role="status" className="text-sm text-muted-foreground sm:mr-auto">
             {blocker}

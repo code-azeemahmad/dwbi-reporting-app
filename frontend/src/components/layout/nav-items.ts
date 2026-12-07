@@ -21,6 +21,41 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const ADMIN_HREFS = new Set([
+  "/admin/users",
+  "/admin/organization",
+  "/admin/categories",
+]);
+
+/** Daily work first, configuration apart, so each group stays short and scannable. */
+export function navGroupsFor(me: Me | undefined): NavGroup[] {
+  const items = navItemsFor(me);
+  const work = items.filter((i) => !ADMIN_HREFS.has(i.href));
+  const admin = items.filter((i) => ADMIN_HREFS.has(i.href));
+  return [
+    { label: "Work", items: work },
+    ...(admin.length > 0 ? [{ label: "Administration", items: admin }] : []),
+  ];
+}
+
+/** The nav label of the page at `pathname`, for the compact mobile header. */
+export function pageLabelFor(
+  me: Me | undefined,
+  pathname: string,
+): string | undefined {
+  const match = navItemsFor(me)
+    .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  if (!match) return undefined;
+  if (match.href === "/issues" && pathname !== "/issues") return "Issue";
+  return match.label;
+}
+
 /** Navigation is presentation only; the API enforces every permission. */
 export function navItemsFor(me: Me | undefined): NavItem[] {
   const items: NavItem[] = [

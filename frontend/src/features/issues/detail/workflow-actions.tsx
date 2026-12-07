@@ -55,7 +55,7 @@ export function WorkflowActions({ issue }: { issue: IssueDetail }) {
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-md:*:flex-1">
         {transitions.map((t) => (
           <Button
             key={t}

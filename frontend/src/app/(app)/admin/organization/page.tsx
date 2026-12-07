@@ -29,13 +29,13 @@ export default function OrganizationPage() {
     <>
       <PageHeader
         title="Organization structure"
-        description="Departments, buildings, floors and rooms are configuration data. Deactivate instead of deleting so history stays intact."
+        description="Departments contain buildings, buildings contain floors, floors contain rooms. Pick one to see what is inside. Deactivate instead of deleting so history stays intact."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Organization" },
         ]}
       />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-4">
         <EntityColumn
           title="Departments"
           items={departments.data?.map((d) => ({
@@ -61,7 +61,9 @@ export default function OrganizationPage() {
         />
         <EntityColumn
           title="Buildings"
-          disabledReason={deptId ? undefined : "Select a department"}
+          disabledReason={
+            deptId ? undefined : "Select a department to see its buildings"
+          }
           items={buildings.data?.map((b) => ({
             id: b.id,
             label: b.name,
@@ -85,7 +87,9 @@ export default function OrganizationPage() {
         />
         <EntityColumn
           title="Floors"
-          disabledReason={buildingId ? undefined : "Select a building"}
+          disabledReason={
+            buildingId ? undefined : "Select a building to see its floors"
+          }
           items={floors.data?.map((f) => ({
             id: f.id,
             label: f.name,
@@ -111,7 +115,9 @@ export default function OrganizationPage() {
         />
         <EntityColumn
           title="Rooms"
-          disabledReason={floorId ? undefined : "Select a floor"}
+          disabledReason={
+            floorId ? undefined : "Select a floor to see its rooms"
+          }
           items={rooms.data?.map((r) => ({
             id: r.id,
             label: r.room_number,

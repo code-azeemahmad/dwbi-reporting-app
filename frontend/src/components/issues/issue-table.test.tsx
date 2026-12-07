@@ -32,6 +32,15 @@ describe("IssueTable", () => {
     expect(screen.getAllByText("Delayed").length).toBeGreaterThan(0);
   });
 
+  it("shows who reported it next to when, without a separate column", () => {
+    render(<IssueTable issues={[issue]} />);
+
+    expect(
+      screen.queryByRole("columnheader", { name: "Reporter" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("by Dr. A")).toBeInTheDocument();
+  });
+
   it("can hide the reporter column", () => {
     render(<IssueTable issues={[issue]} showReporter={false} />);
 

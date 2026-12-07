@@ -1,18 +1,35 @@
 "use client";
 
-import { Check, Loader2, Pencil, Plus, X } from "lucide-react";
-import { useState } from "react";
+import {
+  Ban,
+  Check,
+  Loader2,
+  MoreHorizontal,
+  MousePointerClick,
+  Pencil,
+  Plus,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SectionCard } from "@/components/shared/section-card";
 import {
   EmptyState,
   ErrorState,
   LoadingRows,
 } from "@/components/shared/states";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +76,7 @@ function EntityForm({
   onSubmit: (values: Record<string, string>) => Promise<unknown>;
   onCancel?: () => void;
 }) {
+  const formId = useId();
   const [values, setValues] = useState(initial);
   const [pending, setPending] = useState(false);
   const missing = fields.some(
@@ -67,7 +85,7 @@ function EntityForm({
   );
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
       onSubmit={async (e) => {
         e.preventDefault();
         if (missing) return;
@@ -96,20 +114,23 @@ function EntityForm({
             {f.label}
           </label>
         ) : (
-          <Input
-            key={f.name}
-            aria-label={f.label}
-            placeholder={f.label}
-            type={f.type ?? "text"}
-            value={values[f.name] ?? ""}
-            onChange={(e) =>
-              setValues((v) => ({ ...v, [f.name]: e.target.value }))
-            }
-          />
+          <div key={f.name} className="space-y-1.5">
+            <Label htmlFor={`${formId}-${f.name}`} className="text-xs">
+              {f.label}
+            </Label>
+            <Input
+              id={`${formId}-${f.name}`}
+              type={f.type ?? "text"}
+              value={values[f.name] ?? ""}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, [f.name]: e.target.value }))
+              }
+            />
+          </div>
         ),
       )}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={missing || pending}>
+        <Button type="submit" disabled={missing || pending}>
           {pending ? (
             <Loader2 className="animate-spin" aria-hidden />
           ) : submitLabel === "Add" ? (
@@ -120,7 +141,7 @@ function EntityForm({
           {submitLabel}
         </Button>
         {onCancel && (
-          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+          <Button type="button" variant="ghost" onClick={onCancel}>
             <X aria-hidden /> Cancel
           </Button>
         )}
@@ -151,132 +172,171 @@ export function EntityColumn({
   fields: FieldSpec[];
   parentBody?: Record<string, unknown>;
   save: Save;
+  /** When set, the column waits for a parent selection and shows this guidance. */
   disabledReason?: string;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [confirming, setConfirming] = useState<ColumnItem | null>(null);
+  const [toggling, setToggling] = useState(false);
   const empty = Object.fromEntries(fields.map((f) => [f.name, ""]));
+  const singular = title.toLowerCase().replace(/ies$/, "y").replace(/s$/, "");
+
+  const setActive = async (item: ColumnItem, isActive: boolean) => {
+    setToggling(true);
+    try {
+      await save({ id: item.id, body: { is_active: isActive } });
+      toast.success(`${item.label} ${isActive ? "activated" : "deactivated"}`);
+      setConfirming(null);
+    } catch (e: unknown) {
+      toast.error(errorMessage(e));
+    } finally {
+      setToggling(false);
+    }
+  };
 
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {disabledReason ? (
-          <p className="text-sm text-muted-foreground">{disabledReason}</p>
-        ) : isPending ? (
-          <LoadingRows rows={3} />
-        ) : error ? (
-          <ErrorState error={error} />
-        ) : (
-          <>
-            {items && items.length === 0 && (
-              <EmptyState title={`No ${title.toLowerCase()} yet`} />
-            )}
-            <ul className="space-y-1">
-              {items?.map((item) =>
-                editing === item.id ? (
-                  <li key={item.id} className="rounded-md border p-2">
-                    <EntityForm
-                      fields={fields}
-                      initial={item.values}
-                      submitLabel="Save"
-                      onCancel={() => setEditing(null)}
-                      onSubmit={async (values) => {
-                        await save({
-                          id: item.id,
-                          body: toBody(fields, values),
-                        });
-                        setEditing(null);
-                        toast.success("Saved");
-                      }}
-                    />
-                  </li>
-                ) : (
-                  <li
-                    key={item.id}
-                    className={cn(
-                      "flex items-center gap-1 rounded-md border",
-                      selectedId === item.id && "border-primary bg-primary/5",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      className="min-w-0 flex-1 px-3 py-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                      onClick={() => onSelect?.(item.id)}
-                      aria-pressed={
-                        onSelect ? selectedId === item.id : undefined
-                      }
-                      disabled={!onSelect}
-                    >
-                      <span
-                        className={cn(
-                          "block truncate font-medium",
-                          !item.is_active &&
-                            "text-muted-foreground line-through",
-                        )}
-                      >
-                        {item.label}
-                      </span>
-                      {item.sublabel && (
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {item.sublabel}
-                        </span>
-                      )}
-                    </button>
-                    {!item.is_active && (
-                      <Badge variant="outline">Inactive</Badge>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      aria-label={`Edit ${item.label}`}
-                      onClick={() => setEditing(item.id)}
-                    >
-                      <Pencil aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        save({
-                          id: item.id,
-                          body: { is_active: !item.is_active },
-                        }).then(
-                          () =>
-                            toast.success(
-                              item.is_active ? "Deactivated" : "Activated",
-                            ),
-                          (e: unknown) => toast.error(errorMessage(e)),
-                        )
-                      }
-                    >
-                      {item.is_active ? "Deactivate" : "Activate"}
-                    </Button>
-                  </li>
-                ),
-              )}
-            </ul>
-            <div className="border-t pt-3">
-              <p className="mb-2 text-xs font-medium text-muted-foreground uppercase">
-                Add {title.toLowerCase().replace(/s$/, "")}
-              </p>
+    <SectionCard
+      title={items && !disabledReason ? `${title} (${items.length})` : title}
+      className="min-w-0"
+      bodyClassName="space-y-3"
+      action={
+        !disabledReason && !isPending && !error && !adding ? (
+          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+            <Plus aria-hidden /> Add {singular}
+          </Button>
+        ) : undefined
+      }
+    >
+      {disabledReason ? (
+        <EmptyState compact icon={MousePointerClick} title={disabledReason} />
+      ) : isPending ? (
+        <LoadingRows rows={3} />
+      ) : error ? (
+        <ErrorState error={error} />
+      ) : (
+        <>
+          {adding && (
+            <div className="rounded-lg border bg-muted/40 p-3">
               <EntityForm
                 fields={fields}
                 initial={empty}
                 submitLabel="Add"
+                onCancel={() => setAdding(false)}
                 onSubmit={async (values) => {
                   await save({
                     body: { ...parentBody, ...toBody(fields, values) },
                   });
-                  toast.success("Added");
+                  toast.success(`${title.replace(/s$/, "")} added`);
+                  setAdding(false);
                 }}
               />
             </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+          )}
+          {items && items.length === 0 && !adding && (
+            <EmptyState compact title={`No ${title.toLowerCase()} yet`} />
+          )}
+          <ul className="space-y-1">
+            {items?.map((item) =>
+              editing === item.id ? (
+                <li key={item.id} className="rounded-lg border p-3">
+                  <EntityForm
+                    fields={fields}
+                    initial={item.values}
+                    submitLabel="Save"
+                    onCancel={() => setEditing(null)}
+                    onSubmit={async (values) => {
+                      await save({
+                        id: item.id,
+                        body: toBody(fields, values),
+                      });
+                      setEditing(null);
+                      toast.success("Saved");
+                    }}
+                  />
+                </li>
+              ) : (
+                <li
+                  key={item.id}
+                  className={cn(
+                    "relative flex items-center gap-1 rounded-lg pr-1 transition-colors duration-150 ease-standard hover:bg-muted/60",
+                    selectedId === item.id &&
+                      "bg-accent before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-primary hover:bg-accent",
+                  )}
+                >
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 rounded-lg px-3 py-2.5 text-left text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-default"
+                    onClick={() => onSelect?.(item.id)}
+                    aria-pressed={onSelect ? selectedId === item.id : undefined}
+                    disabled={!onSelect}
+                  >
+                    <span
+                      className={cn(
+                        "flex flex-wrap items-center gap-2 font-medium break-words",
+                        !item.is_active && "text-muted-foreground",
+                      )}
+                    >
+                      {item.label}
+                      {!item.is_active && (
+                        <span className="rounded-full border px-2 text-xs font-medium tone-muted">
+                          Inactive
+                        </span>
+                      )}
+                    </span>
+                    {item.sublabel && (
+                      <span className="block text-xs break-words text-muted-foreground">
+                        {item.sublabel}
+                      </span>
+                    )}
+                  </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 shrink-0"
+                        aria-label={`Actions for ${item.label}`}
+                      >
+                        <MoreHorizontal aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => setEditing(item.id)}>
+                        <Pencil aria-hidden /> Edit
+                      </DropdownMenuItem>
+                      {item.is_active ? (
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onSelect={() => setConfirming(item)}
+                        >
+                          <Ban aria-hidden /> Deactivate…
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem
+                          onSelect={() => void setActive(item, true)}
+                        >
+                          <RotateCcw aria-hidden /> Activate
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </li>
+              ),
+            )}
+          </ul>
+        </>
+      )}
+      <ConfirmDialog
+        open={confirming !== null}
+        onOpenChange={(open) => !open && setConfirming(null)}
+        title={confirming ? `Deactivate ${confirming.label}?` : ""}
+        description="It will no longer be offered in forms. Existing issues keep it, and you can activate it again at any time."
+        confirmLabel="Deactivate"
+        destructive
+        pending={toggling}
+        onConfirm={() => confirming && void setActive(confirming, false)}
+      />
+    </SectionCard>
   );
 }

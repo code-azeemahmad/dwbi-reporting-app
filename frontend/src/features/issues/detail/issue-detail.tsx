@@ -2,14 +2,16 @@
 
 import { toast } from "sonner";
 
+import { DescriptionList } from "@/components/shared/description-list";
 import { PageHeader } from "@/components/shared/page-header";
+import { SectionCard } from "@/components/shared/section-card";
 import {
   DelayedBadge,
   PriorityBadge,
   StatusBadge,
 } from "@/components/shared/status-badge";
 import { ErrorState, LoadingRows } from "@/components/shared/states";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useMe } from "@/features/auth/api";
 import { ApiError, errorMessage } from "@/lib/api-client";
@@ -18,6 +20,7 @@ import type {
   IssueDetail as Issue,
   IssueImage,
   IssuePriority,
+  IssueStatus,
 } from "@/types/api";
 
 import { useIssue, useUpdateIssue } from "../api";
@@ -28,32 +31,28 @@ import { AssignmentHistory, HistoryTimeline } from "./history";
 import { ImageGallery } from "./image-gallery";
 import { WorkflowActions } from "./workflow-actions";
 
-function Detail({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <dt className="text-xs font-medium text-muted-foreground uppercase">
-        {label}
-      </dt>
-      <dd className="mt-0.5 text-sm">{children}</dd>
-    </div>
-  );
-}
+/** Next-step guidance shown beside the workflow buttons (recognition over recall). */
+const NEXT_STEP: Partial<Record<IssueStatus, string>> = {
+  submitted: "New report: start a review, or decide on it now.",
+  under_review: "Decide whether this issue will be fixed.",
+  approved: "Assign it to maintenance staff.",
+  assigned: "Waiting for the assignee to start work.",
+  in_progress: "Work is under way.",
+  resolved: "Check the fix, then close the issue.",
+};
 
+/** An editable priority, labelled separately so it is never mistaken for a badge. */
 function PriorityControl({ issue }: { issue: Issue }) {
   const update = useUpdateIssue(issue.id);
-  if (!issue.permissions.can_set_priority)
-    return <PriorityBadge priority={issue.priority} />;
+  if (!issue.permissions.can_set_priority) return null;
   return (
-    <div className="w-36">
-      <label htmlFor="priority-select" className="sr-only">
+    <div className="flex flex-col gap-1.5 sm:w-44">
+      <Label
+        htmlFor="priority-select"
+        className="text-xs text-muted-foreground"
+      >
         Priority
-      </label>
+      </Label>
       <NativeSelect
         id="priority-select"
         value={issue.priority}
@@ -115,8 +114,39 @@ export function IssueDetail({ id }: { id: string }) {
     issue.permissions.can_remove_any_image ||
     (issue.permissions.can_edit && image.uploaded_by.id === me?.id);
 
+  const details = [
+    { label: "Department", value: issue.department.name },
+    { label: "Location", value: location(issue) },
+    { label: "Category", value: issue.category.name },
+    { label: "Reported by", value: issue.reporter.full_name },
+    { label: "Reported", value: formatDateTime(issue.created_at) },
+    {
+      label: "Assigned to",
+      value: issue.current_assignee?.full_name ?? (
+        <span className="text-muted-foreground">Not assigned yet</span>
+      ),
+    },
+    ...(issue.resolved_at
+      ? [{ label: "Resolved", value: formatDateTime(issue.resolved_at) }]
+      : []),
+    ...(issue.closed_at
+      ? [{ label: "Closed", value: formatDateTime(issue.closed_at) }]
+      : []),
+    ...(issue.duplicate_of
+      ? [{ label: "Duplicate of", value: issue.duplicate_of.issue_number }]
+      : []),
+    ...(issue.category.is_financial
+      ? [
+          { label: "Estimated cost", value: issue.estimated_cost ?? "—" },
+          { label: "Requested budget", value: issue.requested_budget ?? "—" },
+          { label: "Justification", value: issue.justification ?? "—" },
+        ]
+      : []),
+  ];
+  const hasActions = issue.permissions.allowed_transitions.length > 0;
+
   return (
-    <>
+    <div className="flex flex-col">
       <PageHeader
         title={issue.title}
         breadcrumbs={[
@@ -127,87 +157,54 @@ export function IssueDetail({ id }: { id: string }) {
           },
           { label: issue.issue_number },
         ]}
-        actions={
-          <>
-            <EditIssueDialog issue={issue} />
-            <WorkflowActions issue={issue} />
-          </>
-        }
+        actions={<EditIssueDialog issue={issue} />}
       />
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <span className="font-mono text-sm text-muted-foreground">
-          {issue.issue_number}
-        </span>
-        <StatusBadge status={issue.status} />
+      <div className="-mt-3 mb-6 flex flex-wrap items-end justify-between gap-4 sm:-mt-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-sm text-muted-foreground">
+            {issue.issue_number}
+          </span>
+          <StatusBadge status={issue.status} />
+          <PriorityBadge priority={issue.priority} />
+          {issue.is_delayed && <DelayedBadge />}
+        </div>
         <PriorityControl issue={issue} />
-        {issue.is_delayed && <DelayedBadge />}
       </div>
+      {hasActions && (
+        <section
+          aria-label="Workflow actions"
+          className="z-20 mb-6 flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between max-md:sticky max-md:bottom-0 max-md:order-last max-md:-mx-4 max-md:mt-6 max-md:mb-0 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:bg-background/95 max-md:shadow-[0_-4px_16px_rgb(15_23_42/0.06)] max-md:backdrop-blur"
+        >
+          {NEXT_STEP[issue.status] && (
+            <p className="text-sm text-muted-foreground max-md:hidden">
+              {NEXT_STEP[issue.status]}
+            </p>
+          )}
+          <WorkflowActions issue={issue} />
+        </section>
+      )}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Description</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm whitespace-pre-wrap">{issue.description}</p>
-            </CardContent>
-          </Card>
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <SectionCard title="Description">
+            <p className="text-sm leading-relaxed whitespace-pre-wrap">
+              {issue.description}
+            </p>
+          </SectionCard>
           <ImageGallery issue={issue} canDelete={canDelete} />
           <Comments issue={issue} />
         </div>
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Details</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <dl className="grid gap-3">
-                <Detail label="Department">{issue.department.name}</Detail>
-                <Detail label="Location">{location(issue)}</Detail>
-                <Detail label="Category">{issue.category.name}</Detail>
-                <Detail label="Reported by">{issue.reporter.full_name}</Detail>
-                <Detail label="Reported">
-                  {formatDateTime(issue.created_at)}
-                </Detail>
-                <Detail label="Assigned to">
-                  {issue.current_assignee?.full_name ?? "Not assigned"}
-                </Detail>
-                {issue.resolved_at && (
-                  <Detail label="Resolved">
-                    {formatDateTime(issue.resolved_at)}
-                  </Detail>
-                )}
-                {issue.closed_at && (
-                  <Detail label="Closed">
-                    {formatDateTime(issue.closed_at)}
-                  </Detail>
-                )}
-                {issue.duplicate_of && (
-                  <Detail label="Duplicate of">
-                    {issue.duplicate_of.issue_number}
-                  </Detail>
-                )}
-                {issue.category.is_financial && (
-                  <>
-                    <Detail label="Estimated cost">
-                      {issue.estimated_cost ?? "—"}
-                    </Detail>
-                    <Detail label="Requested budget">
-                      {issue.requested_budget ?? "—"}
-                    </Detail>
-                    <Detail label="Justification">
-                      {issue.justification ?? "—"}
-                    </Detail>
-                  </>
-                )}
-              </dl>
-            </CardContent>
-          </Card>
+        <div className="min-w-0 space-y-6">
+          <SectionCard title="Details">
+            <DescriptionList
+              items={details}
+              className="grid-cols-2 lg:grid-cols-1"
+            />
+          </SectionCard>
           <AssignPanel issue={issue} />
           <HistoryTimeline issueId={issue.id} />
           <AssignmentHistory issue={issue} visible={staffView} />
         </div>
       </div>
-    </>
+    </div>
   );
 }

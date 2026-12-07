@@ -43,6 +43,21 @@ Also found and fixed during the stack smoke test: the object-storage volume was 
 - The frontend Docker image could not be built (npm downloads kept failing with `ECONNRESET` on this network). The UI currently runs from the production standalone build in a plain `node:22-slim` container named `facility-frontend-dev` on port 3000. Rebuild with `npm run build` after frontend changes.
 - "Blank dashboard" report: the dev server compiled each route on first visit (slow over the WSL mount) behind a text-less skeleton, and Next 16's instant-navigation validation flagged every auth-gated page in the dev overlay. Fixed: production build, a visible "Loading…" state (`components/layout/shell-loading.tsx`), and `experimental.instantInsights.validationLevel: "manual-warning"`. Verified in headless Chrome for all five roles.
 
+## UI/UX redesign (2026-12-07)
+
+Design canvas: https://claude.ai/artifact/7CqdCxT2ELQAuEEiaeaXP3. The design system is documented in `docs/frontend/design.md`. Changes are frontend only, apart from one backend bug fix (the dashboard trend dropped the current month), which has 3 regression tests. No API, route, auth or permission changes. Not committed.
+
+| Check | Command | Result |
+|---|---|---|
+| Frontend format/types/lint | `prettier --write src && tsc --noEmit && eslint .` (node:22-slim container) | clean |
+| Frontend unit tests | `vitest run` | 50 passed (10 files) |
+| Frontend build | `next build` | success, 15 routes |
+| Backend tests | `docker compose exec -T backend pytest -q` | 419 passed |
+| API journey | `docker compose exec -T backend python scripts/smoke_test.py` | 35 checks passed |
+| Visual QA | headless Chromium, 5 roles plus login, 390/768/1024/1280/1440 px | no horizontal overflow, no console errors |
+
+Not done: Playwright E2E suite (still awaiting approval), dark mode, and automated axe checks (no axe dependency added).
+
 ## Awaiting owner decision
 
 1. Provisional ADRs: P001–P005, ADR-005 (local storage), ADR-006 (transition matrix), ADR-007 (numbering, global categories, multi-department roles, manual duplicates, 7-day delay threshold, no supporting documents, comment rules). See `docs/architecture/decisions.md`.

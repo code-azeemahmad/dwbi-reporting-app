@@ -6,31 +6,33 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
-  FilePlus2,
+  DoorOpen,
   Hourglass,
   Inbox,
   Layers,
-  Search,
+  ListChecks,
   Tags,
-  UserCheck,
   Users,
   Wrench,
-  XCircle,
 } from "lucide-react";
 import Link from "next/link";
 
 import { IssueTable } from "@/components/issues/issue-table";
+import { SectionCard } from "@/components/shared/section-card";
+import { StatCard } from "@/components/shared/stat-card";
 import {
   EmptyState,
   ErrorState,
   LoadingRows,
 } from "@/components/shared/states";
-import { StatCard } from "@/components/shared/stat-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 import type {
   AdminDashboard as AdminData,
   ChairmanDashboard as ChairmanData,
+  CountItem,
   IssueListItem,
   MaintenanceDashboard as MaintenanceData,
   OfficerDashboard as OfficerData,
@@ -39,13 +41,22 @@ import type {
 
 import { useDashboard } from "./api";
 import { CountBarChart, TrendChart } from "./charts";
+import { WorkflowPipeline } from "./workflow-pipeline";
+
+/** Use the app's own status/priority wording so charts match the badges. */
+function withLabels(
+  items: CountItem[],
+  labels: Record<string, string>,
+): CountItem[] {
+  return items.map((i) => ({ ...i, label: labels[i.key] ?? i.label }));
+}
 
 function Loading() {
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div role="status" aria-label="Loading dashboard" className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <LoadingRows key={i} rows={1} />
+          <Skeleton key={i} className="h-24 rounded-xl" />
         ))}
       </div>
       <LoadingRows rows={5} />
@@ -53,9 +64,42 @@ function Loading() {
   );
 }
 
-function StatGrid({ children }: { children: React.ReactNode }) {
+/** Metric grid. `columns` is the desktop count; mobile is always two compact columns. */
+function StatGrid({
+  columns = 4,
+  children,
+}: {
+  columns?: 3 | 4;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+    <div
+      className={cn(
+        // An odd last card spans both columns on small screens, so no row is left half-empty.
+        "grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2",
+        columns === 4
+          ? "xl:grid-cols-4 xl:[&>*:last-child:nth-child(odd)]:col-span-1"
+          : "lg:grid-cols-3 lg:[&>*:last-child:nth-child(odd)]:col-span-1",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+function GroupHeading({ id, children }: { id: string; children: string }) {
+  return (
+    <h2 id={id} className="mb-3 type-overline">
+      {children}
+    </h2>
+  );
+}
+
+function ViewAll({ href }: { href: string }) {
+  return (
+    <Button variant="ghost" size="sm" asChild>
+      <Link href={href}>View all</Link>
+    </Button>
   );
 }
 
@@ -63,33 +107,28 @@ function IssueSection({
   title,
   issues,
   emptyText,
+  emptyIcon,
   href,
   showReporter = true,
 }: {
   title: string;
   issues: IssueListItem[];
   emptyText: string;
+  emptyIcon?: typeof Inbox;
   href?: string;
   showReporter?: boolean;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">{title}</CardTitle>
-        {href && (
-          <Button variant="link" size="sm" asChild>
-            <Link href={href}>View all</Link>
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent>
-        {issues.length === 0 ? (
-          <EmptyState title={emptyText} />
-        ) : (
-          <IssueTable issues={issues} showReporter={showReporter} />
-        )}
-      </CardContent>
-    </Card>
+    <SectionCard
+      title={title}
+      action={href && issues.length > 0 ? <ViewAll href={href} /> : undefined}
+    >
+      {issues.length === 0 ? (
+        <EmptyState compact title={emptyText} icon={emptyIcon} />
+      ) : (
+        <IssueTable issues={issues} showReporter={showReporter} />
+      )}
+    </SectionCard>
   );
 }
 
@@ -98,6 +137,20 @@ export function TeacherDashboard() {
     useDashboard<TeacherData>("teacher");
   if (isPending) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (data.total === 0) {
+    return (
+      <EmptyState
+        icon={ClipboardList}
+        title="You have not reported any issues yet"
+        description="Spotted a broken projector, a leak or a safety hazard? Report it and follow it here until it is fixed."
+        action={
+          <Button asChild>
+            <Link href="/issues/new">Report an issue</Link>
+          </Button>
+        }
+      />
+    );
+  }
   return (
     <div className="space-y-6">
       <StatGrid>
@@ -108,16 +161,18 @@ export function TeacherDashboard() {
           href="/reports"
         />
         <StatCard
-          label="Pending"
+          label="Waiting"
+          hint="Submitted, in review or approved"
           value={data.pending}
           icon={Hourglass}
           tone="warning"
           href="/reports?status=submitted&status=under_review&status=approved&status=assigned"
         />
         <StatCard
-          label="In progress"
+          label="Being fixed"
           value={data.in_progress}
           icon={Wrench}
+          tone="info"
           href="/reports?status=in_progress"
         />
         <StatCard
@@ -147,54 +202,64 @@ export function OfficerDashboard({ departmentId }: { departmentId?: string }) {
   if (isPending) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
-    <div className="space-y-6">
-      <StatGrid>
-        <StatCard
-          label="New (submitted)"
-          value={data.new}
-          icon={Inbox}
-          href="/issues?status=submitted"
+    <div className="space-y-8">
+      <section aria-labelledby="officer-pipeline">
+        <GroupHeading id="officer-pipeline">Workflow</GroupHeading>
+        <WorkflowPipeline
+          steps={[
+            {
+              label: "New",
+              hint: "Waiting for review",
+              value: data.new,
+              href: "/issues?status=submitted",
+            },
+            {
+              label: "Under review",
+              hint: "Approve, reject or mark duplicate",
+              value: data.under_review,
+              href: "/issues?status=under_review",
+            },
+            {
+              label: "Approved",
+              hint: "Waiting to be assigned",
+              value: data.unassigned,
+              href: "/issues?status=approved",
+            },
+            {
+              label: "In progress",
+              hint: "Assigned or being fixed",
+              value: data.in_progress,
+              href: "/issues?status=assigned&status=in_progress",
+            },
+          ]}
         />
-        <StatCard
-          label="Under review"
-          value={data.under_review}
-          icon={Search}
-          tone="warning"
-          href="/issues?status=under_review"
-        />
-        <StatCard
-          label="Approved, unassigned"
-          value={data.unassigned}
-          icon={UserCheck}
-          href="/issues?status=approved"
-        />
-        <StatCard
-          label="Assigned / in progress"
-          value={data.in_progress}
-          icon={Wrench}
-          href="/issues?status=assigned&status=in_progress"
-        />
-        <StatCard
-          label="Critical open"
-          value={data.critical_open}
-          icon={AlertTriangle}
-          tone="danger"
-          href="/issues?priority=critical"
-        />
-        <StatCard
-          label="Delayed"
-          value={data.delayed}
-          icon={Clock}
-          tone="warning"
-          href="/issues?delayed=true"
-        />
-        <StatCard
-          label="All issues"
-          value={data.total}
-          icon={Layers}
-          href="/issues"
-        />
-      </StatGrid>
+      </section>
+      <section aria-labelledby="officer-attention">
+        <GroupHeading id="officer-attention">Needs attention</GroupHeading>
+        <StatGrid columns={3}>
+          <StatCard
+            label="Critical and open"
+            value={data.critical_open}
+            icon={AlertTriangle}
+            tone="danger"
+            href="/issues?priority=critical"
+          />
+          <StatCard
+            label="Delayed"
+            hint="Open longer than expected"
+            value={data.delayed}
+            icon={Clock}
+            tone="warning"
+            href="/issues?delayed=true"
+          />
+          <StatCard
+            label="All issues"
+            value={data.total}
+            icon={Layers}
+            href="/issues"
+          />
+        </StatGrid>
+      </section>
       <IssueSection
         title="Recent issues"
         issues={data.recent}
@@ -212,6 +277,7 @@ export function ChairmanDashboard({ departmentId }: { departmentId?: string }) {
   );
   if (isPending) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  const avg = data.average_resolution_days;
   return (
     <div className="space-y-6">
       <StatGrid>
@@ -226,12 +292,19 @@ export function ChairmanDashboard({ departmentId }: { departmentId?: string }) {
           value={data.open}
           icon={Hourglass}
           tone="warning"
+          href="/issues?status=submitted&status=under_review&status=approved&status=assigned&status=in_progress"
         />
         <StatCard
-          label="Resolved / closed"
+          label="Resolved or closed"
+          hint={
+            avg === null
+              ? "Avg. time to resolve: not enough data"
+              : `Avg. time to resolve: ${avg} ${avg === 1 ? "day" : "days"}`
+          }
           value={data.resolved}
           icon={CheckCircle2}
           tone="success"
+          href="/issues?status=resolved&status=closed"
         />
         <StatCard
           label="Delayed"
@@ -241,31 +314,31 @@ export function ChairmanDashboard({ departmentId }: { departmentId?: string }) {
           href="/issues?delayed=true"
         />
       </StatGrid>
-      <p className="text-sm text-muted-foreground">
-        Average resolution time:{" "}
-        <span className="font-medium text-foreground">
-          {data.average_resolution_days === null
-            ? "not enough data"
-            : `${data.average_resolution_days} days`}
-        </span>
-      </p>
       <TrendChart data={data.trend} />
       <div className="grid gap-6 lg:grid-cols-2">
-        <CountBarChart title="Issues by status" data={data.by_status} />
-        <CountBarChart title="Issues by priority" data={data.by_priority} />
+        <CountBarChart
+          title="Issues by status"
+          data={withLabels(data.by_status, STATUS_LABELS)}
+        />
+        <CountBarChart
+          title="Issues by priority"
+          data={withLabels(data.by_priority, PRIORITY_LABELS)}
+        />
         <CountBarChart title="Issues by category" data={data.by_category} />
         <CountBarChart title="Most affected rooms" data={data.by_room} />
       </div>
       <IssueSection
-        title="Critical unresolved"
+        title="Critical and unresolved"
         issues={data.critical_unresolved}
-        emptyText="No critical issues open"
+        emptyText="No critical issues are open"
+        emptyIcon={CheckCircle2}
         href="/issues?priority=critical"
       />
       <IssueSection
         title="Delayed issues"
         issues={data.delayed}
         emptyText="Nothing is delayed"
+        emptyIcon={CheckCircle2}
         href="/issues?delayed=true"
       />
       <IssueSection
@@ -285,18 +358,20 @@ export function MaintenanceDashboard() {
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
     <div className="space-y-6">
-      <StatGrid>
+      <StatGrid columns={3}>
         <StatCard
-          label="Assigned, not started"
+          label="To start"
+          hint="Assigned to you, not started"
           value={data.assigned}
           icon={Inbox}
+          tone="warning"
           href="/assigned?status=assigned"
         />
         <StatCard
           label="In progress"
           value={data.in_progress}
           icon={Wrench}
-          tone="warning"
+          tone="info"
           href="/assigned?status=in_progress"
         />
         <StatCard
@@ -304,12 +379,14 @@ export function MaintenanceDashboard() {
           value={data.resolved}
           icon={CheckCircle2}
           tone="success"
+          href="/assigned?status=resolved&status=closed"
         />
       </StatGrid>
       <IssueSection
         title="My assignments"
         issues={data.recent}
-        emptyText="Nothing is assigned to you"
+        emptyText="Nothing is assigned to you right now"
+        emptyIcon={CheckCircle2}
         href="/assigned"
       />
     </div>
@@ -321,49 +398,60 @@ export function AdminDashboard() {
   if (isPending) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
-    <StatGrid>
-      <StatCard
-        label={`Users (${data.active_users} active)`}
-        value={data.users}
-        icon={Users}
-        href="/admin/users"
-      />
-      <StatCard
-        label="Departments"
-        value={data.departments}
-        icon={Building2}
-        href="/admin/organization"
-      />
-      <StatCard
-        label="Buildings"
-        value={data.buildings}
-        icon={Building2}
-        href="/admin/organization"
-      />
-      <StatCard
-        label="Floors"
-        value={data.floors}
-        icon={Layers}
-        href="/admin/organization"
-      />
-      <StatCard
-        label="Rooms"
-        value={data.rooms}
-        icon={FilePlus2}
-        href="/admin/organization"
-      />
-      <StatCard
-        label="Categories"
-        value={data.categories}
-        icon={Tags}
-        href="/admin/categories"
-      />
-      <StatCard
-        label="Issues (all departments)"
-        value={data.issues}
-        icon={XCircle}
-        href="/issues"
-      />
-    </StatGrid>
+    <div className="space-y-8">
+      <section aria-labelledby="admin-accounts">
+        <GroupHeading id="admin-accounts">Accounts and activity</GroupHeading>
+        <StatGrid columns={3}>
+          <StatCard
+            label="Users"
+            hint={`${data.active_users} active`}
+            value={data.users}
+            icon={Users}
+            href="/admin/users"
+          />
+          <StatCard
+            label="Issue categories"
+            value={data.categories}
+            icon={Tags}
+            href="/admin/categories"
+          />
+          <StatCard
+            label="Issues, all departments"
+            value={data.issues}
+            icon={ListChecks}
+            href="/issues"
+          />
+        </StatGrid>
+      </section>
+      <section aria-labelledby="admin-structure">
+        <GroupHeading id="admin-structure">Organization structure</GroupHeading>
+        <StatGrid>
+          <StatCard
+            label="Departments"
+            value={data.departments}
+            icon={Building2}
+            href="/admin/organization"
+          />
+          <StatCard
+            label="Buildings"
+            value={data.buildings}
+            icon={Building2}
+            href="/admin/organization"
+          />
+          <StatCard
+            label="Floors"
+            value={data.floors}
+            icon={Layers}
+            href="/admin/organization"
+          />
+          <StatCard
+            label="Rooms"
+            value={data.rooms}
+            icon={DoorOpen}
+            href="/admin/organization"
+          />
+        </StatGrid>
+      </section>
+    </div>
   );
 }

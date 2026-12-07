@@ -15,8 +15,9 @@ import {
   YAxis,
 } from "recharts";
 
+import { SectionCard } from "@/components/shared/section-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatMonth } from "@/lib/labels";
 import type { CountItem } from "@/types/api";
 
 /*
@@ -79,9 +80,10 @@ function ChartCard({
   const [showTable, setShowTable] = useState(false);
   const tableId = useId();
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="text-base">{title}</CardTitle>
+    <SectionCard
+      title={title}
+      className="min-w-0"
+      action={
         <Button
           variant="ghost"
           size="sm"
@@ -91,15 +93,18 @@ function ChartCard({
         >
           {showTable ? "Show chart" : "Show table"}
         </Button>
-      </CardHeader>
-      <CardContent id={tableId}>{showTable ? table : children}</CardContent>
-    </Card>
+      }
+    >
+      <div id={tableId} className="min-w-0">
+        {showTable ? table : children}
+      </div>
+    </SectionCard>
   );
 }
 
 function EmptyChart() {
   return (
-    <p className="py-12 text-center text-sm text-muted-foreground">
+    <p className="rounded-lg bg-muted/60 py-10 text-center text-sm text-muted-foreground">
       No data yet
     </p>
   );
@@ -183,10 +188,11 @@ export function CountBarChart({
 
 /** Two-series trend (reported vs resolved per month) on one shared axis, with legend. */
 export function TrendChart({
-  data,
+  data: rawData,
 }: {
   data: { month: string; reported: number; resolved: number }[];
 }) {
+  const data = rawData.map((d) => ({ ...d, month: formatMonth(d.month) }));
   const title = "Reported vs resolved (last 6 months)";
   return (
     <ChartCard

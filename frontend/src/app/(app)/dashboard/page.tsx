@@ -7,6 +7,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/features/auth/api";
@@ -25,6 +26,8 @@ import {
   REPORTER_ROLES,
   type DashboardKind,
 } from "@/lib/roles";
+import { ROLE_LABELS } from "@/lib/labels";
+import type { Me } from "@/types/api";
 
 const TAB_LABELS: Record<DashboardKind, string> = {
   admin: "Administration",
@@ -34,6 +37,20 @@ const TAB_LABELS: Record<DashboardKind, string> = {
   teacher: "My reports",
 };
 
+/** "Convenience officer · Computer Science": who you are acting as, and where. */
+function contextLine(me: Me | undefined): string {
+  if (!me) return "Your overview of facility issues.";
+  const roles = [...new Set(me.roles.map((r) => ROLE_LABELS[r.role]))];
+  const departments = [
+    ...new Set(
+      me.roles
+        .map((r) => r.department_name)
+        .filter((name): name is string => !!name),
+    ),
+  ];
+  return [roles.join(", "), departments.join(", ")].filter(Boolean).join(" · ");
+}
+
 export default function DashboardPage() {
   const { data: me } = useMe();
   const kinds = dashboardsFor(me);
@@ -42,10 +59,10 @@ export default function DashboardPage() {
 
   const deptFilter =
     managed.length > 1 ? (
-      <div className="w-56">
-        <label htmlFor="dept-filter" className="sr-only">
+      <div className="flex w-full flex-col gap-1.5 sm:w-56">
+        <Label htmlFor="dept-filter" className="text-xs text-muted-foreground">
           Department
-        </label>
+        </Label>
         <NativeSelect
           id="dept-filter"
           value={departmentId}
@@ -81,7 +98,7 @@ export default function DashboardPage() {
     <>
       <PageHeader
         title={`Welcome, ${me?.full_name ?? ""}`}
-        description="Your overview of facility issues."
+        description={contextLine(me)}
         actions={
           <>
             {deptFilter}

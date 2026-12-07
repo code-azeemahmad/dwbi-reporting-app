@@ -54,3 +54,42 @@ All data-driven interfaces should provide:
 ## Shared components
 
 Prefer reusable issue status/priority indicators, location selectors, image gallery/uploader, comments, history timeline, filter controls, dashboard cards, and data tables. Avoid duplicating shared behavior across role dashboards.
+
+## Design system (implemented 2026-12-07)
+
+Visual reference: Design canvas "Facility Issues — UI/UX Redesign" (https://claude.ai/artifact/7CqdCxT2ELQAuEEiaeaXP3), with a design-system board plus desktop and mobile screens.
+
+### Tokens (`frontend/src/app/globals.css`)
+
+- **Status tones:** `tone-neutral | muted | info | progress | warning | high | success | danger | violet | critical`. Each sets a foreground, background and border. Every foreground is at least 6:1 on its own background, so badges stay readable without relying on colour. Use them through `StatusBadge` and `PriorityBadge`, or `var(--tone-*-fg)` for single accents. Never use raw Tailwind palette colours for status.
+- **Type scale:** `type-title` (page h1), `type-heading` (section h2), `type-metric` (stat numbers, tabular), `type-overline` (group labels and table headers).
+- **Sidebar:** navy `--sidebar` with `--sidebar-primary` for the active-item accent bar (6.4:1).
+- **Radius:** `--radius` 10px, with sm/md/lg/xl derived from it. **Motion:** `ease-standard` with 150–200 ms colour and opacity transitions only, all disabled under `prefers-reduced-motion`.
+- **Touch targets:** default buttons are 44 px tall on phones and 40 px from `sm`. Row-action menu triggers are 36 px.
+
+### Breakpoints and layout
+
+- Below `lg` (1024 px), the app uses a top bar with a menu sheet. From `lg`, it uses a persistent sidebar grouped into Work and Administration.
+- Issue lists are cards below `md` and tables from `md`. The admin Users page follows the same rule.
+- Primary actions are sticky at the bottom on phones: issue workflow actions and the report form's submit button.
+- Stat grids are 2-up on small screens, and an odd last card spans the full row.
+
+### Shared components
+
+| Component | Use |
+|---|---|
+| `SectionCard` | Every titled panel. It is a `region` named by its heading, with an optional `action` and numbered `step`. |
+| `StatCard` | Counts. It links to the filtered list when given an `href`, and a zero value is muted. |
+| `DescriptionList` | Label/value details (`dl`). |
+| `WorkflowPipeline` | Officer queue by stage (New → Under review → Approved → In progress). |
+| `EmptyState` / `ErrorState` / `LoadingRows` | Every data view. The compact empty state goes inside cards. |
+| `IssueTable` | Issue lists, with stretched-link rows and the reporter shown under the date. |
+| Row actions | A `DropdownMenu` labelled "Actions for {name}". Deactivate always confirms through `ConfirmDialog`. |
+| Filters | Labelled selects, removable chips with Clear all (`features/issues/filter-chips.ts`), and a bottom sheet on phones. |
+
+### Usage rules
+
+- One primary button per view. Destructive actions sit in menus and always confirm.
+- Every count shown on a dashboard links to the list it summarises.
+- Labels are visible above inputs, not only placeholders. Helper text is linked to its input with `aria-describedby`.
+- Use the same status and priority wording everywhere (`lib/labels.ts`), including chart axes.

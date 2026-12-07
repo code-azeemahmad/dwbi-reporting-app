@@ -29,11 +29,47 @@
   --sidebar: oklch(0.24 0.05 260);
   --sidebar-foreground: oklch(0.93 0.01 255);
   --sidebar-accent: oklch(0.32 0.06 260);
+  --sidebar-primary: oklch(0.78 0.12 250);
   --chart-1: oklch(0.42 0.13 258);
   --chart-2: oklch(0.6 0.13 200);
   --chart-3: oklch(0.65 0.15 70);
   --chart-4: oklch(0.55 0.2 27);
   --chart-5: oklch(0.55 0.12 155);
+
+  /*
+   * Semantic state tones (fg / bg / border). Colour is reserved for state:
+   * issue status, priority, urgency. Every fg/bg pair is >= 4.5:1 (see docs/frontend/design.md).
+   */
+  --tone-neutral-fg: oklch(0.36 0.03 255);
+  --tone-neutral-bg: oklch(0.955 0.01 255);
+  --tone-neutral-border: oklch(0.87 0.015 255);
+  --tone-muted-fg: oklch(0.44 0.012 255);
+  --tone-muted-bg: oklch(0.965 0.003 255);
+  --tone-muted-border: oklch(0.89 0.006 255);
+  --tone-info-fg: oklch(0.42 0.11 237);
+  --tone-info-bg: oklch(0.962 0.025 230);
+  --tone-info-border: oklch(0.86 0.06 232);
+  --tone-progress-fg: oklch(0.42 0.15 266);
+  --tone-progress-bg: oklch(0.957 0.025 266);
+  --tone-progress-border: oklch(0.86 0.06 266);
+  --tone-warning-fg: oklch(0.44 0.1 62);
+  --tone-warning-bg: oklch(0.972 0.045 88);
+  --tone-warning-border: oklch(0.86 0.1 82);
+  --tone-high-fg: oklch(0.47 0.14 45);
+  --tone-high-bg: oklch(0.966 0.03 55);
+  --tone-high-border: oklch(0.86 0.08 55);
+  --tone-success-fg: oklch(0.42 0.1 155);
+  --tone-success-bg: oklch(0.962 0.035 158);
+  --tone-success-border: oklch(0.85 0.08 158);
+  --tone-danger-fg: oklch(0.47 0.18 27);
+  --tone-danger-bg: oklch(0.962 0.022 22);
+  --tone-danger-border: oklch(0.86 0.07 22);
+  --tone-violet-fg: oklch(0.43 0.15 300);
+  --tone-violet-bg: oklch(0.962 0.025 300);
+  --tone-violet-border: oklch(0.87 0.06 300);
+  --tone-critical-fg: oklch(1 0 0);
+  --tone-critical-bg: oklch(0.52 0.2 27);
+  --tone-critical-border: oklch(0.46 0.19 27);
 }
 
 @theme inline {
@@ -63,6 +99,7 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary: var(--sidebar-primary);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -72,13 +109,114 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  /* Motion: short, functional transitions only. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/*
+ * Type scale. Named type-* (not text-*) so tailwind-merge never treats them as
+ * font-size or colour utilities and silently drops one.
+ */
+@utility type-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+@utility type-heading {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+@utility type-metric {
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+@utility type-overline {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* State tone: sets text, background and border from one semantic name (e.g. tone-warning). */
+@utility tone-neutral {
+  color: var(--tone-neutral-fg);
+  background-color: var(--tone-neutral-bg);
+  border-color: var(--tone-neutral-border);
+}
+@utility tone-muted {
+  color: var(--tone-muted-fg);
+  background-color: var(--tone-muted-bg);
+  border-color: var(--tone-muted-border);
+}
+@utility tone-info {
+  color: var(--tone-info-fg);
+  background-color: var(--tone-info-bg);
+  border-color: var(--tone-info-border);
+}
+@utility tone-progress {
+  color: var(--tone-progress-fg);
+  background-color: var(--tone-progress-bg);
+  border-color: var(--tone-progress-border);
+}
+@utility tone-warning {
+  color: var(--tone-warning-fg);
+  background-color: var(--tone-warning-bg);
+  border-color: var(--tone-warning-border);
+}
+@utility tone-high {
+  color: var(--tone-high-fg);
+  background-color: var(--tone-high-bg);
+  border-color: var(--tone-high-border);
+}
+@utility tone-success {
+  color: var(--tone-success-fg);
+  background-color: var(--tone-success-bg);
+  border-color: var(--tone-success-border);
+}
+@utility tone-danger {
+  color: var(--tone-danger-fg);
+  background-color: var(--tone-danger-bg);
+  border-color: var(--tone-danger-border);
+}
+@utility tone-violet {
+  color: var(--tone-violet-fg);
+  background-color: var(--tone-violet-bg);
+  border-color: var(--tone-violet-border);
+}
+@utility tone-critical {
+  color: var(--tone-critical-fg);
+  background-color: var(--tone-critical-bg);
+  border-color: var(--tone-critical-border);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    scroll-padding-top: 4.5rem; /* keep anchored content clear of the sticky header */
+  }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
