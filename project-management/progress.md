@@ -183,7 +183,7 @@ Storage: with the Mumbai secret key in `.env`, `init-storage` created `dwbi_proj
 
 Fix found on the way: one missing stored file made the whole photo list of its issue fail with 503. Signing now returns no URL for a missing object (other signing errors still fail), the API returns `url: null`, and the issue page shows "Photo unavailable" / "File unavailable" with the remove action still available. Verification: backend 611 passed, Vitest 91, tsc/eslint clean; checked on the real issue page.
 
-The Supabase MCP connection still targets the deleted Tokyo project.
+Follow-up (owner): `.mcp.json` now targets the Mumbai project (`pgsejvoossbvogcklhqh`); the open MCP session needs a reconnect (`/mcp`) to pick it up. Test issue CSE-2026-00001 (the one with the lost photo) deleted at the owner's request with its assignment, photo record, history and notifications (cascade) and its upload record. Response times on Mumbai (5 calls each, officer, warm): median 0.36–0.46 s for profile, categories, departments, buildings and unread count; issue list median 0.86 s; occasional slow calls up to 1.3–2.6 s from network variation.
 
 ## Awaiting owner decision
 
