@@ -15,6 +15,8 @@ import { ApiError } from "@/lib/api-client";
 
 import { PasswordInput } from "./account-fields";
 import { useLogin } from "./api";
+import { useFieldIds, useResetOnHide } from "./form-hooks";
+import { parseSignOutReason, SIGN_OUT_REASONS } from "./session";
 
 export const loginSchema = z.object({
   email: z.email("Enter a valid email address"),
@@ -60,39 +62,55 @@ export function LoginForm() {
     defaultValues: { email: "", password: "" },
   });
   const { errors } = form.formState;
+  const fieldId = useFieldIds();
+  const reason = parseSignOutReason(searchParams.get("reason"));
+
+  // Nobody coming back to this page should find the last email, password or error.
+  useResetOnHide(() => {
+    form.reset();
+    login.reset();
+  });
 
   const onSubmit = form.handleSubmit((values) =>
     login.mutate(values, {
-      onSuccess: () => router.replace(safeNext(searchParams.get("next"))),
+      onSuccess: () => {
+        form.reset();
+        router.replace(safeNext(searchParams.get("next")));
+      },
     }),
   );
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
+      {reason && !login.isError && (
+        <Alert role="status">
+          <AlertDescription>{SIGN_OUT_REASONS[reason]}</AlertDescription>
+        </Alert>
+      )}
       {login.isError && (
         <Alert variant="destructive">
           <AlertDescription>{loginErrorMessage(login.error)}</AlertDescription>
         </Alert>
       )}
       <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor={fieldId("email")}>Email</Label>
         <Input
-          id="email"
+          id={fieldId("email")}
           type="email"
           autoComplete="username"
           aria-invalid={!!errors.email}
-          aria-describedby={errors.email ? "email-error" : undefined}
+          aria-describedby={errors.email ? fieldId("email-error") : undefined}
           {...form.register("email")}
         />
         {errors.email && (
-          <p id="email-error" className="text-sm text-destructive">
+          <p id={fieldId("email-error")} className="text-sm text-destructive">
             {errors.email.message}
           </p>
         )}
       </div>
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor={fieldId("password")}>Password</Label>
           <Link
             href="/forgot-password"
             className="text-sm font-medium text-primary underline-offset-4 hover:underline"
@@ -101,14 +119,19 @@ export function LoginForm() {
           </Link>
         </div>
         <PasswordInput
-          id="password"
+          id={fieldId("password")}
           autoComplete="current-password"
           aria-invalid={!!errors.password}
-          aria-describedby={errors.password ? "password-error" : undefined}
+          aria-describedby={
+            errors.password ? fieldId("password-error") : undefined
+          }
           {...form.register("password")}
         />
         {errors.password && (
-          <p id="password-error" className="text-sm text-destructive">
+          <p
+            id={fieldId("password-error")}
+            className="text-sm text-destructive"
+          >
             {errors.password.message}
           </p>
         )}

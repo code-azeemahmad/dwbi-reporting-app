@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Laptop, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -29,6 +28,8 @@ import {
   useRevokeSession,
   useSessions,
 } from "./api";
+import { useResetOnHide } from "./form-hooks";
+import { signOut } from "./session";
 
 const changeSchema = z
   .object({ current: z.string().min(1, "Enter your current password") })
@@ -51,6 +52,7 @@ export function ChangePasswordCard() {
     defaultValues: EMPTY,
   });
   const { errors } = form.formState;
+  useResetOnHide(() => form.reset(EMPTY));
 
   const onSubmit = form.handleSubmit(({ current, password }) =>
     change.mutate(
@@ -142,7 +144,6 @@ function SessionRow({
 }
 
 export function SessionsCard() {
-  const router = useRouter();
   const sessions = useSessions();
   const revoke = useRevokeSession();
   const revokeOthers = useRevokeOtherSessions();
@@ -150,11 +151,12 @@ export function SessionsCard() {
   const [confirmOthers, setConfirmOthers] = useState(false);
   const others = (sessions.data ?? []).filter((s) => !s.current).length;
 
-  const signOut = (session: SessionInfo) =>
+  const signOutDevice = (session: SessionInfo) =>
     revoke.mutate(session.id, {
       onSuccess: () => {
         setTarget(undefined);
-        if (session.current) router.replace("/login");
+        // Load /login from scratch so nothing of this session stays in memory.
+        if (session.current) void signOut();
         else toast.success("That device has been signed out.");
       },
       onError: (error) =>
@@ -212,7 +214,7 @@ export function SessionsCard() {
         confirmLabel="Sign out"
         destructive
         pending={revoke.isPending}
-        onConfirm={() => target && signOut(target)}
+        onConfirm={() => target && signOutDevice(target)}
       />
       <ConfirmDialog
         open={confirmOthers}

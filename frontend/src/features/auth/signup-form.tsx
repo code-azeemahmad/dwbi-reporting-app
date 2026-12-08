@@ -27,6 +27,7 @@ import {
   useSignupDepartments,
   useVerifySignup,
 } from "./api";
+import { useFieldIds, useResetOnHide } from "./form-hooks";
 
 const LOOKUP_DELAY_MS = 500;
 
@@ -94,9 +95,14 @@ function DetailsStep({
   onCodeSent: (values: SignupValues, sent: CodeSent) => void;
 }) {
   const signup = useSignup();
+  const fieldId = useFieldIds();
   const form = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: initial,
+  });
+  useResetOnHide(() => {
+    form.reset(EMPTY);
+    signup.reset();
   });
   const { errors } = form.formState;
   const email = useWatch({ control: form.control, name: "email" });
@@ -142,38 +148,46 @@ function DetailsStep({
         </Alert>
       )}
       <div className="space-y-2">
-        <Label htmlFor="full_name">Full name</Label>
+        <Label htmlFor={fieldId("full_name")}>Full name</Label>
         <Input
-          id="full_name"
+          id={fieldId("full_name")}
           autoComplete="name"
           aria-invalid={!!errors.full_name}
-          aria-describedby={errors.full_name ? "full_name-error" : undefined}
+          aria-describedby={
+            errors.full_name ? fieldId("full_name-error") : undefined
+          }
           {...form.register("full_name")}
         />
-        <FieldError id="full_name-error" message={errors.full_name?.message} />
+        <FieldError
+          id={fieldId("full_name-error")}
+          message={errors.full_name?.message}
+        />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="email">University email</Label>
+        <Label htmlFor={fieldId("email")}>University email</Label>
         <Input
-          id="email"
+          id={fieldId("email")}
           type="email"
           autoComplete="email"
           aria-invalid={!!errors.email}
-          aria-describedby={errors.email ? "email-error" : undefined}
+          aria-describedby={errors.email ? fieldId("email-error") : undefined}
           {...form.register("email")}
         />
-        <FieldError id="email-error" message={errors.email?.message} />
+        <FieldError
+          id={fieldId("email-error")}
+          message={errors.email?.message}
+        />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="department_id">Department</Label>
+        <Label htmlFor={fieldId("department_id")}>Department</Label>
         <NativeSelect
-          id="department_id"
+          id={fieldId("department_id")}
           disabled={options.length === 0}
           aria-invalid={!!errors.department_id}
           aria-describedby={
             [
-              hint && "department-hint",
-              errors.department_id && "department-error",
+              hint && fieldId("department-hint"),
+              errors.department_id && fieldId("department-error"),
             ]
               .filter(Boolean)
               .join(" ") || undefined
@@ -188,44 +202,60 @@ function DetailsStep({
           ))}
         </NativeSelect>
         {hint && (
-          <p id="department-hint" className="text-xs text-muted-foreground">
+          <p
+            id={fieldId("department-hint")}
+            className="text-xs text-muted-foreground"
+          >
             {hint}
           </p>
         )}
         <FieldError
-          id="department-error"
+          id={fieldId("department-error")}
           message={errors.department_id?.message}
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor={fieldId("password")}>Password</Label>
         <PasswordInput
-          id="password"
+          id={fieldId("password")}
           autoComplete="new-password"
           aria-invalid={!!errors.password}
           aria-describedby={
-            errors.password ? "password-error" : "password-hint"
+            errors.password
+              ? fieldId("password-error")
+              : fieldId("password-hint")
           }
           {...form.register("password")}
         />
         {errors.password ? (
-          <FieldError id="password-error" message={errors.password.message} />
+          <FieldError
+            id={fieldId("password-error")}
+            message={errors.password.message}
+          />
         ) : (
-          <p id="password-hint" className="text-xs text-muted-foreground">
+          <p
+            id={fieldId("password-hint")}
+            className="text-xs text-muted-foreground"
+          >
             At least 10 characters. A few unrelated words work well.
           </p>
         )}
       </div>
       <div className="space-y-2">
-        <Label htmlFor="confirm">Confirm password</Label>
+        <Label htmlFor={fieldId("confirm")}>Confirm password</Label>
         <PasswordInput
-          id="confirm"
+          id={fieldId("confirm")}
           autoComplete="new-password"
           aria-invalid={!!errors.confirm}
-          aria-describedby={errors.confirm ? "confirm-error" : undefined}
+          aria-describedby={
+            errors.confirm ? fieldId("confirm-error") : undefined
+          }
           {...form.register("confirm")}
         />
-        <FieldError id="confirm-error" message={errors.confirm?.message} />
+        <FieldError
+          id={fieldId("confirm-error")}
+          message={errors.confirm?.message}
+        />
       </div>
       <Button
         type="submit"
@@ -246,6 +276,7 @@ function VerifyStep({ sent, onBack }: { sent: CodeSent; onBack: () => void }) {
   const router = useRouter();
   const verify = useVerifySignup();
   const resend = useResendSignupCode();
+  const fieldId = useFieldIds();
   const form = useForm<z.infer<typeof verifySchema>>({
     resolver: zodResolver(verifySchema),
     defaultValues: { code: "" },
@@ -288,15 +319,15 @@ function VerifyStep({ sent, onBack }: { sent: CodeSent; onBack: () => void }) {
         </Alert>
       )}
       <div className="space-y-2">
-        <Label htmlFor="code">Verification code</Label>
+        <Label htmlFor={fieldId("code")}>Verification code</Label>
         <CodeInput
-          id="code"
+          id={fieldId("code")}
           autoFocus
           aria-invalid={!!error}
-          aria-describedby={error ? "code-error" : undefined}
+          aria-describedby={error ? fieldId("code-error") : undefined}
           {...form.register("code")}
         />
-        <FieldError id="code-error" message={error} />
+        <FieldError id={fieldId("code-error")} message={error} />
       </div>
       <Button
         type="submit"
@@ -329,6 +360,11 @@ function VerifyStep({ sent, onBack }: { sent: CodeSent; onBack: () => void }) {
 export function SignupForm() {
   const [details, setDetails] = useState<SignupValues>(EMPTY);
   const [sent, setSent] = useState<CodeSent>();
+  // Leaving the page abandons the sign-up; coming back starts again, empty.
+  useResetOnHide(() => {
+    setDetails(EMPTY);
+    setSent(undefined);
+  });
 
   if (sent) {
     return <VerifyStep sent={sent} onBack={() => setSent(undefined)} />;

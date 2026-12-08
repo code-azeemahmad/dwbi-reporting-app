@@ -88,17 +88,42 @@ async function toApiError(response: Response): Promise<ApiError> {
 
 let refreshInFlight: Promise<boolean> | null = null;
 
+const REFRESH_LOCK = "dwbi-auth-refresh";
+
+async function postRefresh(): Promise<boolean> {
+  try {
+    const response = await fetch(buildUrl("/auth/refresh"), {
+      method: "POST",
+      credentials: "include",
+    });
+    // Read the (small) body so the request completes instead of staying open.
+    await response.arrayBuffer().catch(() => undefined);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Run one refresh at a time across every tab of this browser. Tabs share the refresh
+ * cookie, and the server treats a second use of an already-rotated token as theft and
+ * ends the session; taking turns means each tab sends the latest token.
+ */
+async function refreshAcrossTabs(): Promise<boolean> {
+  if (typeof navigator === "undefined" || !navigator.locks)
+    return postRefresh();
+  try {
+    return await navigator.locks.request(REFRESH_LOCK, postRefresh);
+  } catch {
+    return false;
+  }
+}
+
 /** Rotate the refresh-token cookie once, sharing a single request between concurrent callers. */
 export async function refreshSession(): Promise<boolean> {
-  refreshInFlight ??= fetch(buildUrl("/auth/refresh"), {
-    method: "POST",
-    credentials: "include",
-  })
-    .then((r) => r.ok)
-    .catch(() => false)
-    .finally(() => {
-      refreshInFlight = null;
-    });
+  refreshInFlight ??= refreshAcrossTabs().finally(() => {
+    refreshInFlight = null;
+  });
   return refreshInFlight;
 }
 

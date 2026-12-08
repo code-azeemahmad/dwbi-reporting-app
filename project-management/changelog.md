@@ -32,6 +32,15 @@
 - Session management: Account page lists signed-in devices with sign-out per device or for all others; sign-out takes effect immediately; sessions end after 72 h idle and 7 days absolute.
 - Migration `40818e95599b` (`pending_signups`, `password_reset_codes`, department email domains, session details), applied to Supabase.
 
+### Changed (session management, 2026-12-08)
+- Sign-out does a full page load of `/login`. The sign-in boxes are always empty afterwards, and the previous user's pages and data no longer survive in memory. Other open tabs sign out too, and Back does not show a signed-in page.
+- Signing out the current session from Account also does a full sign-out.
+- An expired or revoked session signs out once, app-wide. The user sees a notice and returns to the same page after signing in. Previously this caused double redirects and bursts of 401s.
+- Tabs take turns refreshing the session, so two tabs refreshing together no longer sign each other out through reuse detection.
+- 30-minute inactivity sign-out with a one-minute warning (`NEXT_PUBLIC_IDLE_TIMEOUT_MINUTES`).
+- Signed-in users opening /login, /signup or /forgot-password go to the app. Auth forms clear themselves when their page is hidden and use unique field ids.
+- Backend: logout also ends the session named by the access token. API responses are `Cache-Control: no-store`. Successful password changes no longer count towards the change-password rate limit.
+
 ### Changed (decisions)
 - ADR-P001–P005, ADR-006 and ADR-007 accepted by the owner.
 

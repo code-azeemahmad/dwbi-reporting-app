@@ -157,3 +157,45 @@ async def test_authenticated_request_checks_sign_in_with_one_query(
 
     assert response.status_code == 200
     assert len(statements) == 2  # sign-in check (user, session, roles) + the categories
+
+
+async def test_logout_with_only_the_access_token_ends_that_session(
+    db: AsyncSession, login_as: LoginAs, anon: AsyncClient
+) -> None:
+    user = await make_user(db)
+    client = await login_as(user)
+    access_token = client.cookies["access_token"]
+
+    # No cookies at all: only the access token, as a client without the refresh cookie.
+    response = await anon.post(
+        f"{API}/auth/logout", headers={"Authorization": f"Bearer {access_token}"}
+    )
+
+    assert response.status_code == 204
+    assert (await client.get(f"{API}/auth/me")).status_code == 401
+    assert (await client.post(f"{API}/auth/refresh")).status_code == 401
+
+
+async def test_logout_with_a_forged_access_token_ends_nothing(
+    db: AsyncSession, login_as: LoginAs, anon: AsyncClient
+) -> None:
+    client = await login_as(await make_user(db))
+
+    response = await anon.post(
+        f"{API}/auth/logout", headers={"Authorization": "Bearer not-a-real-token"}
+    )
+
+    assert response.status_code == 204
+    assert (await client.get(f"{API}/auth/me")).status_code == 200
+
+
+async def test_api_responses_are_not_cacheable(
+    db: AsyncSession, login_as: LoginAs, anon: AsyncClient
+) -> None:
+    client = await login_as(await make_user(db))
+
+    me = await client.get(f"{API}/auth/me")
+    unauthenticated = await anon.get(f"{API}/auth/me")
+
+    assert me.headers["cache-control"] == "no-store"
+    assert unauthenticated.headers["cache-control"] == "no-store"

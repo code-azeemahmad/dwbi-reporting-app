@@ -17,6 +17,7 @@ from app.core.config import Settings
 from app.core.errors import AuthenticationError, NotFoundError
 from app.core.permissions import Principal, RoleGrant
 from app.core.security import (
+    AccessClaims,
     create_access_token,
     hash_token,
     new_refresh_token,
@@ -206,15 +207,37 @@ async def rotate_session(
     return SessionTokens(create_access_token(user.id, current.family_id, settings), raw)
 
 
-async def end_session(db: AsyncSession, raw_token: str | None) -> None:
-    if not raw_token:
+async def end_session(
+    db: AsyncSession, raw_token: str | None, access_claims: AccessClaims | None = None
+) -> None:
+    """Revoke the session named by the refresh cookie, or failing that by the access token.
+
+    The access-token fallback matters when only the access cookie is sent (for example a
+    client whose refresh cookie path did not match): sign-out must still end the session.
+    """
+    family_ids: set[uuid.UUID] = set()
+    if raw_token:
+        current = await db.scalar(
+            select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw_token))
+        )
+        if current is not None:
+            family_ids.add(current.family_id)
+    if access_claims is not None:
+        owned = await db.scalar(
+            select(RefreshToken.family_id)
+            .where(
+                RefreshToken.family_id == access_claims.session_id,
+                RefreshToken.user_id == access_claims.user_id,
+            )
+            .limit(1)
+        )
+        if owned is not None:
+            family_ids.add(owned)
+    if not family_ids:
         return
-    current = await db.scalar(
-        select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw_token))
-    )
-    if current is not None:
-        await _revoke_family(db, current.family_id)
-        await db.commit()
+    for family_id in family_ids:
+        await _revoke_family(db, family_id)
+    await db.commit()
 
 
 async def revoke_all_sessions(

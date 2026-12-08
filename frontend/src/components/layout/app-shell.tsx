@@ -2,8 +2,8 @@
 
 import { Bell, LogOut, Menu, UserCog } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 import { ErrorState } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useLogout, useMe } from "@/features/auth/api";
+import { IdleSessionGuard } from "@/features/auth/idle-session-guard";
 import { useUnreadCount } from "@/features/notifications/api";
 import { ApiError } from "@/lib/api-client";
 import { ROLE_LABELS } from "@/lib/labels";
@@ -166,7 +167,6 @@ function NotificationBell() {
 }
 
 function ProfileMenu({ me }: { me: Me }) {
-  const router = useRouter();
   const logout = useLogout();
   const roles = rolesSummary(me);
   return (
@@ -198,11 +198,8 @@ function ProfileMenu({ me }: { me: Me }) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem
-          onSelect={() =>
-            logout.mutate(undefined, {
-              onSettled: () => router.replace("/login"),
-            })
-          }
+          disabled={logout.isPending}
+          onSelect={() => logout.mutate()}
         >
           <LogOut aria-hidden /> Sign out
         </DropdownMenuItem>
@@ -212,16 +209,12 @@ function ProfileMenu({ me }: { me: Me }) {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
   const pathname = usePathname();
   const { data: me, error, isPending, refetch } = useMe();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // A 401 is handled once, app-wide, by the query cache (providers.tsx): it signs out
+  // and loads /login with ?next= pointing back here. Until then, show the loading shell.
   const unauthenticated = error instanceof ApiError && error.status === 401;
-
-  useEffect(() => {
-    if (unauthenticated)
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-  }, [unauthenticated, router, pathname]);
 
   if (isPending || unauthenticated) {
     return <ShellLoading />;
@@ -242,6 +235,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
+      <IdleSessionGuard />
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar lg:flex">
         <Brand />
         <div className="flex flex-1 flex-col overflow-y-auto">

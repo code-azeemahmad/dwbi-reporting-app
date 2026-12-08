@@ -8,6 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rate_limit import SlidingWindowRateLimiter
 from app.models import PasswordResetCode, RefreshToken
 from app.services import email_service
 from tests.conftest import TEST_JWT_SECRET, ClientFactory, LoginAs
@@ -178,6 +179,26 @@ async def test_change_password_rejects_reusing_the_current_password(
     )
 
     assert response.json()["error"]["code"] == "password_unchanged"
+
+
+async def test_successful_password_changes_do_not_count_towards_the_limit(
+    db: AsyncSession, login_as: LoginAs, app: FastAPI
+) -> None:
+    client = await login_as(await make_user(db))
+    # One failed guess allowed: a successful change must not use it up.
+    app.state.account_login_limiter = SlidingWindowRateLimiter(1, 900)
+
+    first = await client.post(
+        f"{API}/auth/password/change",
+        json={"current_password": DEFAULT_PASSWORD, "new_password": NEW_PASSWORD},
+    )
+    second = await client.post(
+        f"{API}/auth/password/change",
+        json={"current_password": NEW_PASSWORD, "new_password": DEFAULT_PASSWORD},
+    )
+
+    assert first.status_code == 204
+    assert second.status_code == 204
 
 
 async def test_change_password_requires_sign_in(anon: AsyncClient, db: AsyncSession) -> None:

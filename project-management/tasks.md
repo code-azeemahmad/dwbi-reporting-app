@@ -17,6 +17,7 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Argon2 passwords; JWT access + rotating refresh tokens in HttpOnly cookies; logout; `/auth/me`.
 - [x] RBAC principal with department-scoped roles; Origin-check CSRF defence; login rate limiting (per IP+account and per account).
 - [x] Idempotent seed CLI (`seed`, `seed --demo`); role-aware app shell and login page.
+- [x] Session hardening (2026-12-08): full-reload sign-out with cross-tab sync, app-wide expiry handling, cross-tab refresh lock, 30-minute idle sign-out with warning, back/forward-cache reload, self-clearing auth forms, `no-store` API responses.
 
 ## Phase 3 — Department and room management
 - [x] Admin CRUD for departments, buildings, floors, rooms, categories (nothing hardcoded).

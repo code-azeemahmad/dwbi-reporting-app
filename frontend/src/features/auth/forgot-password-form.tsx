@@ -20,6 +20,7 @@ import {
   passwordPairSchema,
 } from "./account-rules";
 import { useForgotPassword, useResetPassword } from "./api";
+import { useFieldIds, useResetOnHide } from "./form-hooks";
 
 const emailSchema = z.object({
   email: z.email("Enter the email you sign in with"),
@@ -38,9 +39,14 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 function EmailStep({ onSent }: { onSent: (sent: CodeSent) => void }) {
   const forgot = useForgotPassword();
+  const fieldId = useFieldIds();
   const form = useForm<z.infer<typeof emailSchema>>({
     resolver: zodResolver(emailSchema),
     defaultValues: { email: "" },
+  });
+  useResetOnHide(() => {
+    form.reset();
+    forgot.reset();
   });
   const error = form.formState.errors.email?.message;
 
@@ -63,16 +69,16 @@ function EmailStep({ onSent }: { onSent: (sent: CodeSent) => void }) {
         </Alert>
       )}
       <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor={fieldId("email")}>Email</Label>
         <Input
-          id="email"
+          id={fieldId("email")}
           type="email"
           autoComplete="username"
           aria-invalid={!!error}
-          aria-describedby={error ? "email-error" : undefined}
+          aria-describedby={error ? fieldId("email-error") : undefined}
           {...form.register("email")}
         />
-        <FieldError id="email-error" message={error} />
+        <FieldError id={fieldId("email-error")} message={error} />
       </div>
       <Button
         type="submit"
@@ -90,6 +96,7 @@ function EmailStep({ onSent }: { onSent: (sent: CodeSent) => void }) {
 function ResetStep({ sent, onDone }: { sent: CodeSent; onDone: () => void }) {
   const reset = useResetPassword();
   const forgot = useForgotPassword();
+  const fieldId = useFieldIds();
   const form = useForm<z.infer<typeof resetSchema>>({
     resolver: zodResolver(resetSchema),
     defaultValues: { code: "", password: "", confirm: "" },
@@ -128,37 +135,47 @@ function ResetStep({ sent, onDone }: { sent: CodeSent; onDone: () => void }) {
         </Alert>
       )}
       <div className="space-y-2">
-        <Label htmlFor="code">Code from the email</Label>
+        <Label htmlFor={fieldId("code")}>Code from the email</Label>
         <CodeInput
-          id="code"
+          id={fieldId("code")}
           autoFocus
           aria-invalid={!!errors.code}
-          aria-describedby={errors.code ? "code-error" : undefined}
+          aria-describedby={errors.code ? fieldId("code-error") : undefined}
           {...form.register("code")}
         />
-        <FieldError id="code-error" message={errors.code?.message} />
+        <FieldError id={fieldId("code-error")} message={errors.code?.message} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">New password</Label>
+        <Label htmlFor={fieldId("password")}>New password</Label>
         <PasswordInput
-          id="password"
+          id={fieldId("password")}
           autoComplete="new-password"
           aria-invalid={!!errors.password}
-          aria-describedby={errors.password ? "password-error" : undefined}
+          aria-describedby={
+            errors.password ? fieldId("password-error") : undefined
+          }
           {...form.register("password")}
         />
-        <FieldError id="password-error" message={errors.password?.message} />
+        <FieldError
+          id={fieldId("password-error")}
+          message={errors.password?.message}
+        />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="confirm">Confirm new password</Label>
+        <Label htmlFor={fieldId("confirm")}>Confirm new password</Label>
         <PasswordInput
-          id="confirm"
+          id={fieldId("confirm")}
           autoComplete="new-password"
           aria-invalid={!!errors.confirm}
-          aria-describedby={errors.confirm ? "confirm-error" : undefined}
+          aria-describedby={
+            errors.confirm ? fieldId("confirm-error") : undefined
+          }
           {...form.register("confirm")}
         />
-        <FieldError id="confirm-error" message={errors.confirm?.message} />
+        <FieldError
+          id={fieldId("confirm-error")}
+          message={errors.confirm?.message}
+        />
       </div>
       <Button
         type="submit"
@@ -181,6 +198,11 @@ function ResetStep({ sent, onDone }: { sent: CodeSent; onDone: () => void }) {
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState<CodeSent>();
   const [done, setDone] = useState(false);
+  // Leaving the page abandons the reset; coming back starts again at the email step.
+  useResetOnHide(() => {
+    setSent(undefined);
+    setDone(false);
+  });
 
   if (done) {
     return (

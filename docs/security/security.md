@@ -16,6 +16,15 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Teacher self sign-up and password reset use emailed one-time codes (ADR-012): 6 random digits, stored only as a keyed HMAC, 10-minute expiry, 5 attempts, 60-second resend cooldown, per-IP limits. Only addresses on a department's domain list can sign up; the account exists only after the code is verified.
 - No account enumeration: sign-up and forgot-password answer identically whether or not the address has an account (an existing owner gets a warning email instead of a code).
 - Every access token names its session; requests are refused once that session is revoked or expired, so sign-out is immediate. Sessions end after 72 h idle and 7 days absolute. Password reset ends all sessions; password change ends all others. Both notify the owner by email.
+- Browser session handling:
+  - Sign-out always ends with a full page load of `/login`. This clears the previous user's pages, which Next.js keeps hidden in memory (`cacheComponents`), along with form values and cached data. Other tabs are told through a `BroadcastChannel` and follow.
+  - Logout ends the session named by the refresh cookie, or failing that by the access token.
+  - A 401 that persists after one refresh attempt signs the user out app-wide, with a "session ended" notice and a return link.
+  - Pages restored from the browser's back/forward cache reload, so they are checked again.
+  - Refresh-token rotation takes a cross-tab Web Lock, so two tabs never present the same token. A second use would be treated as theft and would end the session.
+  - Sign-in, sign-up and password forms are emptied when their page is hidden. Signed-in users opening them are sent into the app.
+- Inactivity sign-out: after 30 minutes without activity in any tab, the user is signed out everywhere, with a one-minute warning that offers "Stay signed in". Set the period with `NEXT_PUBLIC_IDLE_TIMEOUT_MINUTES`. The last activity time sits in `localStorage` and holds no credentials.
+- API responses carry `Cache-Control: no-store` (unless an endpoint sets its own), so personal data is not kept in browser or proxy caches.
 - Without SMTP outside local/test, code endpoints refuse with 503 rather than issue undeliverable codes. In local/test only, codes are logged for development.
 
 ## Authorization

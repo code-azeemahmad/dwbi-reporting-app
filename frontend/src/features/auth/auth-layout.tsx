@@ -1,6 +1,9 @@
 import { ListChecks } from "lucide-react";
+import { Suspense } from "react";
 
 import { SystemStatus } from "@/features/system/system-status";
+
+import { RedirectIfSignedIn } from "./redirect-if-signed-in";
 
 /** What each role gets from the app, so first-time users know they are in the right place. */
 const ROLE_BENEFITS = [
@@ -32,6 +35,9 @@ export function AuthLayout({
 }) {
   return (
     <div className="flex min-h-screen">
+      <Suspense fallback={null}>
+        <RedirectIfSignedIn />
+      </Suspense>
       <aside className="hidden w-[44%] max-w-xl flex-col justify-between gap-10 bg-sidebar p-12 text-sidebar-foreground lg:flex">
         <p className="flex items-center gap-2.5 text-lg font-semibold">
           <ListChecks aria-hidden className="size-6" />

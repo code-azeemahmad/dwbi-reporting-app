@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
+from app.core.cache_headers import NoStoreMiddleware
 from app.core.config import Settings, get_settings
 from app.core.csrf import OriginCheckMiddleware
 from app.core.errors import register_exception_handlers
@@ -81,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     # Middleware order: the last added runs first. CORS must wrap the origin check so
     # rejected responses still carry CORS headers for allowed origins.
+    app.add_middleware(NoStoreMiddleware, path_prefix=API_V1_PREFIX)
     app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.cors_origins)
     app.add_middleware(
         CORSMiddleware,

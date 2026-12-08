@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiRequest, buildUrl, resolveAssetUrl } from "./api-client";
+import {
+  ApiError,
+  apiRequest,
+  buildUrl,
+  refreshSession,
+  resolveAssetUrl,
+} from "./api-client";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -95,5 +101,42 @@ describe("apiRequest", () => {
       apiRequest("/auth/login", { method: "POST", body: {} }),
     ).rejects.toBeInstanceOf(ApiError);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("refreshSession", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("takes the cross-tab lock so tabs never rotate the same token twice", async () => {
+    const request = vi.fn((_name: string, callback: () => Promise<boolean>) =>
+      callback(),
+    );
+    vi.stubGlobal("navigator", { ...navigator, locks: { request } });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 204 }),
+    );
+
+    await expect(refreshSession()).resolves.toBe(true);
+    expect(request).toHaveBeenCalledWith(
+      "dwbi-auth-refresh",
+      expect.any(Function),
+    );
+  });
+
+  it("shares one request between concurrent callers in a tab", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(null, { status: 204 }));
+
+    const results = await Promise.all([refreshSession(), refreshSession()]);
+
+    expect(results).toEqual([true, true]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports failure when the server refuses the refresh", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(401, {}));
+
+    await expect(refreshSession()).resolves.toBe(false);
   });
 });

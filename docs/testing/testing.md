@@ -65,9 +65,9 @@ running. Failure traces and screenshots go to `frontend/test-results/`, the HTML
 
 | Suite | Location | Command |
 |---|---|---|
-| Backend unit + integration (612 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
+| Backend unit + integration (616 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
 | Status transition matrix (every role × status × target) | `backend/tests/test_workflow_matrix.py` | included above |
 | Security regressions | `backend/tests/test_security_regressions.py` | included above |
 | API journey smoke test (demo seed required) | `backend/scripts/smoke_test.py` | `docker compose exec -T backend python scripts/smoke_test.py` |
 | Frontend unit/component (Vitest + Testing Library, jsdom) | `frontend/src/**/*.test.ts(x)` | `npm test` (Node ≥ 20.19; 22 recommended) |
-| Browser E2E (Playwright, Chromium; journeys 1–8) | `frontend/e2e/` | `scripts/e2e.sh` (or `npm run e2e` in `frontend/`). 48 tests, including the teacher → officer → chairman handoff (`approval-flow.spec.ts`) and the responsive audit (`responsive.spec.ts`: every role's pages at 320, 375, 768, 1024, 1440 and 1920 px fail on horizontal page scroll or any element outside the viewport, and save full-page screenshots). First executed 2026-12-08: green on three consecutive cold runs and with `--repeat-each=2`. |
+| Browser E2E (Playwright, Chromium; journeys 1–8) | `frontend/e2e/` | `scripts/e2e.sh` (or `npm run e2e` in `frontend/`). 52 tests, including the session journeys (`session.spec.ts`: empty sign-in form after sign-out, Back after sign-out, signed-in user on /login, sign-out across tabs, idle warning and sign-out with a fake clock), the teacher → officer → chairman handoff (`approval-flow.spec.ts`) and the responsive audit (`responsive.spec.ts`: every role's pages at 320, 375, 768, 1024, 1440 and 1920 px fail on horizontal page scroll or any element outside the viewport, and save full-page screenshots). First executed 2026-12-08: green on three consecutive cold runs and with `--repeat-each=2`. |

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.errors import AuthenticationError, PermissionDeniedError
 from app.core.permissions import Principal
-from app.core.security import decode_access_token
+from app.core.security import AccessClaims, decode_access_token
 from app.dependencies.db import get_db
 from app.services import auth_service
 from app.services.storage import ObjectStorage
@@ -36,11 +36,16 @@ def _extract_token(request: Request) -> str | None:
     return None
 
 
+def access_claims_from_request(request: Request, settings: Settings) -> AccessClaims | None:
+    """The verified claims of the request's access token, or None (no token, bad or expired)."""
+    token = _extract_token(request)
+    return decode_access_token(token, settings) if token else None
+
+
 async def get_current_principal(
     request: Request, db: DbSession, settings: SettingsDep
 ) -> Principal:
-    token = _extract_token(request)
-    claims = decode_access_token(token, settings) if token else None
+    claims = access_claims_from_request(request, settings)
     if claims is None:
         raise AuthenticationError("Authentication required")
     principal = await auth_service.load_principal(db, claims.user_id, claims.session_id)

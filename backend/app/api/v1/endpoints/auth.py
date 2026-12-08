@@ -14,6 +14,7 @@ from app.dependencies.auth import (
     CurrentPrincipal,
     DbSession,
     SettingsDep,
+    access_claims_from_request,
 )
 from app.schemas.auth import ChangePasswordRequest, LoginRequest, MeResponse, SessionOut
 from app.services import auth_service, password_service
@@ -103,7 +104,11 @@ async def refresh(
 async def logout(
     request: Request, response: Response, db: DbSession, settings: SettingsDep
 ) -> None:
-    await auth_service.end_session(db, request.cookies.get(REFRESH_COOKIE))
+    await auth_service.end_session(
+        db,
+        request.cookies.get(REFRESH_COOKIE),
+        access_claims_from_request(request, settings),
+    )
     _clear_session_cookies(response, settings)
 
 
@@ -146,3 +151,5 @@ async def change_password(
         raise RateLimitedError("Too many attempts. Try again later.")
     limiter.hit(key)
     await password_service.change_password(db, principal, body.current_password, body.new_password)
+    # Only failed guesses should count towards the limit.
+    limiter.reset(key)

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, ApiError } from "@/lib/api-client";
+import { broadcastAuthEvent, signOut } from "./session";
 import type { CodeSent, Me, SessionInfo, SignupDepartment } from "@/types/api";
 
 export const authKeys = { me: ["auth", "me"] as const };
@@ -14,6 +15,8 @@ export function useMe() {
     retry: (count, error) =>
       !(error instanceof ApiError && error.status === 401) && count < 2,
     staleTime: 5 * 60_000,
+    // Coming back to the tab re-checks the session, so one revoked elsewhere ends here too.
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -25,16 +28,14 @@ export function useLogin() {
     onSuccess: (me) => {
       queryClient.clear();
       queryClient.setQueryData(authKeys.me, me);
+      broadcastAuthEvent("login");
     },
   });
 }
 
+/** Sign out: ends the session, signs out the other tabs and reloads /login (see session.ts). */
 export function useLogout() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.post<void>("/auth/logout"),
-    onSettled: () => queryClient.clear(),
-  });
+  return useMutation({ mutationFn: () => signOut() });
 }
 
 // --- Self sign-up (teachers) ------------------------------------------------------------
@@ -85,6 +86,7 @@ export function useVerifySignup() {
     onSuccess: (me) => {
       queryClient.clear();
       queryClient.setQueryData(authKeys.me, me);
+      broadcastAuthEvent("login");
     },
   });
 }
