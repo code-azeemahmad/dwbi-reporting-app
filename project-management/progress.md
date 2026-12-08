@@ -171,6 +171,10 @@ At the owner's request: CSE `email_domains` set to `uet.edu.pk`, `student.uet.ed
 
 At the owner's request the report form fills a ready-made title and description from the chosen category, so a teacher can just pick the location and add photos. Stored on `issue_categories` (`template_title`, `template_description`), editable by admins, not hardcoded in the UI. Untouched template text is swapped when the category changes; typed or edited text is never overwritten (`category-template.ts`). Verification: backend 605 passed (round-trip, validation, seed); Vitest 91 passed; E2E 48 passed including the new teacher test; migration upgrade/downgrade checked on the local test DB, then applied to Supabase via backend start-up and verified by query.
 
+## Response time (2026-12-08)
+
+Measured first: database round-trip to Supabase Tokyo about 0.2 s and a new connection 6 s from the development machine, with about seven round-trips per request (1.5–2.8 s). Fixes (ADR-013): one-query sign-in check, health check only after idle, most-recently-used pool order, pool warm-up at start-up, 5-minute caching of organization data and location prefetch on the report form. Measured after: about 0.6 s per warm request, dropdown options in 30–60 ms. Verification: backend 609 passed (new query-count and pool tests), Vitest 91, E2E 48. The remaining 0.6 s is three round-trips to Tokyo; awaiting the owner's choice between local Postgres for development and keeping Supabase, and the production region decision.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

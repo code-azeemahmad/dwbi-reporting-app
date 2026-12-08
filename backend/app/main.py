@@ -1,5 +1,6 @@
 """FastAPI application factory. Run with: uvicorn app.main:create_app --factory"""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -12,7 +13,7 @@ from app.core.csrf import OriginCheckMiddleware
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import ACCOUNT_LIMIT_FACTOR, SlidingWindowRateLimiter
-from app.db.session import build_engine, build_sessionmaker
+from app.db.session import build_engine, build_sessionmaker, warm_pool
 from app.services.email_service import build_mailer
 from app.services.email_service import drain as drain_email
 from app.services.storage import build_storage
@@ -28,9 +29,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = build_engine(settings)
         app.state.sessionmaker = build_sessionmaker(engine)
+        # Remote connections take seconds to open; open them now, not on the first pages.
+        warmup = (
+            asyncio.create_task(warm_pool(engine, settings.db_pool_size))
+            if settings.db_pool_warmup
+            else None
+        )
         try:
             yield
         finally:
+            if warmup is not None:
+                warmup.cancel()
+                await asyncio.gather(warmup, return_exceptions=True)
             await drain_email()
             await app.state.storage.aclose()
             await engine.dispose()

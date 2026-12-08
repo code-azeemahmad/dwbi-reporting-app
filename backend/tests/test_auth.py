@@ -1,4 +1,6 @@
 from httpx import AsyncClient
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.enums import RoleName
@@ -135,3 +137,23 @@ async def test_deactivation_takes_effect_on_existing_session(
 
     assert (await user_client.get(f"{API}/auth/me")).status_code == 401
     assert (await user_client.post(f"{API}/auth/refresh")).status_code == 401
+
+
+async def test_authenticated_request_checks_sign_in_with_one_query(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    # Every round-trip to a remote database is felt on every page (ADR-013).
+    client = await login_as(await make_user(db, (RoleName.TEACHER, None)))
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, *args) -> None:
+        statements.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", record)
+    try:
+        response = await client.get("/api/v1/categories")
+    finally:
+        event.remove(Engine, "before_cursor_execute", record)
+
+    assert response.status_code == 200
+    assert len(statements) == 2  # sign-in check (user, session, roles) + the categories

@@ -147,3 +147,15 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Sessions: a session is a refresh-token family carrying start time, last use, user agent and IP. Access tokens carry the session id (`sid`); a request is authenticated only while that session is live, so sign-out, "sign out other devices", password changes and deactivation take effect immediately. Expiry is the earlier of `SESSION_IDLE_TIMEOUT_HOURS` (72) after last use and `REFRESH_TOKEN_TTL_DAYS` (7) after sign-in (now an absolute lifetime, no longer extended by refreshes). Users list and sign out their own sessions on the Account page.
 - Migration `40818e95599b` (RLS deny policy and explicit grants on both new tables).
 
+
+### ADR-013: Request latency against a remote database
+- Status: Accepted (owner request "the response time should be optimum and should be minimal", 2026-12-08)
+- Context: locally, the backend talks to Supabase in `ap-northeast-1` (Tokyo). Measured from the development machine: about 0.2 s per database round-trip and 6 s to open a new connection. Requests took 1.5–2.8 s because each made about seven round-trips.
+- Decisions:
+  - The sign-in check on every request (user, live session, grants) is one query (`auth_service.load_principal`); a test caps an authenticated list request at 2 statements.
+  - No ping on every pool checkout (`pool_pre_ping` off). A connection idle for more than `DB_PING_AFTER_IDLE_SECONDS` (30) is pinged at checkout, and replaced if the server dropped it.
+  - The pool hands out the most recently used connection first (`pool_use_lifo`), so prepared statements and type lookups stay cached. It holds `DB_POOL_SIZE` (8) + `DB_MAX_OVERFLOW` (4) connections, within the pooler's client limit for one worker.
+  - The pool's connections are opened in the background at start-up (`DB_POOL_WARMUP`), so first page loads do not wait 6 s per connection.
+  - The frontend caches organization data for 5 minutes (admin edits invalidate it) and prefetches the next location level, so the building, floor and room dropdowns are filled before they are opened.
+- Result (same machine, warm): about 0.6 s per request, down from 1.5–2.8 s; dropdown options in 30–60 ms, down from 0.6–1.9 s.
+- Remaining floor: three round-trips per request (transaction start with the sign-in check, the query, transaction end). Only placing the backend near the database removes it: in production, run the backend in the database's region; for fast local development, use the local Postgres in Docker.

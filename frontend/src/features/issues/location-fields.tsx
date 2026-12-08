@@ -4,7 +4,12 @@ import { useWatch, type UseFormReturn } from "react-hook-form";
 
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { useBuildings, useFloors, useRooms } from "@/features/organization/api";
+import {
+  useBuildings,
+  useFloors,
+  usePrefetchLocations,
+  useRooms,
+} from "@/features/organization/api";
 
 import type { IssueFormValues } from "./issue-form-schema";
 
@@ -35,6 +40,10 @@ export function LocationFields({
   const buildings = useBuildings(departmentId || undefined);
   const floors = useFloors(buildingId || undefined);
   const rooms = useRooms(floorId || undefined);
+  usePrefetchLocations(
+    buildings.data?.map((b) => b.id) ?? [],
+    floors.data?.map((f) => f.id) ?? [],
+  );
   const errors = formState.errors;
   const reset = (...fields: ("building_id" | "floor_id" | "room_id")[]) =>
     fields.forEach((f) => setValue(f, "", { shouldValidate: false }));

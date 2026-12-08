@@ -80,19 +80,33 @@ async def session_is_live(db: AsyncSession, user_id: uuid.UUID, session_id: uuid
 async def load_principal(
     db: AsyncSession, user_id: uuid.UUID, session_id: uuid.UUID | None = None
 ) -> Principal | None:
-    """The active user with their grants; with session_id, only while that session is live."""
-    user = await db.get(User, user_id)
-    if user is None or not user.is_active:
-        return None
-    if session_id is not None and not await session_is_live(db, user_id, session_id):
-        return None
-    rows = await db.execute(
-        select(Role.name, UserRole.department_id)
-        .join(Role, Role.id == UserRole.role_id)
-        .where(UserRole.user_id == user_id)
+    """The active user with their grants; with session_id, only while that session is live.
+
+    One query (user, session check and grants together): this runs on every
+    authenticated request, so each extra database round-trip is felt on every page.
+    """
+    query = (
+        select(User, Role.name, UserRole.department_id)
+        .outerjoin(UserRole, UserRole.user_id == User.id)
+        .outerjoin(Role, Role.id == UserRole.role_id)
+        .where(User.id == user_id, User.is_active.is_(True))
     )
-    grants = tuple(RoleGrant(RoleName(name), dept) for name, dept in rows.all())
-    return Principal(user=user, grants=grants, session_id=session_id)
+    if session_id is not None:
+        live_session = (
+            select(RefreshToken.id)
+            .where(
+                RefreshToken.family_id == session_id,
+                RefreshToken.user_id == User.id,
+                *_live(datetime.now(UTC)),
+            )
+            .exists()
+        )
+        query = query.where(live_session)
+    rows = (await db.execute(query)).all()
+    if not rows:
+        return None
+    grants = tuple(RoleGrant(RoleName(name), dept) for _, name, dept in rows if name is not None)
+    return Principal(user=rows[0][0], grants=grants, session_id=session_id)
 
 
 async def authenticate(db: AsyncSession, email: str, password: str) -> User:

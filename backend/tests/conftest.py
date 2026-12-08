@@ -41,6 +41,8 @@ def make_settings(**overrides: object) -> Settings:
         # Pinned: the container may carry STORAGE_BACKEND=supabase for the running app,
         # and tests must never write to the real bucket.
         "storage_backend": "local",
+        # Tests open their own connections; no background warm-up racing the fixtures.
+        "db_pool_warmup": False,
         "supabase_url": None,
         "supabase_secret_key": None,
         # Pinned for the same reason: tests must never send real email.

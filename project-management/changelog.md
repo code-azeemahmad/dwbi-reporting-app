@@ -66,3 +66,6 @@
 
 ### Added (2026-12-08, report form)
 - Ready-made report text per category: picking a category fills the title and description; the reporter can overwrite them, and their edits are kept when switching category. Admins edit or clear the texts in Admin → Categories. Migration `bc4dde78a96d` adds two nullable columns and fills texts for the seeded categories ("Other" has none); applied to Supabase.
+
+### Performance (2026-12-08)
+- Requests about 3× faster against the remote Supabase database (ADR-013): the sign-in check is one query instead of three, connections are health-checked only after 30 s idle, the pool is warmed at start-up and reuses the most recent connection, and the report form preloads floors and rooms so the dropdowns respond immediately.
