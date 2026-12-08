@@ -51,11 +51,17 @@ async def seed_organization(db: AsyncSession) -> Department:
 
 async def seed_categories(db: AsyncSession) -> None:
     for name, description, is_financial in data.CATEGORIES:
+        title, body = data.CATEGORY_TEMPLATES.get(name, (None, None))
         await _get_or_create(
             db,
             IssueCategory,
             {"name": name},
-            {"description": description, "is_financial": is_financial},
+            {
+                "description": description,
+                "is_financial": is_financial,
+                "template_title": title,
+                "template_description": body,
+            },
         )
 
 

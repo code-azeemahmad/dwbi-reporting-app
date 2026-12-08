@@ -22,6 +22,7 @@ import { PRIORITIES, PRIORITY_LABELS } from "@/lib/labels";
 import { departmentsWith, REPORTER_ROLES } from "@/lib/roles";
 
 import { useCreateIssue } from "./api";
+import { fillFromTemplate, isTemplateText } from "./category-template";
 import { ImageUploader, summarize, type UploadItem } from "./image-uploader";
 import {
   issueFormSchema,
@@ -62,11 +63,50 @@ export function IssueForm() {
       justification: "",
     },
   });
-  const { register, setValue, formState, control } = form;
+  const { register, setValue, getValues, formState, control } = form;
   const errors = formState.errors;
   const isFinancial = useWatch({ control, name: "is_financial" });
-  const financialFor = (id: string) =>
-    !!categories.data?.find((c) => c.id === id)?.is_financial;
+  const [categoryId, title, description] = useWatch({
+    control,
+    name: ["category_id", "title", "description"],
+  });
+  const categoryOf = (id: string) => categories.data?.find((c) => c.id === id);
+  const selected = categoryOf(categoryId);
+  const usingTemplate =
+    !!selected &&
+    (isTemplateText(title, selected.template_title) ||
+      isTemplateText(description, selected.template_description));
+
+  // Swap in the new category's ready-made text, keeping anything the reporter wrote.
+  const applyCategory = (previousId: string, id: string) => {
+    const previous = categoryOf(previousId);
+    const next = categoryOf(id);
+    setValue("is_financial", !!next?.is_financial);
+    const options = {
+      shouldDirty: true,
+      shouldValidate: formState.isSubmitted,
+    };
+    setValue(
+      "title",
+      fillFromTemplate(
+        getValues("title"),
+        previous?.template_title ?? null,
+        next?.template_title ?? null,
+      ),
+      options,
+    );
+    setValue(
+      "description",
+      fillFromTemplate(
+        getValues("description"),
+        previous?.template_description ?? null,
+        next?.template_description ?? null,
+      ),
+      options,
+    );
+  };
+
+  const categoryField = register("category_id");
 
   const { uploadIds, pending, failed } = summarize(uploads);
   const blocker = submitBlocker(pending, failed);
@@ -115,10 +155,12 @@ export function IssueForm() {
               id="category_id"
               aria-invalid={!!errors.category_id}
               aria-describedby="category_id-error"
-              {...register("category_id", {
-                onChange: (e) =>
-                  setValue("is_financial", financialFor(e.target.value)),
-              })}
+              {...categoryField}
+              onChange={async (e) => {
+                const previousId = getValues("category_id");
+                await categoryField.onChange(e);
+                applyCategory(previousId, e.target.value);
+              }}
             >
               <option value="">Select category</option>
               {categories.data.map((c) => (
@@ -166,9 +208,18 @@ export function IssueForm() {
             rows={5}
             placeholder="What is wrong, since when, and any safety concerns"
             aria-invalid={!!errors.description}
-            aria-describedby="description-error"
+            aria-describedby="description-error description-template-hint"
             {...register("description")}
           />
+          {usingTemplate && (
+            <p
+              id="description-template-hint"
+              className="text-sm text-muted-foreground"
+            >
+              Ready-made text for {selected.name}. Edit it to add details, or
+              keep it and just choose the location and add photos.
+            </p>
+          )}
           {errors.description && (
             <p id="description-error" className="text-sm text-destructive">
               {errors.description.message}

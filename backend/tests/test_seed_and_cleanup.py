@@ -23,6 +23,8 @@ async def test_seed_is_idempotent_and_data_driven(db: AsyncSession) -> None:
     assert await db.scalar(select(func.count()).select_from(User)) == 1
     financial = await db.scalar(select(IssueCategory).where(IssueCategory.is_financial.is_(True)))
     assert financial.name == "Financial"
+    cleanliness = await db.scalar(select(IssueCategory).where(IssueCategory.name == "Cleanliness"))
+    assert cleanliness.template_title and cleanliness.template_description
     assert dept.code == "CSE"
     assert dept.email_domains == ["uet.edu.pk", "student.uet.edu.pk"]
     rooms = (await db.scalars(select(Room.room_number))).all()

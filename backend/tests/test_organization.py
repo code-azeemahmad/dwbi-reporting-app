@@ -107,3 +107,48 @@ async def test_invalid_signup_email_domains_rejected(db: AsyncSession, login_as:
             f"{API}/departments", json={"name": "X", "code": "XX", "email_domains": [bad]}
         )
         assert response.status_code == 422, bad
+
+
+async def test_category_report_template_round_trip(db: AsyncSession, login_as: LoginAs) -> None:
+    loc = await make_location(db)
+    admin = await _admin(db, login_as)
+    teacher = await login_as(await make_user(db, (RoleName.TEACHER, loc.department.id)))
+
+    created = await admin.post(
+        f"{API}/categories",
+        json={
+            "name": "Air conditioning",
+            "template_title": "  AC not cooling  ",
+            "template_description": "The air conditioner is not cooling.",
+        },
+    )
+    category_id = created.json()["id"]
+    seen_by_teacher = next(
+        c for c in (await teacher.get(f"{API}/categories")).json() if c["id"] == category_id
+    )
+    cleared = await admin.patch(
+        f"{API}/categories/{category_id}",
+        json={"template_title": None, "template_description": None},
+    )
+
+    assert created.status_code == 201
+    assert seen_by_teacher["template_title"] == "AC not cooling"
+    assert seen_by_teacher["template_description"] == "The air conditioner is not cooling."
+    assert cleared.json()["template_title"] is None
+    assert cleared.json()["template_description"] is None
+
+
+async def test_category_template_title_follows_issue_title_rules(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    admin = await _admin(db, login_as)
+
+    too_short = await admin.post(
+        f"{API}/categories", json={"name": "Doors", "template_title": "ab"}
+    )
+    too_long = await admin.post(
+        f"{API}/categories", json={"name": "Windows", "template_description": "x" * 5001}
+    )
+
+    assert too_short.status_code == 422
+    assert too_long.status_code == 422

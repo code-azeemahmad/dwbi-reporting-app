@@ -79,3 +79,6 @@ class IssueCategory(UUIDPrimaryKey, Timestamps, Base):
     description: Mapped[str | None] = mapped_column(Text)
     is_financial: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    # Ready-made text the report form fills in when this category is picked (editable).
+    template_title: Mapped[str | None] = mapped_column(String(200))
+    template_description: Mapped[str | None] = mapped_column(Text)

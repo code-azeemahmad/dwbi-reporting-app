@@ -55,6 +55,46 @@ test.describe("Teacher", () => {
     expect(images).toHaveLength(2);
   });
 
+  test("gets ready-made text from the category and keeps their edits", async ({
+    page,
+  }) => {
+    const title = uniqueTitle("Lights out in N4");
+    const lightingText =
+      "One or more lights here are not working or are flickering. Please repair or replace them.";
+    await signIn(page, "teacher");
+    await page.goto("/issues/new");
+    const titleBox = page.getByLabel("Title");
+    const descriptionBox = page.getByLabel("Description");
+
+    await page.getByLabel("Category").selectOption({ label: "Cleanliness" });
+    await expect(titleBox).toHaveValue("Area needs cleaning");
+    await expect(descriptionBox).toHaveValue(/This area needs cleaning/);
+    await expect(
+      page.getByText("Ready-made text for Cleanliness."),
+    ).toBeVisible();
+
+    // An edited title survives a category change; the untouched description follows it.
+    await titleBox.fill(title);
+    await page.getByLabel("Category").selectOption({ label: "Lighting" });
+    await expect(titleBox).toHaveValue(title);
+    await expect(descriptionBox).toHaveValue(lightingText);
+
+    await page
+      .getByLabel("Department", { exact: true })
+      .selectOption({ label: DEMO_DEPARTMENT });
+    await page
+      .getByLabel("Building", { exact: true })
+      .selectOption({ label: DEMO_BUILDING });
+    const floor = page.getByLabel("Floor", { exact: true });
+    await expect(floor.locator("option")).not.toHaveCount(1);
+    await floor.selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Submit issue" }).click();
+
+    await expect(page).toHaveURL(/\/issues\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByText(lightingText)).toBeVisible();
+  });
+
   test("sees the status of their own report change", async ({ page }) => {
     const teacher = await apiAs("teacher");
     const issue = await createIssue(teacher, uniqueTitle("Broken chair"));

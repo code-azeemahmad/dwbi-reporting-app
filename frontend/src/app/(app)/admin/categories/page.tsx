@@ -11,7 +11,7 @@ export default function CategoriesPage() {
     <div className="max-w-2xl">
       <PageHeader
         title="Issue categories"
-        description="Categories offered when reporting. Financial categories capture cost details, may be department-wide, and require chairman approval."
+        description="Categories offered when reporting, with optional ready-made text for the report form. Financial categories capture cost details, may be department-wide, and require chairman approval."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Categories" },
@@ -31,6 +31,8 @@ export default function CategoriesPage() {
             name: c.name,
             description: c.description ?? "",
             is_financial: String(c.is_financial),
+            template_title: c.template_title ?? "",
+            template_description: c.template_description ?? "",
           },
         }))}
         isPending={categories.isPending}
@@ -42,6 +44,17 @@ export default function CategoriesPage() {
             name: "is_financial",
             label: "Financial request category",
             type: "checkbox",
+          },
+          {
+            name: "template_title",
+            label: "Ready-made issue title (optional)",
+            hint: "Filled in on the report form when this category is picked. At least 3 characters.",
+          },
+          {
+            name: "template_description",
+            label: "Ready-made issue description (optional)",
+            type: "textarea",
+            hint: "Reporters can edit it before submitting. Leave empty for no ready-made text.",
           },
         ]}
         save={save.mutateAsync}

@@ -23,7 +23,7 @@ All tables have UUID primary keys. Most have `created_at`, and mutable tables al
 | `buildings` | department_id, name, address, is_active | Unique (department, name) |
 | `floors` | building_id, name, floor_number, is_active | Unique (building, floor_number) |
 | `rooms` | floor_id, room_number, room_name, is_active | Unique (floor, room_number) |
-| `issue_categories` | name (unique), description, is_financial, is_active | Global, not per-department (ADR-007) |
+| `issue_categories` | name (unique), description, is_financial, is_active, template_title, template_description (optional ready-made report text) | Global, not per-department (ADR-007) |
 | `issues` | issue_number (unique), department_id, building_id, floor_id, room_id, category_id, created_by, title, description, priority, status, estimated_cost, requested_budget, justification, duplicate_of_id, resolved_at, closed_at | Status and priority are constrained by check constraints. The location hierarchy is validated in the service |
 | `issue_counters` | department_id, year, last_value | Gap-tolerant per-department yearly sequence used for `CODE-YYYY-NNNNN` numbers |
 | `uploads` | owner_id, object_key (unique), original_filename, content_type, file_size, expires_at, attached_at, issue_id | Staged uploads (ADR-P001) |

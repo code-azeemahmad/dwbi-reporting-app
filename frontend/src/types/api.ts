@@ -82,6 +82,9 @@ export interface Category {
   description: string | null;
   is_financial: boolean;
   is_active: boolean;
+  /** Ready-made report text filled in when this category is picked. */
+  template_title: string | null;
+  template_description: string | null;
 }
 
 export interface PersonRef {

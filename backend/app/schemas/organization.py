@@ -130,18 +130,31 @@ class RoomUpdate(InputSchema):
     is_active: bool | None = None
 
 
+# Same limits as an issue's title and description, so a template is always submittable.
+TemplateTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)
+]
+TemplateDescription = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
+]
+
+
 class CategoryOut(Schema):
     id: uuid.UUID
     name: str
     description: str | None
     is_financial: bool
     is_active: bool
+    template_title: str | None
+    template_description: str | None
 
 
 class CategoryCreate(InputSchema):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     description: Description | None = None
     is_financial: bool = False
+    template_title: TemplateTitle | None = None
+    template_description: TemplateDescription | None = None
 
 
 class CategoryUpdate(InputSchema):
@@ -152,3 +165,5 @@ class CategoryUpdate(InputSchema):
     description: Description | None = None
     is_financial: bool | None = None
     is_active: bool | None = None
+    template_title: TemplateTitle | None = None
+    template_description: TemplateDescription | None = None

@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { errorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +38,7 @@ export interface FieldSpec {
   name: string;
   label: string;
   /** "list": comma- or space-separated text, sent as an array of strings. */
-  type?: "text" | "number" | "checkbox" | "list";
+  type?: "text" | "number" | "checkbox" | "list" | "textarea";
   required?: boolean;
   hint?: string;
 }
@@ -125,15 +126,31 @@ function EntityForm({
             <Label htmlFor={`${formId}-${f.name}`} className="text-xs">
               {f.label}
             </Label>
-            <Input
-              id={`${formId}-${f.name}`}
-              type={f.type === "number" ? "number" : "text"}
-              value={values[f.name] ?? ""}
-              aria-describedby={f.hint ? `${formId}-${f.name}-hint` : undefined}
-              onChange={(e) =>
-                setValues((v) => ({ ...v, [f.name]: e.target.value }))
-              }
-            />
+            {f.type === "textarea" ? (
+              <Textarea
+                id={`${formId}-${f.name}`}
+                rows={3}
+                value={values[f.name] ?? ""}
+                aria-describedby={
+                  f.hint ? `${formId}-${f.name}-hint` : undefined
+                }
+                onChange={(e) =>
+                  setValues((v) => ({ ...v, [f.name]: e.target.value }))
+                }
+              />
+            ) : (
+              <Input
+                id={`${formId}-${f.name}`}
+                type={f.type === "number" ? "number" : "text"}
+                value={values[f.name] ?? ""}
+                aria-describedby={
+                  f.hint ? `${formId}-${f.name}-hint` : undefined
+                }
+                onChange={(e) =>
+                  setValues((v) => ({ ...v, [f.name]: e.target.value }))
+                }
+              />
+            )}
             {f.hint && (
               <p
                 id={`${formId}-${f.name}-hint`}
