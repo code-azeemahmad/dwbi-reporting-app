@@ -94,6 +94,16 @@ docker run -d --rm --name "$WEB_CONTAINER" --user "$USER_IDS" \
 wait_for "$API_URL/api/v1/health/ready" "E2E API" "$API_CONTAINER"
 wait_for "$WEB_URL/login" "E2E frontend" "$WEB_CONTAINER"
 
+# Warm-up: the first sign-in on a cold stack (first Argon2 hash, first DB connections,
+# first page render) can take several seconds on a small machine.
+echo "Warming up sign-in and the first pages..."
+python3 -c 'import json,os; print(json.dumps({"email":"teacher@example.edu","password":os.environ["E2E_PASSWORD"]}))' \
+  | curl -fs -o /dev/null --max-time 60 -H "Origin: $WEB_URL" -H "Content-Type: application/json" \
+      --data-binary @- "$API_URL/api/v1/auth/login" || echo "warm-up sign-in failed (continuing)" >&2
+for path in /login /dashboard /issues; do
+  curl -fs -o /dev/null --max-time 60 "$WEB_URL$path" || true
+done
+
 echo "Running Playwright..."
 docker run --rm --network host --user "$USER_IDS" \
   -e HOME=/tmp -e CI=1 \

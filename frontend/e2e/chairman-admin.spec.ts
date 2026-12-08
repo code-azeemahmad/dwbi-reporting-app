@@ -57,7 +57,8 @@ test.describe("System administrator", () => {
     await signIn(page, "admin");
     await page.goto("/admin/organization");
     await page
-      .getByRole("button", { name: /Computer Science Department/ })
+      // Anchored: the row's menu button is "Actions for Computer Science Department".
+      .getByRole("button", { name: /^Computer Science Department/ })
       .click();
     await page.getByRole("button", { name: "Add building" }).click();
     await page.getByLabel("Building name").fill(name);

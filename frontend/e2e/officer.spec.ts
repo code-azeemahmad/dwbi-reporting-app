@@ -69,6 +69,11 @@ test.describe("Convenience officer", () => {
 
     await signIn(page, "officer");
     await page.goto(`/issues/${issue.id}`);
+    // The title comes from the client-side query, so the page is hydrated: typing
+    // earlier can be lost and leave "Post comment" disabled.
+    await expect(
+      page.getByRole("heading", { name: issue.title }),
+    ).toBeVisible();
     const post = async (text: string, visibility: string) => {
       await page.getByText(visibility, { exact: true }).click();
       await page.getByLabel("Add a comment").fill(text);

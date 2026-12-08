@@ -70,4 +70,4 @@ running. Failure traces and screenshots go to `frontend/test-results/`, the HTML
 | Security regressions | `backend/tests/test_security_regressions.py` | included above |
 | API journey smoke test (demo seed required) | `backend/scripts/smoke_test.py` | `docker compose exec -T backend python scripts/smoke_test.py` |
 | Frontend unit/component (Vitest + Testing Library, jsdom) | `frontend/src/**/*.test.ts(x)` | `npm test` (Node ≥ 20.19; 22 recommended) |
-| Browser E2E (Playwright, Chromium; journeys 1–8) | `frontend/e2e/` | `scripts/e2e.sh` (or `npm run e2e` in `frontend/`). **Written but not yet executed** (2026-12-07: the Playwright image could not be downloaded). |
+| Browser E2E (Playwright, Chromium; journeys 1–8) | `frontend/e2e/` | `scripts/e2e.sh` (or `npm run e2e` in `frontend/`). 11 tests, including the teacher → officer → chairman handoff (`approval-flow.spec.ts`). First executed 2026-12-08: green on three consecutive cold runs and with `--repeat-each=2`. |

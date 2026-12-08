@@ -141,6 +141,19 @@ Owner decisions: email domains per department, teacher picks the department, acc
 
 Not yet verified end to end: the sign-up and reset emails themselves (SMTP is not configured; no department on Supabase has sign-up domains yet). Not covered by the E2E suite.
 
+## Browser E2E first run (2026-12-08)
+
+The Playwright image downloaded, so the suite ran for the first time. New `e2e/approval-flow.spec.ts` drives a critical issue through the app's own navigation: teacher reports it → officer opens it from All issues and starts the review (no Approve button for a critical issue) → chairman opens it from Notifications and approves → officer assigns → teacher sees the notifications and the Assigned status; history checked via the API.
+
+First full runs exposed test problems, not app defects:
+- `chairman-admin` "adds a building": the department button regex also matched the row's "Actions for …" menu button. Anchored it.
+- Intermittent: links found on the hidden previous page (Next `cacheComponents` keeps it mounted) and typing before hydration. Navigation now waits for the destination page's heading; the comment test waits for the issue title.
+- Slow first sign-in on the memory-constrained machine (3 GB). `scripts/e2e.sh` now warms up sign-in and the first pages; `signIn` waits up to 30 s.
+
+Result: 11/11 on three consecutive cold runs and 22/22 with `--repeat-each=2`.
+
+UX finding (not changed, awaiting owner): on a financial or critical issue under review, the officer sees Reject/Duplicate but no Approve, with no hint that the chairman must approve it.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

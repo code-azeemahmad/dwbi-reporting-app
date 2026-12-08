@@ -43,7 +43,8 @@ export async function signIn(page: Page, persona: Persona): Promise<void> {
   await page.getByLabel("Email").fill(USERS[persona]);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).not.toHaveURL(/\/login/);
+  // Generous: the first sign-in on a cold, memory-constrained stack can be slow.
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 30_000 });
 }
 
 /**
