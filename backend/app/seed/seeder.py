@@ -28,7 +28,11 @@ async def seed_organization(db: AsyncSession) -> Department:
         db,
         Department,
         {"code": data.DEPARTMENT["code"]},
-        {"name": data.DEPARTMENT["name"], "description": data.DEPARTMENT["description"]},
+        {
+            "name": data.DEPARTMENT["name"],
+            "description": data.DEPARTMENT["description"],
+            "email_domains": data.DEPARTMENT["email_domains"],
+        },
     )
     if not created:
         logger.info("department %s exists; leaving organization data unchanged", dept.code)

@@ -8,14 +8,16 @@ DEPARTMENT = {
     "name": "Computer Science Department",
     "code": "CSE",
     "description": "Initial deployment department",
+    # Teachers self-sign-up with an address at one of these domains (exact match).
+    "email_domains": ["uet.edu.pk", "student.uet.edu.pk"],
 }
 
 BUILDING = {"name": "CSE Building", "address": None}
 
-# (floor_number, floor_name, [room numbers])
+# (floor_number, floor_name, [room numbers]); CS rooms are indexed N1..N12 across floors.
 FLOORS = [
-    (1, "First Floor", ["101", "102", "103", "104", "105", "106"]),
-    (2, "Second Floor", ["201", "202", "203", "204", "205", "206"]),
+    (1, "First Floor", [f"N{i}" for i in range(1, 7)]),
+    (2, "Second Floor", [f"N{i}" for i in range(7, 13)]),
 ]
 
 # (name, description, is_financial)

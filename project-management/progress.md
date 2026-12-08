@@ -163,6 +163,10 @@ New `e2e/responsive.spec.ts` loads 18 pages across all roles at 320, 375, 768, 1
 
 Result: full E2E suite 47/47; vitest 84/84, tsc, eslint and prettier clean.
 
+## Organization data on Supabase (2026-12-08)
+
+At the owner's request: CSE `email_domains` set to `uet.edu.pk`, `student.uet.edu.pk` (sign-up lookup verified: both domains offer Computer Science, gmail.com none); the 12 rooms renamed 101–106 → N1–N6 and 201–206 → N7–N12 in one transaction (no issues referenced them); `seed --demo` created the five demo users, each verified by API sign-in. Seed data changed to match so a fresh install gets the same values.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

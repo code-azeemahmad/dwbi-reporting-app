@@ -22,7 +22,7 @@ docker compose exec backend python -m app.cli seed --demo   # initial admin plus
 | backend | http://localhost:8000 (`/docs` for OpenAPI) | uvicorn `--reload`; source is bind-mounted |
 | db | localhost:5432 | PostgreSQL 17. All ports are bound to 127.0.0.1 only |
 
-Seeding is idempotent. `seed` creates the admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. `--demo` adds a sample department (CSE), a building, floors, rooms, categories and five demo users: `teacher@`, `officer@`, `chairman@`, `maintenance@` and `teacher2@example.edu`. Their password is `SEED_DEMO_PASSWORD`. The seed data is sample data only; nothing in the application code depends on it.
+Seeding is idempotent. `seed` creates the admin from `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. `seed` also creates the Computer Science department (CSE) with sign-up domains `uet.edu.pk` and `student.uet.edu.pk`, a building, two floors with rooms N1–N6 and N7–N12, and the categories; an existing department is never modified. `--demo` adds five demo users: `teacher@`, `officer@`, `chairman@`, `maintenance@` and `teacher2@example.edu`. Their password is `SEED_DEMO_PASSWORD`. The seed data is sample data only; nothing in the application code depends on it.
 
 ## Environment variables
 

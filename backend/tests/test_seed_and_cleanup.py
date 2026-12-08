@@ -24,6 +24,9 @@ async def test_seed_is_idempotent_and_data_driven(db: AsyncSession) -> None:
     financial = await db.scalar(select(IssueCategory).where(IssueCategory.is_financial.is_(True)))
     assert financial.name == "Financial"
     assert dept.code == "CSE"
+    assert dept.email_domains == ["uet.edu.pk", "student.uet.edu.pk"]
+    rooms = (await db.scalars(select(Room.room_number))).all()
+    assert sorted(rooms, key=lambda r: int(r[1:])) == [f"N{i}" for i in range(1, 13)]
 
 
 async def test_cleanup_removes_only_expired_unattached_uploads(db: AsyncSession, app) -> None:
