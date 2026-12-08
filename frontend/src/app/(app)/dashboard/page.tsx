@@ -121,9 +121,9 @@ export default function DashboardPage() {
       {kinds.length === 1 && render(kinds[0])}
       {kinds.length > 1 && (
         <Tabs defaultValue={kinds[0]}>
-          <TabsList className="mb-4 flex-wrap">
+          <TabsList className="mb-4 w-full sm:w-fit">
             {kinds.map((k) => (
-              <TabsTrigger key={k} value={k}>
+              <TabsTrigger key={k} value={k} className="flex-1 sm:flex-none">
                 {TAB_LABELS[k]}
               </TabsTrigger>
             ))}

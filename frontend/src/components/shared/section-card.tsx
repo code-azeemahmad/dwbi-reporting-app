@@ -33,8 +33,9 @@ export function SectionCard({
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-        <div className="min-w-0">
+      {/* The action drops below the title when both do not fit (narrow phones). */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 pt-4 sm:px-5 sm:pt-5">
+        <div className="min-w-0 flex-1 basis-32">
           <h2 id={headingId} className="flex items-center gap-2.5 type-heading">
             {step !== undefined && (
               <span
@@ -57,7 +58,7 @@ export function SectionCard({
             </p>
           )}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {action && <div className="max-w-full shrink-0">{action}</div>}
       </div>
       <div className={cn("px-4 pt-3 pb-4 sm:px-5 sm:pb-5", bodyClassName)}>
         {children}

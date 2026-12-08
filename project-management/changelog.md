@@ -58,3 +58,7 @@
 
 ### Not changed
 - No AWS resources, no deployment, no Git commits.
+
+### Added / fixed (2026-12-08, responsive)
+- Playwright E2E: teacher → officer → chairman approval flow and a responsive audit of every role's pages from 320 to 1920 px.
+- Section card headers wrap their action on narrow phones; tab lists wrap instead of overflowing; issue filters use five columns only from 1280 px.

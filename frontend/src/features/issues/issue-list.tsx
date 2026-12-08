@@ -342,7 +342,7 @@ export function IssueList({ scope }: { scope: ListScope }) {
             total={data?.total}
           />
         </div>
-        <div className="hidden items-end gap-3 md:grid md:grid-cols-3 lg:grid-cols-5">
+        <div className="hidden items-end gap-3 md:grid md:grid-cols-3 xl:grid-cols-5">
           <FilterFields {...fieldProps} idPrefix="f" />
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-3">

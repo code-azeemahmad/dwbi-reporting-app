@@ -154,6 +154,15 @@ Result: 11/11 on three consecutive cold runs and 22/22 with `--repeat-each=2`.
 
 UX finding (not changed, awaiting owner): on a financial or critical issue under review, the officer sees Reject/Duplicate but no Approve, with no hint that the chairman must approve it.
 
+## Responsive audit (2026-12-08)
+
+New `e2e/responsive.spec.ts` loads 18 pages across all roles at 320, 375, 768, 1024, 1440 and 1920 px and fails on page-level horizontal scroll or any element outside the viewport (elements inside a scrolling container are allowed). Fixes:
+- `SectionCard`: the header action wraps below the title when both do not fit (Account page overflowed at 320 px).
+- Tabs: the list wraps and grows instead of spilling out of its fixed-height strip; chairman dashboard tabs are full width on phones.
+- Issue filters: five columns only from 1280 px (they were truncated at 1024 px).
+
+Result: full E2E suite 47/47; vitest 84/84, tsc, eslint and prettier clean.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
@@ -162,4 +171,4 @@ UX finding (not changed, awaiting owner): on a financial or critical issue under
 
 ## Next action
 
-Run `scripts/e2e.sh` once the Playwright image can be downloaded. Configure SMTP if email is wanted. AWS deployment work still awaits approval.
+Configure SMTP if email is wanted. AWS deployment work still awaits approval.
