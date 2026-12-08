@@ -75,4 +75,4 @@ def send_code(
         email_service.queue_message(db, to, subject, text)
     else:
         # Local development without SMTP only (require_delivery blocks this elsewhere).
-        logger.warning("SMTP not configured; development %s code for %s: %s", subject, to, code)
+        logger.warning("SMTP not configured; email to %s not sent (%s): %s", to, subject, code)
