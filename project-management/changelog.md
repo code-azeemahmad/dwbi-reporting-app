@@ -69,3 +69,9 @@
 
 ### Performance (2026-12-08)
 - Requests about 3× faster against the remote Supabase database (ADR-013): the sign-in check is one query instead of three, connections are health-checked only after 30 s idle, the pool is warmed at start-up and reuses the most recent connection, and the report form preloads floors and rooms so the dropdowns respond immediately.
+
+### Changed (2026-12-08, infrastructure)
+- Database and storage moved to a new Supabase project in `ap-south-1` (Mumbai); the Tokyo project was deleted. All database rows were copied and verified; one stored photo could not be copied before the deletion.
+
+### Fixed (2026-12-08)
+- A photo or document whose stored file is missing no longer breaks the issue's whole photo or document list; it is shown as unavailable and can be removed.

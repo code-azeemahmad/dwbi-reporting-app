@@ -165,7 +165,8 @@ export interface IssueImage {
   file_size: number;
   uploaded_by: PersonRef;
   created_at: string;
-  url: string;
+  /** Short-lived link; null when the stored file is missing. */
+  url: string | null;
 }
 
 /** Supporting PDF; `url` is a short-lived download link. */

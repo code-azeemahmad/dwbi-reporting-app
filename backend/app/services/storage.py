@@ -26,7 +26,8 @@ class ObjectStorage(Protocol):
     async def put(self, key: str, data: bytes, content_type: str) -> None: ...
     async def delete(self, key: str) -> None: ...
     async def exists(self, key: str) -> bool: ...
-    async def signed_urls(self, objects: Sequence[SignedObject]) -> list[str]: ...
+    # None for an object that is missing from storage.
+    async def signed_urls(self, objects: Sequence[SignedObject]) -> list[str | None]: ...
     async def aclose(self) -> None: ...
 
 
@@ -38,6 +39,13 @@ class StorageUnavailableError(ServiceUnavailableError):
     """The storage service failed or refused a request (HTTP 503 to the client)."""
 
     code = "storage_unavailable"
+
+
+def require_url(url: str | None) -> str:
+    """The URL of an object that must exist, such as one stored moments ago."""
+    if url is None:
+        raise StorageUnavailableError("Storage could not sign a URL")
+    return url
 
 
 def validate_object_key(key: str) -> str:

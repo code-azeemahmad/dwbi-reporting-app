@@ -20,7 +20,7 @@ from app.models.enums import IssueStatus
 from app.schemas.issue import DocumentOut, PersonRef
 from app.services.issue_access import load_issue_for
 from app.services.signed_urls import SignedObject
-from app.services.storage import ObjectStorage
+from app.services.storage import ObjectStorage, require_url
 from app.services.upload_service import read_limited, sanitize_filename
 
 PDF_TYPE = "application/pdf"
@@ -129,7 +129,7 @@ async def add_document(
         file_size=document.file_size,
         uploaded_by=PersonRef.model_validate(uploader),
         created_at=document.created_at,
-        url=url,
+        url=require_url(url),
     )
 
 

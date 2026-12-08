@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT_SECONDS = 15.0
 MISSING_OBJECT_CODES = {"NoSuchKey", "not_found"}
+# Per-path signing error for an object that is gone. The secret key can read every
+# object, so "you do not have access" in this message cannot be the cause.
+MISSING_OBJECT_SIGN_ERROR = "does not exist"
 HTTP_NOT_FOUND = 404
 HTTP_BAD_REQUEST = 400
 HTTP_CONFLICT = 409
@@ -138,7 +141,8 @@ class SupabaseObjectStorage:
         self._raise_for_status(response, "exists")
         return False  # unreachable: _raise_for_status raises on every non-success
 
-    async def signed_urls(self, objects: Sequence[SignedObject]) -> list[str]:
+    async def signed_urls(self, objects: Sequence[SignedObject]) -> list[str | None]:
+        """One URL per object, in order; None for an object missing from the bucket."""
         if not objects:
             return []
         paths = [validate_object_key(o.key) for o in objects]
@@ -148,14 +152,20 @@ class SupabaseObjectStorage:
             json={"expiresIn": self._ttl, "paths": paths},
         )
         self._raise_for_status(response, "sign")
-        by_path: dict[str, str] = {}
+        by_path: dict[str, str | None] = {}
         for item in response.json():
-            signed = item.get("signedURL")
-            if item.get("error") or not signed:
+            signed, error = item.get("signedURL"), item.get("error") or ""
+            if MISSING_OBJECT_SIGN_ERROR in error.lower():
+                # One lost file must not hide the others on the same issue.
+                logger.warning("stored object missing from bucket: %s", item["path"])
+                by_path[item["path"]] = None
+                continue
+            if error or not signed:
                 raise StorageUnavailableError("Image storage could not sign a URL")
             by_path[item["path"]] = self._storage_url + signed
         return [
-            _with_download(by_path[p], o.download_name) for p, o in zip(paths, objects, strict=True)
+            None if by_path[p] is None else _with_download(by_path[p], o.download_name)
+            for p, o in zip(paths, objects, strict=True)
         ]
 
     async def ensure_bucket(self, max_bytes: int, allowed_types: Sequence[str]) -> bool:

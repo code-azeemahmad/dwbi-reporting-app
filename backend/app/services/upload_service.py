@@ -15,7 +15,7 @@ from app.core.permissions import Principal
 from app.models import IssueImage, Upload
 from app.schemas.issue import UploadOut
 from app.services.signed_urls import SignedObject
-from app.services.storage import ObjectStorage
+from app.services.storage import ObjectStorage, require_url
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +69,7 @@ async def to_upload_out(upload: Upload, storage: ObjectStorage) -> UploadOut:
         content_type=upload.content_type,
         file_size=upload.file_size,
         expires_at=upload.expires_at,
-        preview_url=preview_url,
+        preview_url=require_url(preview_url),
     )
 
 

@@ -149,7 +149,8 @@ class ImageOut(Schema):
     file_size: int
     uploaded_by: PersonRef
     created_at: datetime
-    url: str
+    # Short-lived link; None when the stored file is missing (shown as unavailable).
+    url: str | None
 
 
 class DocumentOut(ImageOut):

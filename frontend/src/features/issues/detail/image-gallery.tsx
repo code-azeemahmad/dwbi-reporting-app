@@ -26,7 +26,21 @@ import { useAttachImages, useDeleteImage, useIssueImages } from "../api";
 import { ImageUploader, summarize, type UploadItem } from "../image-uploader";
 import { MAX_IMAGES } from "../upload";
 
-const imageSrc = (image: IssueImage) => resolveAssetUrl(image.url);
+const imageSrc = (url: string) => resolveAssetUrl(url);
+
+/** Tile for a photo whose stored file is missing; it can still be removed. */
+function UnavailablePhoto({ image }: { image: IssueImage }) {
+  return (
+    <div
+      role="img"
+      aria-label={`Photo ${image.original_filename} is unavailable`}
+      className="flex aspect-video w-full flex-col items-center justify-center gap-1 bg-muted text-muted-foreground"
+    >
+      <ImageOff aria-hidden className="size-5" />
+      <span className="text-xs">Photo unavailable</span>
+    </div>
+  );
+}
 
 function AddImages({
   issue,
@@ -108,19 +122,23 @@ export function ImageGallery({
                 key={image.id}
                 className="group relative overflow-hidden rounded-lg border"
               >
-                <button
-                  type="button"
-                  className="block w-full focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                  onClick={() => setViewing(image)}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                  <img
-                    src={imageSrc(image)}
-                    alt={`Photo ${image.original_filename} uploaded by ${image.uploaded_by.full_name}`}
-                    className="aspect-video w-full object-cover"
-                    loading="lazy"
-                  />
-                </button>
+                {image.url === null ? (
+                  <UnavailablePhoto image={image} />
+                ) : (
+                  <button
+                    type="button"
+                    className="block w-full focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                    onClick={() => setViewing(image)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                    <img
+                      src={imageSrc(image.url)}
+                      alt={`Photo ${image.original_filename} uploaded by ${image.uploaded_by.full_name}`}
+                      className="aspect-video w-full object-cover"
+                      loading="lazy"
+                    />
+                  </button>
+                )}
                 {canDelete(image) && (
                   <Button
                     variant="secondary"
@@ -150,10 +168,10 @@ export function ImageGallery({
             {viewing &&
               `Uploaded by ${viewing.uploaded_by.full_name} · ${formatDateTime(viewing.created_at)}`}
           </DialogDescription>
-          {viewing && (
+          {viewing?.url && (
             // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
             <img
-              src={imageSrc(viewing)}
+              src={imageSrc(viewing.url)}
               alt={viewing.original_filename}
               className="max-h-[70vh] w-full rounded-md object-contain"
             />

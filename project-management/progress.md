@@ -179,7 +179,11 @@ Measured first: database round-trip to Supabase Tokyo about 0.2 s and a new conn
 
 At the owner's request the database moved to a new Supabase project in `ap-south-1`. Steps: `DATABASE_URL` corrected to the asyncpg form with `ssl=require`; `alembic upgrade head` on the empty project (all 7 migrations); every `dwbi_project` table copied from Tokyo in one transaction (20 tables, row counts match; `roles_id_seq` reset); RLS, deny policy and grants verified on all 20 app tables (`alembic_version` matches Tokyo: no RLS, no client-role access); nothing created in `public`. Backend now runs on Mumbai: warm request about 0.44 s in-process (Tokyo 0.58 s), round-trip median 206 ms.
 
-Pending: `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env` are still the Tokyo project's, so photos stay in the Tokyo bucket (1 object) until the Mumbai project's secret key is provided; then create the `dwbi_project-` bucket and copy the objects. The Supabase MCP connection still targets Tokyo. The Tokyo project is kept as a backup and no longer receives writes.
+Storage: with the Mumbai secret key in `.env`, `init-storage` created `dwbi_project-images` with Tokyo's settings (private, 10 MB, JPEG/PNG/WebP/PDF). The Tokyo project was deleted by the owner before its one object (a JPEG on CSE-2026-00001) could be copied, so that photo is lost; its database record remains. Uploads to Mumbai verified (stored and served through a signed URL).
+
+Fix found on the way: one missing stored file made the whole photo list of its issue fail with 503. Signing now returns no URL for a missing object (other signing errors still fail), the API returns `url: null`, and the issue page shows "Photo unavailable" / "File unavailable" with the remove action still available. Verification: backend 611 passed, Vitest 91, tsc/eslint clean; checked on the real issue page.
+
+The Supabase MCP connection still targets the deleted Tokyo project.
 
 ## Awaiting owner decision
 

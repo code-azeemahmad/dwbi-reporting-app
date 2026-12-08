@@ -188,3 +188,28 @@ async def test_notifications_are_private_and_markable(db: AsyncSession, login_as
     assert stolen.status_code == 404
     assert own.status_code == 204
     assert (await officer.get(f"{API}/notifications/unread-count")).json()["unread"] == 0
+
+
+async def test_lost_photo_is_listed_as_unavailable_without_hiding_the_others(
+    db: AsyncSession, login_as: LoginAs, app, monkeypatch
+) -> None:
+    d = await make_dept(db)
+    teacher = await login_as(d.teacher)
+    upload_ids = [(await upload(teacher)).json()["id"] for _ in range(2)]
+    issue = await create_issue(teacher, d, upload_ids=upload_ids)
+    storage = app.state.storage
+    sign = storage.signed_urls
+
+    async def first_object_lost(objects):
+        urls = await sign(objects)
+        return [None, *urls[1:]]
+
+    monkeypatch.setattr(storage, "signed_urls", first_object_lost)
+
+    response = await teacher.get(f"{API}/issues/{issue['id']}/images")
+
+    assert response.status_code == 200
+    images = response.json()
+    assert len(images) == 2
+    assert images[0]["url"] is None
+    assert images[1]["url"].startswith("/api/v1/files/")

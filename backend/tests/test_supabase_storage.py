@@ -113,10 +113,35 @@ async def test_signed_urls_with_no_objects_makes_no_request() -> None:
     await storage.aclose()
 
 
-async def test_signing_error_for_any_path_raises_storage_unavailable() -> None:
+async def test_missing_object_gets_no_url_and_others_still_sign() -> None:
+    # Supabase's per-path answer for an object that no longer exists (HTTP 200 overall).
     storage, _ = _storage(
         lambda r: httpx.Response(
-            200, json=[{"path": "images/a.png", "signedURL": None, "error": "Object not found"}]
+            200,
+            json=[
+                {
+                    "path": "images/gone.png",
+                    "signedURL": None,
+                    "error": "Either the object does not exist or you do not have access to it",
+                },
+                {"path": "images/ok.png", "signedURL": "/object/sign/b/images/ok.png?token=t"},
+            ],
+        )
+    )
+
+    urls = await storage.signed_urls(
+        [SignedObject("images/gone.png", "image/png"), SignedObject("images/ok.png", "image/png")]
+    )
+
+    assert urls[0] is None
+    assert urls[1] == f"{PROJECT_URL}/storage/v1/object/sign/b/images/ok.png?token=t"
+    await storage.aclose()
+
+
+async def test_unexpected_signing_error_raises_storage_unavailable() -> None:
+    storage, _ = _storage(
+        lambda r: httpx.Response(
+            200, json=[{"path": "images/a.png", "signedURL": None, "error": "Internal error"}]
         )
     )
 

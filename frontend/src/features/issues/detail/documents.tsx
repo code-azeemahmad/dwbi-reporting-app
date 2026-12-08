@@ -105,27 +105,36 @@ export function Documents({ issue, canDelete }: DocumentsProps) {
                 className="size-5 shrink-0 text-muted-foreground"
               />
               <div className="min-w-0 flex-1">
-                <a
-                  href={resolveAssetUrl(doc.url)}
-                  download={doc.original_filename}
-                  className="block truncate text-sm font-medium underline-offset-4 hover:underline"
-                >
-                  {doc.original_filename}
-                </a>
+                {doc.url === null ? (
+                  <p className="truncate text-sm font-medium text-muted-foreground">
+                    {doc.original_filename}
+                  </p>
+                ) : (
+                  <a
+                    href={resolveAssetUrl(doc.url)}
+                    download={doc.original_filename}
+                    className="block truncate text-sm font-medium underline-offset-4 hover:underline"
+                  >
+                    {doc.original_filename}
+                  </a>
+                )}
                 <p className="text-xs text-muted-foreground">
+                  {doc.url === null ? "File unavailable · " : ""}
                   {formatBytes(doc.file_size)} · {doc.uploaded_by.full_name} ·{" "}
                   {formatDateTime(doc.created_at)}
                 </p>
               </div>
-              <Button variant="ghost" size="icon" asChild>
-                <a
-                  href={resolveAssetUrl(doc.url)}
-                  download={doc.original_filename}
-                  aria-label={`Download ${doc.original_filename}`}
-                >
-                  <Download aria-hidden />
-                </a>
-              </Button>
+              {doc.url !== null && (
+                <Button variant="ghost" size="icon" asChild>
+                  <a
+                    href={resolveAssetUrl(doc.url)}
+                    download={doc.original_filename}
+                    aria-label={`Download ${doc.original_filename}`}
+                  >
+                    <Download aria-hidden />
+                  </a>
+                </Button>
+              )}
               {canDelete(doc) && (
                 <Button
                   variant="ghost"
