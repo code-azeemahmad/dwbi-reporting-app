@@ -26,6 +26,12 @@
 - Supporting documents (ADR-010): PDFs on financial requests (10 MB, 5 per issue), downloaded through short-lived attachment links. Migration `5ad2f36ddd12` adds `issue_documents` with RLS; the Supabase bucket now also accepts `application/pdf`.
 - Email (ADR-011): optional SMTP email for status changes (reporter), assignments (staff) and approval requests (chairman), sent only after commit. Off unless `SMTP_HOST` is set.
 
+### Added (authentication, 2026-12-08)
+- Teacher self sign-up with a university email verified by an emailed 6-digit code (ADR-012). Departments list accepted email domains (Admin → Organization); the teacher picks their department; the account is created and signed in on verification.
+- Forgot password by emailed code; change password from the new Account page.
+- Session management: Account page lists signed-in devices with sign-out per device or for all others; sign-out takes effect immediately; sessions end after 72 h idle and 7 days absolute.
+- Migration `40818e95599b` (`pending_signups`, `password_reset_codes`, department email domains, session details), applied to Supabase.
+
 ### Changed (decisions)
 - ADR-P001–P005, ADR-006 and ADR-007 accepted by the owner.
 

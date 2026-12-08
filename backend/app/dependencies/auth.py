@@ -40,10 +40,10 @@ async def get_current_principal(
     request: Request, db: DbSession, settings: SettingsDep
 ) -> Principal:
     token = _extract_token(request)
-    user_id = decode_access_token(token, settings) if token else None
-    if user_id is None:
+    claims = decode_access_token(token, settings) if token else None
+    if claims is None:
         raise AuthenticationError("Authentication required")
-    principal = await auth_service.load_principal(db, user_id)
+    principal = await auth_service.load_principal(db, claims.user_id, claims.session_id)
     if principal is None:
         raise AuthenticationError("Authentication required")
     return principal
@@ -59,6 +59,15 @@ async def require_admin(principal: CurrentPrincipal) -> Principal:
 
 
 AdminPrincipal = Annotated[Principal, Depends(require_admin)]
+
+
+def client_info(request: Request) -> auth_service.ClientInfo:
+    return auth_service.ClientInfo.of(
+        request.headers.get("user-agent"), request.client.host if request.client else None
+    )
+
+
+ClientInfoDep = Annotated[auth_service.ClientInfo, Depends(client_info)]
 
 
 def get_storage(request: Request) -> ObjectStorage:

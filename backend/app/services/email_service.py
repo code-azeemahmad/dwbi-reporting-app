@@ -154,3 +154,20 @@ async def queue_email(
     body = f"{issue.issue_number}: {issue.title}\n\n{message}\n\nOpen the issue: {link}{_SIGNATURE}"
     outbox: list[EmailMessage] = db.info.setdefault(_OUTBOX_KEY, [])
     outbox.extend(EmailMessage(to=email, subject=subject, body=body) for email in emails)
+
+
+def can_send(db: AsyncSession) -> bool:
+    """True when this request's session has a mailer attached (SMTP configured)."""
+    return _MAILER_KEY in db.info
+
+
+def app_link(db: AsyncSession, path: str) -> str:
+    return f"{db.info.get(_LINK_BASE_KEY, '')}{path}"
+
+
+def queue_message(db: AsyncSession, to: str, subject: str, text: str) -> None:
+    """Queue one email to an address (sent after commit). Caller commits."""
+    if not can_send(db):
+        return
+    outbox: list[EmailMessage] = db.info.setdefault(_OUTBOX_KEY, [])
+    outbox.append(EmailMessage(to=to, subject=subject, body=f"{text}{_SIGNATURE}"))

@@ -5,6 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 MAX_PAGE_SIZE = 100
 
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+# New passwords (InputSchema strips surrounding whitespace, as login does).
+Password = Annotated[str, Field(min_length=10, max_length=128)]
+FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class Schema(BaseModel):

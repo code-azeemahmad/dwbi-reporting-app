@@ -40,7 +40,9 @@ Seeding is idempotent. `seed` creates the admin from `SEED_ADMIN_EMAIL` and `SEE
 | `JWT_SECRET` | Required, at least 32 characters |
 | `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` | Optional seed inputs |
 
-Backend settings with defaults (`backend/app/core/config.py`): `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS`, `LOGIN_RATE_LIMIT_*`, `DB_CONNECT_TIMEOUT_SECONDS` (20), `LOCAL_STORAGE_ROOT`, `SIGNED_URL_TTL_SECONDS`, `UPLOAD_MAX_BYTES`, `UPLOAD_MAX_IMAGES_PER_ISSUE`, `UPLOAD_MAX_DOCUMENTS_PER_ISSUE` (5), `SMTP_TIMEOUT_SECONDS` (10), `UPLOAD_MAX_PENDING_PER_USER`, `UPLOAD_PENDING_TTL_HOURS`, `DELAY_THRESHOLD_DAYS`.
+Teacher sign-up is closed until an administrator adds email domains to a department (Admin → Organization). Without SMTP, sign-up and reset codes are printed in the backend log (`docker compose logs backend`) in local/test only.
+
+Backend settings with defaults (`backend/app/core/config.py`): `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS`, `LOGIN_RATE_LIMIT_*`, `DB_CONNECT_TIMEOUT_SECONDS` (20), `LOCAL_STORAGE_ROOT`, `SIGNED_URL_TTL_SECONDS`, `UPLOAD_MAX_BYTES`, `UPLOAD_MAX_IMAGES_PER_ISSUE`, `UPLOAD_MAX_DOCUMENTS_PER_ISSUE` (5), `SMTP_TIMEOUT_SECONDS` (10), `SESSION_IDLE_TIMEOUT_HOURS` (72), `OTP_TTL_MINUTES` (10), `OTP_MAX_ATTEMPTS` (5), `OTP_RESEND_COOLDOWN_SECONDS` (60), `OTP_REQUEST_RATE_LIMIT` (30), `OTP_VERIFY_RATE_LIMIT` (60), `OTP_EMAIL_RATE_LIMIT` (5), `UPLOAD_MAX_PENDING_PER_USER`, `UPLOAD_PENDING_TTL_HOURS`, `DELAY_THRESHOLD_DAYS`.
 
 ## Everyday commands
 

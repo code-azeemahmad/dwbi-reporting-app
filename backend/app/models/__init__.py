@@ -13,6 +13,7 @@ from app.models.issue import (
 from app.models.notification import Notification
 from app.models.organization import Building, Department, Floor, IssueCategory, Room
 from app.models.user import RefreshToken, Role, User, UserRole
+from app.models.verification import PasswordResetCode, PendingSignup
 
 __all__ = [
     "Building",
@@ -27,6 +28,8 @@ __all__ = [
     "IssueImage",
     "IssueStatusHistory",
     "Notification",
+    "PasswordResetCode",
+    "PendingSignup",
     "RefreshToken",
     "Role",
     "Room",

@@ -1,4 +1,9 @@
-"""Authentication: credential checks, sessions, refresh-token rotation (ADR-P002)."""
+"""Authentication: credential checks, sessions, refresh-token rotation (ADR-P002, ADR-012).
+
+A session is a refresh-token family. Every access token names its session, and a request
+is only authenticated while that session is live, so signing out (here or from another
+device) and password changes take effect immediately rather than at token expiry.
+"""
 
 import logging
 import uuid
@@ -9,7 +14,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.errors import AuthenticationError
+from app.core.errors import AuthenticationError, NotFoundError
 from app.core.permissions import Principal, RoleGrant
 from app.core.security import (
     create_access_token,
@@ -19,11 +24,15 @@ from app.core.security import (
 )
 from app.models import Department, RefreshToken, Role, User, UserRole
 from app.models.enums import RoleName
-from app.schemas.auth import MeResponse, RoleGrantOut
+from app.schemas.auth import MeResponse, RoleGrantOut, SessionOut
 
 logger = logging.getLogger(__name__)
 
 INVALID_CREDENTIALS = "Invalid email or password"
+
+
+USER_AGENT_MAX = 255
+IP_MAX = 45
 
 
 @dataclass(frozen=True)
@@ -32,13 +41,50 @@ class SessionTokens:
     refresh_token: str
 
 
+@dataclass(frozen=True)
+class ClientInfo:
+    """Where a session is used from; shown to the user on their sessions page."""
+
+    user_agent: str | None = None
+    ip_address: str | None = None
+
+    @classmethod
+    def of(cls, user_agent: str | None, ip_address: str | None) -> "ClientInfo":
+        return cls(
+            user_agent=(user_agent or "")[:USER_AGENT_MAX] or None,
+            ip_address=(ip_address or "")[:IP_MAX] or None,
+        )
+
+
 def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-async def load_principal(db: AsyncSession, user_id: uuid.UUID) -> Principal | None:
+def _live(now: datetime):
+    return (RefreshToken.revoked_at.is_(None), RefreshToken.expires_at > now)
+
+
+async def session_is_live(db: AsyncSession, user_id: uuid.UUID, session_id: uuid.UUID) -> bool:
+    found = await db.scalar(
+        select(RefreshToken.id)
+        .where(
+            RefreshToken.family_id == session_id,
+            RefreshToken.user_id == user_id,
+            *_live(datetime.now(UTC)),
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
+async def load_principal(
+    db: AsyncSession, user_id: uuid.UUID, session_id: uuid.UUID | None = None
+) -> Principal | None:
+    """The active user with their grants; with session_id, only while that session is live."""
     user = await db.get(User, user_id)
     if user is None or not user.is_active:
+        return None
+    if session_id is not None and not await session_is_live(db, user_id, session_id):
         return None
     rows = await db.execute(
         select(Role.name, UserRole.department_id)
@@ -46,7 +92,7 @@ async def load_principal(db: AsyncSession, user_id: uuid.UUID) -> Principal | No
         .where(UserRole.user_id == user_id)
     )
     grants = tuple(RoleGrant(RoleName(name), dept) for name, dept in rows.all())
-    return Principal(user=user, grants=grants)
+    return Principal(user=user, grants=grants, session_id=session_id)
 
 
 async def authenticate(db: AsyncSession, email: str, password: str) -> User:
@@ -58,25 +104,44 @@ async def authenticate(db: AsyncSession, email: str, password: str) -> User:
 
 
 async def _store_refresh_token(
-    db: AsyncSession, user_id: uuid.UUID, family_id: uuid.UUID, settings: Settings
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    family_id: uuid.UUID,
+    started_at: datetime,
+    client: ClientInfo,
+    settings: Settings,
 ) -> tuple[RefreshToken, str]:
     token = new_refresh_token()
+    now = datetime.now(UTC)
+    # Idle timeout slides with use; the absolute lifetime never moves.
+    expires_at = min(
+        now + timedelta(hours=settings.session_idle_timeout_hours),
+        started_at + timedelta(days=settings.refresh_token_ttl_days),
+    )
     row = RefreshToken(
         id=uuid.uuid4(),
         user_id=user_id,
         token_hash=token.token_hash,
         family_id=family_id,
-        expires_at=datetime.now(UTC) + timedelta(days=settings.refresh_token_ttl_days),
+        expires_at=expires_at,
+        session_started_at=started_at,
+        user_agent=client.user_agent,
+        ip_address=client.ip_address,
     )
     db.add(row)
     await db.flush()
     return row, token.raw
 
 
-async def start_session(db: AsyncSession, user: User, settings: Settings) -> SessionTokens:
-    _, raw = await _store_refresh_token(db, user.id, uuid.uuid4(), settings)
+async def start_session(
+    db: AsyncSession, user: User, settings: Settings, client: ClientInfo | None = None
+) -> SessionTokens:
+    family_id = uuid.uuid4()
+    _, raw = await _store_refresh_token(
+        db, user.id, family_id, datetime.now(UTC), client or ClientInfo(), settings
+    )
     await db.commit()
-    return SessionTokens(create_access_token(user.id, settings), raw)
+    return SessionTokens(create_access_token(user.id, family_id, settings), raw)
 
 
 async def _revoke_family(db: AsyncSession, family_id: uuid.UUID) -> None:
@@ -87,7 +152,9 @@ async def _revoke_family(db: AsyncSession, family_id: uuid.UUID) -> None:
     )
 
 
-async def rotate_session(db: AsyncSession, raw_token: str, settings: Settings) -> SessionTokens:
+async def rotate_session(
+    db: AsyncSession, raw_token: str, settings: Settings, client: ClientInfo | None = None
+) -> SessionTokens:
     """Exchange a refresh token for a new pair. Reuse of a rotated token revokes the family."""
     current = await db.scalar(
         select(RefreshToken)
@@ -111,11 +178,18 @@ async def rotate_session(db: AsyncSession, raw_token: str, settings: Settings) -
         await db.commit()
         raise AuthenticationError("Invalid session")
 
-    replacement, raw = await _store_refresh_token(db, user.id, current.family_id, settings)
+    replacement, raw = await _store_refresh_token(
+        db,
+        user.id,
+        current.family_id,
+        current.session_started_at,
+        client or ClientInfo(current.user_agent, current.ip_address),
+        settings,
+    )
     current.revoked_at = now
     current.replaced_by_id = replacement.id
     await db.commit()
-    return SessionTokens(create_access_token(user.id, settings), raw)
+    return SessionTokens(create_access_token(user.id, current.family_id, settings), raw)
 
 
 async def end_session(db: AsyncSession, raw_token: str | None) -> None:
@@ -129,13 +203,50 @@ async def end_session(db: AsyncSession, raw_token: str | None) -> None:
         await db.commit()
 
 
-async def revoke_all_sessions(db: AsyncSession, user_id: uuid.UUID) -> None:
-    """Revoke every refresh token of a user (caller commits)."""
-    await db.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=datetime.now(UTC))
+async def revoke_all_sessions(
+    db: AsyncSession, user_id: uuid.UUID, *, keep: uuid.UUID | None = None
+) -> None:
+    """Revoke every session of a user, except `keep` if given (caller commits)."""
+    stmt = update(RefreshToken).where(
+        RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None)
     )
+    if keep is not None:
+        stmt = stmt.where(RefreshToken.family_id != keep)
+    await db.execute(stmt.values(revoked_at=datetime.now(UTC)))
+
+
+async def list_sessions(db: AsyncSession, principal: Principal) -> list[SessionOut]:
+    """The user's live sessions, most recently used first. One live token per family."""
+    rows = await db.scalars(
+        select(RefreshToken)
+        .where(RefreshToken.user_id == principal.id, *_live(datetime.now(UTC)))
+        .order_by(RefreshToken.created_at.desc())
+    )
+    return [
+        SessionOut(
+            id=row.family_id,
+            started_at=row.session_started_at,
+            last_used_at=row.created_at,
+            expires_at=row.expires_at,
+            user_agent=row.user_agent,
+            ip_address=row.ip_address,
+            current=row.family_id == principal.session_id,
+        )
+        for row in rows
+    ]
+
+
+async def revoke_session(db: AsyncSession, principal: Principal, session_id: uuid.UUID) -> None:
+    """Sign out one of the caller's own sessions. Other users' sessions are 'not found'."""
+    if not await session_is_live(db, principal.id, session_id):
+        raise NotFoundError("Session not found")
+    await _revoke_family(db, session_id)
+    await db.commit()
+
+
+async def revoke_other_sessions(db: AsyncSession, principal: Principal) -> None:
+    await revoke_all_sessions(db, principal.id, keep=principal.session_id)
+    await db.commit()
 
 
 async def build_me(db: AsyncSession, principal: Principal) -> MeResponse:

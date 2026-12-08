@@ -48,6 +48,7 @@ export interface Department {
   code: string;
   description: string | null;
   is_active: boolean;
+  email_domains: string[];
   created_at: string;
 }
 
@@ -269,4 +270,25 @@ export interface AdminDashboard {
   rooms: number;
   categories: number;
   issues: number;
+}
+
+export interface SignupDepartment {
+  id: string;
+  name: string;
+}
+
+export interface CodeSent {
+  email: string;
+  expires_in_seconds: number;
+  resend_after_seconds: number;
+}
+
+export interface SessionInfo {
+  id: string;
+  started_at: string;
+  last_used_at: string;
+  expires_at: string;
+  user_agent: string | null;
+  ip_address: string | null;
+  current: boolean;
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowBigUp, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api-client";
 
+import { PasswordInput } from "./account-fields";
 import { useLogin } from "./api";
 
 export const loginSchema = z.object({
@@ -59,10 +60,6 @@ export function LoginForm() {
     defaultValues: { email: "", password: "" },
   });
   const { errors } = form.formState;
-  const [showPassword, setShowPassword] = useState(false);
-  const [capsLock, setCapsLock] = useState(false);
-  const detectCapsLock = (event: React.KeyboardEvent<HTMLInputElement>) =>
-    setCapsLock(event.getModifierState("CapsLock"));
 
   const onSubmit = form.handleSubmit((values) =>
     login.mutate(values, {
@@ -94,47 +91,22 @@ export function LoginForm() {
         )}
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
-        <div className="relative">
-          <Input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            className="pr-12"
-            aria-invalid={!!errors.password}
-            aria-describedby={
-              [errors.password && "password-error", capsLock && "caps-lock"]
-                .filter(Boolean)
-                .join(" ") || undefined
-            }
-            onKeyUp={detectCapsLock}
-            onKeyDown={detectCapsLock}
-            {...form.register("password", {
-              onBlur: () => setCapsLock(false),
-            })}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute top-1/2 right-0.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            aria-pressed={showPassword}
-            aria-controls="password"
-            onClick={() => setShowPassword((v) => !v)}
+        <div className="flex items-baseline justify-between gap-2">
+          <Label htmlFor="password">Password</Label>
+          <Link
+            href="/forgot-password"
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-          </Button>
+            Forgot password?
+          </Link>
         </div>
-        {capsLock && (
-          <p
-            id="caps-lock"
-            role="status"
-            className="flex items-center gap-1.5 text-xs font-medium text-[var(--tone-warning-fg)]"
-          >
-            <ArrowBigUp aria-hidden className="size-4" /> Caps Lock is on
-          </p>
-        )}
+        <PasswordInput
+          id="password"
+          autoComplete="current-password"
+          aria-invalid={!!errors.password}
+          aria-describedby={errors.password ? "password-error" : undefined}
+          {...form.register("password")}
+        />
         {errors.password && (
           <p id="password-error" className="text-sm text-destructive">
             {errors.password.message}

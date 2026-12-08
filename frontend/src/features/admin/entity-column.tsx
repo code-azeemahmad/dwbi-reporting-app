@@ -36,8 +36,10 @@ import { cn } from "@/lib/utils";
 export interface FieldSpec {
   name: string;
   label: string;
-  type?: "text" | "number" | "checkbox";
+  /** "list": comma- or space-separated text, sent as an array of strings. */
+  type?: "text" | "number" | "checkbox" | "list";
   required?: boolean;
+  hint?: string;
 }
 
 export interface ColumnItem {
@@ -53,11 +55,16 @@ type Save = (args: {
   body: Record<string, unknown>;
 }) => Promise<unknown>;
 
-function toBody(fields: FieldSpec[], values: Record<string, string>) {
+export function splitList(raw: string): string[] {
+  return raw.split(/[\s,]+/).filter(Boolean);
+}
+
+export function toBody(fields: FieldSpec[], values: Record<string, string>) {
   const body: Record<string, unknown> = {};
   for (const f of fields) {
     const raw = (values[f.name] ?? "").trim();
     if (f.type === "checkbox") body[f.name] = raw === "true";
+    else if (f.type === "list") body[f.name] = splitList(raw);
     else body[f.name] = f.type === "number" ? Number(raw) : raw || null;
   }
   return body;
@@ -120,12 +127,21 @@ function EntityForm({
             </Label>
             <Input
               id={`${formId}-${f.name}`}
-              type={f.type ?? "text"}
+              type={f.type === "number" ? "number" : "text"}
               value={values[f.name] ?? ""}
+              aria-describedby={f.hint ? `${formId}-${f.name}-hint` : undefined}
               onChange={(e) =>
                 setValues((v) => ({ ...v, [f.name]: e.target.value }))
               }
             />
+            {f.hint && (
+              <p
+                id={`${formId}-${f.name}-hint`}
+                className="text-xs text-muted-foreground"
+              >
+                {f.hint}
+              </p>
+            )}
           </div>
         ),
       )}

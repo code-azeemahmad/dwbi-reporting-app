@@ -56,6 +56,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.login_rate_limit_attempts * ACCOUNT_LIMIT_FACTOR,
         settings.login_rate_limit_window_seconds,
     )
+    # One-time email codes, per client IP (requests are cheap to abuse for email spam).
+    app.state.otp_request_limiter = SlidingWindowRateLimiter(
+        settings.otp_request_rate_limit, settings.login_rate_limit_window_seconds
+    )
+    app.state.otp_verify_limiter = SlidingWindowRateLimiter(
+        settings.otp_verify_rate_limit, settings.login_rate_limit_window_seconds
+    )
+    # Per recipient, so no one can flood an inbox (or an account owner with warnings).
+    app.state.otp_email_limiter = SlidingWindowRateLimiter(
+        settings.otp_email_rate_limit, settings.login_rate_limit_window_seconds
+    )
 
     register_exception_handlers(app)
     # Middleware order: the last added runs first. CORS must wrap the origin check so

@@ -1,15 +1,11 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
 
-from pydantic import EmailStr, Field, StringConstraints, model_validator
+from pydantic import EmailStr, Field, model_validator
 
 from app.models.enums import RoleName
 from app.schemas.auth import RoleGrantOut
-from app.schemas.common import InputSchema, Schema
-
-FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Password = Annotated[str, Field(min_length=10, max_length=128)]
+from app.schemas.common import FullName, InputSchema, Password, Schema
 
 
 class RoleGrantIn(InputSchema):

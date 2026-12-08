@@ -102,7 +102,15 @@ export async function refreshSession(): Promise<boolean> {
   return refreshInFlight;
 }
 
-const NO_REFRESH_PATHS = ["/auth/login", "/auth/refresh", "/auth/logout"];
+/** Public or session-ending endpoints: a 401 here must not trigger a refresh-and-retry. */
+const NO_REFRESH_PATHS = [
+  "/auth/login",
+  "/auth/refresh",
+  "/auth/logout",
+  "/auth/signup",
+  "/auth/password/forgot",
+  "/auth/password/reset",
+];
 
 /**
  * Central API request helper. Sends cookies (HttpOnly auth), serialises JSON or FormData,

@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, field_validator
 
 from app.schemas.common import InputSchema, Schema
 
@@ -18,6 +18,21 @@ Code = Annotated[
     ),
 ]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+# A DNS name with at least one dot, e.g. "uet.edu.pk" (stored lower-case, no "@").
+EmailDomain = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_lower=True,
+        max_length=253,
+        pattern=r"^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$",
+    ),
+]
+MAX_EMAIL_DOMAINS = 20
+
+
+def _unique_domains(domains: list[str] | None) -> list[str] | None:
+    return None if domains is None else list(dict.fromkeys(domains))
 
 
 class DepartmentOut(Schema):
@@ -26,6 +41,7 @@ class DepartmentOut(Schema):
     code: str
     description: str | None
     is_active: bool
+    email_domains: list[str]
     created_at: datetime
 
 
@@ -33,6 +49,9 @@ class DepartmentCreate(InputSchema):
     name: Name
     code: Code
     description: Description | None = None
+    email_domains: list[EmailDomain] = Field(default_factory=list, max_length=MAX_EMAIL_DOMAINS)
+
+    _dedupe = field_validator("email_domains")(_unique_domains)
 
 
 class DepartmentUpdate(InputSchema):
@@ -40,6 +59,9 @@ class DepartmentUpdate(InputSchema):
     code: Code | None = None
     description: Description | None = None
     is_active: bool | None = None
+    email_domains: list[EmailDomain] | None = Field(default=None, max_length=MAX_EMAIL_DOMAINS)
+
+    _dedupe = field_validator("email_domains")(_unique_domains)
 
 
 class BuildingOut(Schema):

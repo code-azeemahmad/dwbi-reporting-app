@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, LogOut, Menu } from "lucide-react";
+import { Bell, LogOut, Menu, UserCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -192,6 +192,11 @@ function ProfileMenu({ me }: { me: Me }) {
           </p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/account">
+            <UserCog aria-hidden /> Account and security
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() =>
             logout.mutate(undefined, {

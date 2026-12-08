@@ -79,3 +79,31 @@ async def test_unknown_fields_rejected(db: AsyncSession, login_as: LoginAs) -> N
     )
 
     assert response.status_code == 422
+
+
+async def test_admin_sets_signup_email_domains_normalized_and_deduplicated(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    admin = await _admin(db, login_as)
+    dept = await admin.post(
+        f"{API}/departments",
+        json={"name": "Physics", "code": "PHY", "email_domains": ["UET.edu.pk", "uet.edu.pk"]},
+    )
+    assert dept.json()["email_domains"] == ["uet.edu.pk"]
+
+    cleared = await admin.patch(
+        f"{API}/departments/{dept.json()['id']}", json={"email_domains": []}
+    )
+
+    assert cleared.status_code == 200
+    assert cleared.json()["email_domains"] == []
+
+
+async def test_invalid_signup_email_domains_rejected(db: AsyncSession, login_as: LoginAs) -> None:
+    admin = await _admin(db, login_as)
+
+    for bad in ["@uet.edu.pk", "teacher@uet.edu.pk", "localhost", "uet edu.pk", "-x.com"]:
+        response = await admin.post(
+            f"{API}/departments", json={"name": "X", "code": "XX", "email_domains": [bad]}
+        )
+        assert response.status_code == 422, bad

@@ -1,0 +1,346 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2, MailCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import type { CodeSent, SignupDepartment } from "@/types/api";
+
+import { CodeInput, PasswordInput, ResendCodeButton } from "./account-fields";
+import {
+  accountErrorMessage,
+  codeSchema,
+  newPasswordSchema,
+} from "./account-rules";
+import {
+  useResendSignupCode,
+  useSignup,
+  useSignupDepartments,
+  useVerifySignup,
+} from "./api";
+
+const LOOKUP_DELAY_MS = 500;
+
+export const signupSchema = z
+  .object({
+    full_name: z.string().trim().min(1, "Enter your full name").max(200),
+    email: z.email("Enter your university email address"),
+    department_id: z.string().min(1, "Choose your department"),
+    password: newPasswordSchema,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password.trim() === v.confirm.trim(), {
+    message: "The passwords do not match",
+    path: ["confirm"],
+  });
+
+type SignupValues = z.infer<typeof signupSchema>;
+
+const EMPTY: SignupValues = {
+  full_name: "",
+  email: "",
+  department_id: "",
+  password: "",
+  confirm: "",
+};
+
+function useDebounced<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return debounced;
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="text-sm text-destructive">
+      {message}
+    </p>
+  );
+}
+
+/** Help text under the department select, by lookup state. */
+export function departmentHint(
+  email: string,
+  state: { fetching: boolean; failed: boolean; options?: SignupDepartment[] },
+): string {
+  const domain = email.includes("@") ? email.split("@").pop() : "";
+  if (state.fetching) return "Finding departments for your email…";
+  if (state.failed) return "Could not load departments. Try again.";
+  if (!state.options)
+    return "Enter your university email to see your department.";
+  if (state.options.length === 0)
+    return `No department accepts sign-ups from @${domain}. Use your university email, or ask your administrator for an account.`;
+  return "";
+}
+
+function DetailsStep({
+  initial,
+  onCodeSent,
+}: {
+  initial: SignupValues;
+  onCodeSent: (values: SignupValues, sent: CodeSent) => void;
+}) {
+  const signup = useSignup();
+  const form = useForm<SignupValues>({
+    resolver: zodResolver(signupSchema),
+    defaultValues: initial,
+  });
+  const { errors } = form.formState;
+  const email = useWatch({ control: form.control, name: "email" });
+  const lookup = useSignupDepartments(
+    useDebounced(email.trim(), LOOKUP_DELAY_MS),
+  );
+  const options = lookup.data ?? [];
+  const onlyOption = options.length === 1 ? options[0]?.id : undefined;
+  const hint = departmentHint(email, {
+    fetching: lookup.isFetching,
+    failed: lookup.isError,
+    options: lookup.data,
+  });
+
+  // One matching department: choose it, so the teacher has nothing to pick.
+  const { setValue } = form;
+  useEffect(() => {
+    if (onlyOption) setValue("department_id", onlyOption);
+  }, [onlyOption, setValue]);
+
+  const onSubmit = form.handleSubmit((values) =>
+    signup.mutate(
+      {
+        full_name: values.full_name,
+        email: values.email,
+        password: values.password,
+        department_id: values.department_id,
+      },
+      { onSuccess: (sent) => onCodeSent(values, sent) },
+    ),
+  );
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
+      {signup.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {accountErrorMessage(
+              signup.error,
+              "Sign-up failed. Please try again.",
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+      <div className="space-y-2">
+        <Label htmlFor="full_name">Full name</Label>
+        <Input
+          id="full_name"
+          autoComplete="name"
+          aria-invalid={!!errors.full_name}
+          aria-describedby={errors.full_name ? "full_name-error" : undefined}
+          {...form.register("full_name")}
+        />
+        <FieldError id="full_name-error" message={errors.full_name?.message} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="email">University email</Label>
+        <Input
+          id="email"
+          type="email"
+          autoComplete="email"
+          aria-invalid={!!errors.email}
+          aria-describedby={errors.email ? "email-error" : undefined}
+          {...form.register("email")}
+        />
+        <FieldError id="email-error" message={errors.email?.message} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="department_id">Department</Label>
+        <NativeSelect
+          id="department_id"
+          disabled={options.length === 0}
+          aria-invalid={!!errors.department_id}
+          aria-describedby={
+            [
+              hint && "department-hint",
+              errors.department_id && "department-error",
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          {...form.register("department_id")}
+        >
+          <option value="">Choose your department</option>
+          {options.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </NativeSelect>
+        {hint && (
+          <p id="department-hint" className="text-xs text-muted-foreground">
+            {hint}
+          </p>
+        )}
+        <FieldError
+          id="department-error"
+          message={errors.department_id?.message}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="password">Password</Label>
+        <PasswordInput
+          id="password"
+          autoComplete="new-password"
+          aria-invalid={!!errors.password}
+          aria-describedby={
+            errors.password ? "password-error" : "password-hint"
+          }
+          {...form.register("password")}
+        />
+        {errors.password ? (
+          <FieldError id="password-error" message={errors.password.message} />
+        ) : (
+          <p id="password-hint" className="text-xs text-muted-foreground">
+            At least 10 characters. A few unrelated words work well.
+          </p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="confirm">Confirm password</Label>
+        <PasswordInput
+          id="confirm"
+          autoComplete="new-password"
+          aria-invalid={!!errors.confirm}
+          aria-describedby={errors.confirm ? "confirm-error" : undefined}
+          {...form.register("confirm")}
+        />
+        <FieldError id="confirm-error" message={errors.confirm?.message} />
+      </div>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={signup.isPending}
+      >
+        {signup.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        Send verification code
+      </Button>
+    </form>
+  );
+}
+
+const verifySchema = z.object({ code: codeSchema });
+
+function VerifyStep({ sent, onBack }: { sent: CodeSent; onBack: () => void }) {
+  const router = useRouter();
+  const verify = useVerifySignup();
+  const resend = useResendSignupCode();
+  const form = useForm<z.infer<typeof verifySchema>>({
+    resolver: zodResolver(verifySchema),
+    defaultValues: { code: "" },
+  });
+  const error = form.formState.errors.code?.message;
+  const minutes = Math.round(sent.expires_in_seconds / 60);
+
+  const onSubmit = form.handleSubmit(({ code }) =>
+    verify.mutate(
+      { email: sent.email, code },
+      {
+        onSuccess: (me) => {
+          toast.success(`Welcome, ${me.full_name}. Your account is ready.`);
+          router.replace("/dashboard");
+        },
+      },
+    ),
+  );
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <Alert>
+        <MailCheck aria-hidden />
+        <AlertDescription>
+          <span>
+            We sent a 6-digit code to{" "}
+            <strong className="break-all">{sent.email}</strong>. It expires in{" "}
+            {minutes} minutes. Check your spam folder if it does not arrive.
+          </span>
+        </AlertDescription>
+      </Alert>
+      {verify.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {accountErrorMessage(
+              verify.error,
+              "Verification failed. Please try again.",
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+      <div className="space-y-2">
+        <Label htmlFor="code">Verification code</Label>
+        <CodeInput
+          id="code"
+          autoFocus
+          aria-invalid={!!error}
+          aria-describedby={error ? "code-error" : undefined}
+          {...form.register("code")}
+        />
+        <FieldError id="code-error" message={error} />
+      </div>
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={verify.isPending}
+      >
+        {verify.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        Verify and create account
+      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <ResendCodeButton
+          initialWait={sent.resend_after_seconds}
+          onResend={() => resend.mutateAsync(sent.email)}
+        />
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto px-0"
+          onClick={onBack}
+        >
+          Change details
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Teacher self sign-up: details, then the emailed code (ADR-012). */
+export function SignupForm() {
+  const [details, setDetails] = useState<SignupValues>(EMPTY);
+  const [sent, setSent] = useState<CodeSent>();
+
+  if (sent) {
+    return <VerifyStep sent={sent} onBack={() => setSent(undefined)} />;
+  }
+  return (
+    <DetailsStep
+      initial={details}
+      onCodeSent={(values, codeSent) => {
+        // Passwords are not kept for "Change details"; the teacher retypes them.
+        setDetails({ ...values, password: "", confirm: "" });
+        setSent(codeSent);
+      }}
+    />
+  );
+}

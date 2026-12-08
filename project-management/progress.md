@@ -127,6 +127,20 @@ Email is not configured: `SMTP_HOST` is empty, so nothing is sent until the owne
 
 Not covered by E2E yet: reopening, documents and email (the E2E suite has not run at all; see above).
 
+## Authentication: sign-up, password reset, sessions (2026-12-08)
+
+Owner decisions: email domains per department, teacher picks the department, account active on verification; forgot password, change password, active sessions page, idle timeout. Recorded as ADR-012. Built test-first.
+
+| Check | Command | Result |
+|---|---|---|
+| Backend | `docker compose exec -T backend pytest -q` | 602 passed (+18 sign-up, +20 account/session, +2 department domains) |
+| Backend lint | `ruff check .` | clean |
+| Migration `40818e95599b` | downgrade/upgrade on a scratch local DB; applied to Supabase | clean; new tables have RLS, the deny policy, no `anon`/`authenticated` access |
+| Frontend | `vitest run` (84), `tsc --noEmit`, `eslint src`, `prettier --check src` (node:22-slim) | passed, clean |
+| Live smoke (dev stack on Supabase) | login on two devices, sessions list, sign out others, new pages | other device refused immediately (401); `/signup`, `/forgot-password`, `/account` render |
+
+Not yet verified end to end: the sign-up and reset emails themselves (SMTP is not configured; no department on Supabase has sign-up domains yet). Not covered by the E2E suite.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

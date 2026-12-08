@@ -1,6 +1,7 @@
 import uuid
 
 from sqlalchemy import (
+    ARRAY,
     Boolean,
     CheckConstraint,
     ForeignKey,
@@ -23,6 +24,11 @@ class Department(UUIDPrimaryKey, Timestamps, Base):
     code: Mapped[str] = mapped_column(String(20), unique=True)
     description: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    # Lower-case email domains (e.g. "uet.edu.pk") whose owners may sign up as teachers
+    # of this department. Empty means self sign-up is closed for the department.
+    email_domains: Mapped[list[str]] = mapped_column(
+        ARRAY(String(253)), default=list, server_default=text("'{}'")
+    )
 
     __table_args__ = (CheckConstraint("code = upper(code)", name="code_uppercase"),)
 

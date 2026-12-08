@@ -41,9 +41,15 @@ export default function OrganizationPage() {
           items={departments.data?.map((d) => ({
             id: d.id,
             label: d.name,
-            sublabel: d.code,
+            sublabel: d.email_domains.length
+              ? `${d.code} · sign-up: ${d.email_domains.join(", ")}`
+              : d.code,
             is_active: d.is_active,
-            values: { name: d.name, code: d.code },
+            values: {
+              name: d.name,
+              code: d.code,
+              email_domains: d.email_domains.join(", "),
+            },
           }))}
           isPending={departments.isPending}
           error={departments.error}
@@ -56,6 +62,12 @@ export default function OrganizationPage() {
           fields={[
             { name: "name", label: "Department name", required: true },
             { name: "code", label: "Code (e.g. CSE)", required: true },
+            {
+              name: "email_domains",
+              label: "Teacher sign-up email domains",
+              type: "list",
+              hint: "e.g. uet.edu.pk. Teachers with these emails can create an account after verifying it. Leave empty to close sign-up.",
+            },
           ]}
           save={saveDept.mutateAsync}
         />

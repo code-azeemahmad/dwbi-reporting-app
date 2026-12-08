@@ -39,6 +39,21 @@ class Settings(BaseSettings):
     cookie_secure: bool | None = None  # defaults to True outside local/test
     login_rate_limit_attempts: int = Field(default=5, ge=1)
     login_rate_limit_window_seconds: int = Field(default=900, ge=1)
+    # A session ends after this long without use, and in any case refresh_token_ttl_days
+    # after sign-in (absolute lifetime).
+    session_idle_timeout_hours: int = Field(default=72, ge=1, le=720)
+
+    # One-time email codes (teacher sign-up, password reset)
+    otp_ttl_minutes: int = Field(default=10, ge=2, le=60)
+    otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    otp_resend_cooldown_seconds: int = Field(default=60, ge=0, le=600)
+    # Code requests and checks allowed per client IP per login_rate_limit_window_seconds.
+    # Generous because a campus network may put many teachers behind one IP; the
+    # per-address resend cooldown is what stops one inbox being flooded.
+    otp_request_rate_limit: int = Field(default=30, ge=1)
+    otp_verify_rate_limit: int = Field(default=60, ge=1)
+    # Code emails per recipient address per window, across sign-up, resend and reset.
+    otp_email_rate_limit: int = Field(default=5, ge=1)
 
     # Object storage: local filesystem (ADR-005) or a private Supabase Storage bucket
     storage_backend: Literal["local", "supabase"] = "local"

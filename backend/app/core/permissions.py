@@ -24,6 +24,8 @@ class RoleGrant:
 class Principal:
     user: User
     grants: tuple[RoleGrant, ...]
+    # The session (refresh-token family) the request's access token belongs to.
+    session_id: uuid.UUID | None = None
 
     @property
     def id(self) -> uuid.UUID:

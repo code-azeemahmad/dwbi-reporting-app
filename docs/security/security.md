@@ -13,6 +13,10 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Apply rate limiting to authentication endpoints.
 - Support account activation/deactivation.
 - Never log credentials, raw tokens, or sensitive authentication material.
+- Teacher self sign-up and password reset use emailed one-time codes (ADR-012): 6 random digits, stored only as a keyed HMAC, 10-minute expiry, 5 attempts, 60-second resend cooldown, per-IP limits. Only addresses on a department's domain list can sign up; the account exists only after the code is verified.
+- No account enumeration: sign-up and forgot-password answer identically whether or not the address has an account (an existing owner gets a warning email instead of a code).
+- Every access token names its session; requests are refused once that session is revoked or expired, so sign-out is immediate. Sessions end after 72 h idle and 7 days absolute. Password reset ends all sessions; password change ends all others. Both notify the owner by email.
+- Without SMTP outside local/test, code endpoints refuse with 503 rather than issue undeliverable codes. In local/test only, codes are logged for development.
 
 ## Authorization
 
