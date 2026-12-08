@@ -24,7 +24,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full`}
     >
-      <body className="min-h-full font-sans">
+      {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) add attributes to
+          <body> before React hydrates. This ignores attribute mismatches on <body>
+          only; mismatches inside the page are still reported. */}
+      <body className="min-h-full font-sans" suppressHydrationWarning>
         <Providers>
           {children}
           <Toaster />
