@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     # Covers a remote pooler's TLS + SCRAM handshake (measured 4-14 s to Supabase from
     # here). Paid only when the pool opens a new connection; local connects are instant.
     db_connect_timeout_seconds: float = Field(default=20.0, gt=0, le=60)
+    # Give up on a query with no reply: a dropped network path to a remote database
+    # otherwise leaves the request waiting forever.
+    db_command_timeout_seconds: float = Field(default=30.0, gt=0, le=600)
     # Kept-open connections, so page loads (several parallel requests) never wait for a
     # new remote connection. Stay within the database pooler's client limit.
     db_pool_size: int = Field(default=8, ge=1, le=50)

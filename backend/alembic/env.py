@@ -10,6 +10,9 @@ from alembic import context
 from app.core.config import get_settings
 from app.db.base import DB_SCHEMA, Base
 
+MIGRATION_CONNECT_TIMEOUT_SECONDS = 30
+MIGRATION_COMMAND_TIMEOUT_SECONDS = 600  # one statement; data migrations can be slow
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -96,6 +99,12 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        # Fail instead of hanging start-up forever when the network path to a remote
+        # database drops mid-migration (seen with Supabase from the dev machine).
+        connect_args={
+            "timeout": MIGRATION_CONNECT_TIMEOUT_SECONDS,
+            "command_timeout": MIGRATION_COMMAND_TIMEOUT_SECONDS,
+        },
     )
 
     async with connectable.connect() as connection:

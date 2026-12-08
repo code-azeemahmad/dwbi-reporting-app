@@ -1,5 +1,6 @@
 """Connection pool behaviour that keeps requests fast against a remote database."""
 
+import pytest
 from sqlalchemy import text
 
 from app.db.session import build_engine, warm_pool
@@ -50,3 +51,20 @@ async def test_warm_pool_opens_connections_up_front(test_database_url) -> None:
 
     assert opened == 3
     assert idle_in_pool == 3
+
+
+async def test_query_without_a_reply_in_time_fails_instead_of_hanging(test_database_url) -> None:
+    # A dropped network path otherwise leaves a request (or start-up) waiting forever.
+    engine = build_engine(
+        make_settings(database_url=test_database_url, db_command_timeout_seconds=1)
+    )
+    try:
+        async with engine.connect() as conn:
+            with pytest.raises(Exception) as caught:
+                await conn.execute(text("select pg_sleep(2)"))
+    finally:
+        await engine.dispose()
+
+    assert (
+        "timeout" in type(caught.value).__name__.lower() or "timeout" in repr(caught.value).lower()
+    )

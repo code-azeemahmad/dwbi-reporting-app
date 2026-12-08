@@ -28,7 +28,10 @@ def build_engine(settings: Settings) -> AsyncEngine:
         # Replaced by _ping_when_idle: a ping on every checkout costs a full round-trip
         # per request against a remote database.
         pool_pre_ping=False,
-        connect_args={"timeout": settings.db_connect_timeout_seconds},
+        connect_args={
+            "timeout": settings.db_connect_timeout_seconds,
+            "command_timeout": settings.db_command_timeout_seconds,
+        },
     )
     _ping_when_idle(engine, settings.db_ping_after_idle_seconds)
     return engine

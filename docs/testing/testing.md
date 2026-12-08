@@ -65,7 +65,7 @@ running. Failure traces and screenshots go to `frontend/test-results/`, the HTML
 
 | Suite | Location | Command |
 |---|---|---|
-| Backend unit + integration (611 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
+| Backend unit + integration (612 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
 | Status transition matrix (every role × status × target) | `backend/tests/test_workflow_matrix.py` | included above |
 | Security regressions | `backend/tests/test_security_regressions.py` | included above |
 | API journey smoke test (demo seed required) | `backend/scripts/smoke_test.py` | `docker compose exec -T backend python scripts/smoke_test.py` |
