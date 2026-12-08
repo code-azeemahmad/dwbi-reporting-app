@@ -175,6 +175,12 @@ At the owner's request the report form fills a ready-made title and description 
 
 Measured first: database round-trip to Supabase Tokyo about 0.2 s and a new connection 6 s from the development machine, with about seven round-trips per request (1.5–2.8 s). Fixes (ADR-013): one-query sign-in check, health check only after idle, most-recently-used pool order, pool warm-up at start-up, 5-minute caching of organization data and location prefetch on the report form. Measured after: about 0.6 s per warm request, dropdown options in 30–60 ms. Verification: backend 609 passed (new query-count and pool tests), Vitest 91, E2E 48. The remaining 0.6 s is three round-trips to Tokyo; awaiting the owner's choice between local Postgres for development and keeping Supabase, and the production region decision.
 
+## Database moved to Supabase Mumbai (2026-12-08)
+
+At the owner's request the database moved to a new Supabase project in `ap-south-1`. Steps: `DATABASE_URL` corrected to the asyncpg form with `ssl=require`; `alembic upgrade head` on the empty project (all 7 migrations); every `dwbi_project` table copied from Tokyo in one transaction (20 tables, row counts match; `roles_id_seq` reset); RLS, deny policy and grants verified on all 20 app tables (`alembic_version` matches Tokyo: no RLS, no client-role access); nothing created in `public`. Backend now runs on Mumbai: warm request about 0.44 s in-process (Tokyo 0.58 s), round-trip median 206 ms.
+
+Pending: `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env` are still the Tokyo project's, so photos stay in the Tokyo bucket (1 object) until the Mumbai project's secret key is provided; then create the `dwbi_project-` bucket and copy the objects. The Supabase MCP connection still targets Tokyo. The Tokyo project is kept as a backup and no longer receives writes.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
