@@ -63,3 +63,6 @@
 - Playwright E2E: teacher → officer → chairman approval flow and a responsive audit of every role's pages from 320 to 1920 px.
 - Section card headers wrap their action on narrow phones; tab lists wrap instead of overflowing; issue filters use five columns only from 1280 px.
 - Officers see "Needs the chairman's approval" on a financial or critical issue under review (new `awaiting_chairman_approval` permission flag).
+
+### Added (2026-12-08, report form)
+- Ready-made report text per category: picking a category fills the title and description; the reporter can overwrite them, and their edits are kept when switching category. Admins edit or clear the texts in Admin → Categories. Migration `bc4dde78a96d` adds two nullable columns and fills texts for the seeded categories ("Other" has none); applied to Supabase.

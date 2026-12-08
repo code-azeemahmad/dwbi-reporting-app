@@ -167,6 +167,10 @@ Result: full E2E suite 47/47; vitest 84/84, tsc, eslint and prettier clean.
 
 At the owner's request: CSE `email_domains` set to `uet.edu.pk`, `student.uet.edu.pk` (sign-up lookup verified: both domains offer Computer Science, gmail.com none); the 12 rooms renamed 101–106 → N1–N6 and 201–206 → N7–N12 in one transaction (no issues referenced them); `seed --demo` created the five demo users, each verified by API sign-in. Seed data changed to match so a fresh install gets the same values.
 
+## Category report templates (2026-12-08)
+
+At the owner's request the report form fills a ready-made title and description from the chosen category, so a teacher can just pick the location and add photos. Stored on `issue_categories` (`template_title`, `template_description`), editable by admins, not hardcoded in the UI. Untouched template text is swapped when the category changes; typed or edited text is never overwritten (`category-template.ts`). Verification: backend 605 passed (round-trip, validation, seed); Vitest 91 passed; E2E 48 passed including the new teacher test; migration upgrade/downgrade checked on the local test DB, then applied to Supabase via backend start-up and verified by query.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
