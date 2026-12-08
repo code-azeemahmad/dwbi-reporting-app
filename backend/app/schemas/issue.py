@@ -83,6 +83,8 @@ class IssuePermissions(Schema):
     can_remove_any_image: bool
     can_add_documents: bool
     can_set_priority: bool
+    # Under review, approval is the chairman's (financial or critical) and this user is not.
+    awaiting_chairman_approval: bool
 
 
 class IssueListItem(Schema):

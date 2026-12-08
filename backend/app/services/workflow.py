@@ -64,6 +64,16 @@ def is_reopen(source: S, target: S) -> bool:
     return source in REOPENABLE and target == S.UNDER_REVIEW
 
 
+def awaits_chairman_approval(actor: ActorContext, issue: IssueContext) -> bool:
+    """True when this manager could approve the issue but for the chairman approval rule."""
+    return (
+        issue.status == S.UNDER_REVIEW
+        and issue.requires_chairman_approval
+        and actor.is_manager
+        and not actor.is_chairman
+    )
+
+
 def allowed_targets(actor: ActorContext, issue: IssueContext) -> list[S]:
     return [target for target in S if _may(actor, issue, target)]
 

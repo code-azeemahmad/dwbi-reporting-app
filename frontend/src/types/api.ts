@@ -115,6 +115,8 @@ export interface IssuePermissions {
   can_remove_any_image: boolean;
   can_add_documents: boolean;
   can_set_priority: boolean;
+  /** Under review, approval is the chairman's (financial or critical) and this user is not. */
+  awaiting_chairman_approval: boolean;
 }
 
 export interface IssueDetail {

@@ -96,6 +96,9 @@ test("critical issue travels from teacher to officer to chairman and back", asyn
   await expect(
     officer.getByRole("button", { name: "Reject", exact: true }),
   ).toBeVisible();
+  await expect(
+    officer.getByText("Needs the chairman's approval."),
+  ).toBeVisible();
 
   // 3. Chairman is notified, opens the issue from Notifications and approves it.
   const chairman = await personaPage(browser, "chairman");

@@ -152,7 +152,7 @@ First full runs exposed test problems, not app defects:
 
 Result: 11/11 on three consecutive cold runs and 22/22 with `--repeat-each=2`.
 
-UX finding (not changed, awaiting owner): on a financial or critical issue under review, the officer sees Reject/Duplicate but no Approve, with no hint that the chairman must approve it.
+UX finding, fixed 2026-12-08 at the owner's request: on a financial or critical issue under review, the officer saw Reject/Duplicate but no Approve and no reason. The issue's permissions now carry `awaiting_chairman_approval` (computed in `workflow.awaits_chairman_approval`) and the issue page shows "Needs the chairman's approval" in the workflow bar on every screen size.
 
 ## Responsive audit (2026-12-08)
 

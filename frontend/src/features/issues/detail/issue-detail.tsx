@@ -177,10 +177,20 @@ export function IssueDetail({ id }: { id: string }) {
           aria-label="Workflow actions"
           className="z-20 mb-6 flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between max-md:sticky max-md:bottom-0 max-md:order-last max-md:-mx-4 max-md:mt-6 max-md:mb-0 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:bg-background/95 max-md:shadow-[0_-4px_16px_rgb(15_23_42/0.06)] max-md:backdrop-blur"
         >
-          {NEXT_STEP[issue.status] && (
-            <p className="text-sm text-muted-foreground max-md:hidden">
-              {NEXT_STEP[issue.status]}
+          {issue.permissions.awaiting_chairman_approval ? (
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">
+                Needs the chairman&apos;s approval.
+              </span>{" "}
+              Financial and critical issues are approved by the chairman. You
+              can still reject it or mark it as a duplicate.
             </p>
+          ) : (
+            NEXT_STEP[issue.status] && (
+              <p className="text-sm text-muted-foreground max-md:hidden">
+                {NEXT_STEP[issue.status]}
+              </p>
+            )
           )}
           <WorkflowActions issue={issue} />
         </section>

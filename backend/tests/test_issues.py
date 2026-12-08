@@ -274,6 +274,42 @@ async def test_reporter_can_edit_until_review(db: AsyncSession, login_as: LoginA
     assert locked.status_code == 403
 
 
+async def test_officer_is_told_chairman_must_approve(db: AsyncSession, login_as: LoginAs) -> None:
+    d = await make_dept(db)
+    teacher = await login_as(d.teacher)
+    financial = await create_issue(
+        teacher, d, category_id=str(d.financial.id), room_id=None, estimated_cost="100"
+    )
+    ordinary = await create_issue(teacher, d)
+    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
+
+    async def flag(client, issue_id: str) -> bool:
+        detail = (await client.get(f"{API}/issues/{issue_id}")).json()
+        return detail["permissions"]["awaiting_chairman_approval"]
+
+    submitted = await flag(officer, financial["id"])
+    await set_status(officer, financial["id"], "under_review")
+    await set_status(officer, ordinary["id"], "under_review")
+    under_review = {
+        "officer": await flag(officer, financial["id"]),
+        "chairman": await flag(chairman, financial["id"]),
+        "teacher": await flag(teacher, financial["id"]),
+        "officer_ordinary": await flag(officer, ordinary["id"]),
+    }
+    await set_status(chairman, financial["id"], "approved")
+    approved = await flag(officer, financial["id"])
+
+    assert submitted is False
+    assert under_review == {
+        "officer": True,
+        "chairman": False,
+        "teacher": False,
+        "officer_ordinary": False,
+    }
+    assert approved is False
+
+
 async def test_permissions_reflect_role(db: AsyncSession, login_as: LoginAs) -> None:
     d = await make_dept(db)
     teacher = await login_as(d.teacher)

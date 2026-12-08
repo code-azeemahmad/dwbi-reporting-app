@@ -294,6 +294,9 @@ def _permissions(access: IssueAccess) -> IssuePermissions:
         can_remove_any_image=access.can_manage,
         can_add_documents=access.can_add_documents,
         can_set_priority=access.can_manage or access.can_edit_details,
+        awaiting_chairman_approval=workflow.awaits_chairman_approval(
+            access.actor(), access.workflow_issue()
+        ),
     )
 
 
