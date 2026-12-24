@@ -1,5 +1,6 @@
 """Departments, buildings, floors, rooms and issue categories (all data-configured)."""
 
+import re
 import uuid
 
 from sqlalchemy import Select, select
@@ -116,13 +117,21 @@ async def update_floor(db: AsyncSession, floor_id: uuid.UUID, data: FloorUpdate)
 # Rooms -------------------------------------------------------------------------------
 
 
+def _natural_key(value: str) -> list[str | int]:
+    """Sort key that compares digit runs as numbers, so N2 comes before N10."""
+    # The split alternates text and digits, so the same positions always hold the same type.
+    parts = re.split(r"(\d+)", value.casefold())
+    return [int(part) if i % 2 else part for i, part in enumerate(parts)]
+
+
 async def list_rooms(
     db: AsyncSession, floor_id: uuid.UUID | None, include_inactive: bool
 ) -> list[Room]:
     stmt = _active_only(select(Room), Room, include_inactive)
     if floor_id:
         stmt = stmt.where(Room.floor_id == floor_id)
-    return list((await db.scalars(stmt.order_by(Room.room_number))).all())
+    rooms = (await db.scalars(stmt.order_by(Room.room_number))).all()
+    return sorted(rooms, key=lambda room: _natural_key(room.room_number))
 
 
 async def create_room(db: AsyncSession, data: RoomCreate) -> Room:

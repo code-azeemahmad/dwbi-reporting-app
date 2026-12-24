@@ -88,3 +88,4 @@
 
 ### Fixed (2026-12-24)
 - The local frontend no longer recompiles and re-renders `/` and `/dashboard` every 10 seconds: the Compose health check now requests a static file (`/health.txt`) instead of a page.
+- Rooms are listed in number order (N7, N8 … N12) instead of text order (N10, N11, N12, N7 …).

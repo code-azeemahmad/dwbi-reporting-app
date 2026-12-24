@@ -152,3 +152,19 @@ async def test_category_template_title_follows_issue_title_rules(
 
     assert too_short.status_code == 422
     assert too_long.status_code == 422
+
+
+async def test_rooms_are_listed_in_natural_number_order(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    loc = await make_location(db)
+    admin = await _admin(db, login_as)
+    for number in ["N10", "N7", "Lab", "N12", "N9"]:
+        created = await admin.post(
+            f"{API}/rooms", json={"floor_id": str(loc.floor.id), "room_number": number}
+        )
+        assert created.status_code == 201
+
+    rooms = await admin.get(f"{API}/rooms", params={"floor_id": str(loc.floor.id)})
+
+    assert [r["room_number"] for r in rooms.json()] == ["101", "Lab", "N7", "N9", "N10", "N12"]
