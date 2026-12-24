@@ -78,7 +78,9 @@ services:
       - frontend-node-modules:/app/node_modules
       - frontend-next:/app/.next
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      # A static file: requesting a page makes the dev server render (and rebuild) it on
+      # every check, which shows up in open browser tabs as endless compiling.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health.txt >/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       start_period: 60s

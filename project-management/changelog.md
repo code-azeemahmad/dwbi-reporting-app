@@ -85,3 +85,6 @@
 ### Fixed (2026-12-08)
 - A photo or document whose stored file is missing no longer breaks the issue's whole photo or document list; it is shown as unavailable and can be removed.
 - The backend no longer hangs at start-up (or on a request) when the network path to the database drops: queries without a reply fail after 30 s (600 s for migrations).
+
+### Fixed (2026-12-24)
+- The local frontend no longer recompiles and re-renders `/` and `/dashboard` every 10 seconds: the Compose health check now requests a static file (`/health.txt`) instead of a page.
