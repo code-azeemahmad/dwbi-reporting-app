@@ -1,51 +1,303 @@
 # University Facility & Classroom Issue Management System
 
-Production-oriented, modular-monolith web application for reporting, reviewing, assigning, and resolving university facility issues.
+A web application for reporting, reviewing, assigning and resolving facility problems in university departments.
 
-## Project scope
+Teachers report an issue with photographs. The department's management reviews it, approves it and assigns it to maintenance staff, and everyone involved can follow it until it is closed. Every status change is recorded with who made it, when and why.
 
-The initial deployment serves the Computer Science Department, but departments, buildings, floors, rooms, and issue categories must remain configurable. Do not hardcode the initial department name, building layout, or room count.
+The first deployment targets a Computer Science department, but departments, buildings, floors, rooms and issue categories are all configured in the application rather than in code.
 
-## Technology
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1)
 
-- Frontend: Next.js 16 (App Router), TypeScript, Tailwind CSS 4, shadcn/ui-style components, React Hook Form, Zod, TanStack Query, Recharts, Lucide.
-- Backend: Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2 async, PostgreSQL 17, Alembic, PyJWT, pwdlib/Argon2.
-- Image storage: **local object storage** with short-lived signed URLs (ADR-005). AWS S3 is deferred until AWS work is authorized.
-- Deployment artifacts: Docker, `compose.prod.yaml`, Nginx template (`deploy/nginx/`). Nothing has been deployed.
-- Architecture: modular monolith.
+## Contents
 
-## Quick start (local)
+- [Features](#features)
+- [Roles](#roles)
+- [Issue lifecycle](#issue-lifecycle)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [Security](#security)
+- [Deployment](#deployment)
+- [Project status](#project-status)
+- [Documentation](#documentation)
 
-```bash
-cp .env.example .env          # set JWT_SECRET (32+ chars) and optional SEED_* values
-docker compose up -d --build  # http://localhost:3000 (UI), http://localhost:8000/docs (API)
-docker compose exec backend python -m app.cli seed --demo
+## Features
+
+- **Issue reporting:** location, category, priority and up to 10 photographs per issue, with ready-made report text for each category.
+- **Review and assignment:** approve, reject, mark as duplicate, assign to maintenance staff, and reopen resolved or closed issues.
+- **Chairman approval:** financial requests and critical issues can only be approved by the chairman. Financial requests can carry cost details and PDF supporting documents.
+- **Discussion:** comments are either internal to staff or visible to the reporter.
+- **Dashboards:** role-specific views of status, priority, category, room, six-month trend, delayed issues and average resolution time. Every chart also has a table view.
+- **Notifications:** in-app for workflow events, with optional email over SMTP.
+- **Accounts:** teacher sign-up with a verified university email, password reset, and a page to review and end active sessions.
+- **Administration:** departments, buildings, floors, rooms, categories, users and roles.
+
+## Roles
+
+Apart from the system administrator, roles are granted per department, and one user can hold roles in several departments.
+
+| Role | What they can do |
+|---|---|
+| Teacher | Report issues and follow their own reports. Cannot see other teachers' reports. |
+| Convenience officer | Review, prioritise, approve, reject and assign the department's issues. |
+| Chairman | Everything the officer can do, plus approval of financial and critical issues and department-wide oversight. |
+| Maintenance staff | See the issues currently assigned to them, comment, and move them to in progress and resolved. |
+| System administrator | Manage organisation data, categories and users. Has read-only access to issues in all departments. |
+
+## Issue lifecycle
+
+```mermaid
+stateDiagram-v2
+    state "Under review" as UnderReview
+    state "In progress" as InProgress
+
+    [*] --> Submitted
+    Submitted --> UnderReview
+    UnderReview --> Approved
+    Approved --> Assigned
+    Assigned --> InProgress
+    InProgress --> Resolved
+    Resolved --> Closed
+
+    Submitted --> Rejected
+    Submitted --> Duplicate
+    UnderReview --> Rejected
+    UnderReview --> Duplicate
+
+    Resolved --> UnderReview: reopen
+    Closed --> UnderReview: reopen
 ```
 
-Full instructions: `docs/operations/local-development.md`.
+Rejecting, marking as duplicate and reopening require a reason. The backend checks each transition against the user's role; the full matrix is ADR-006 in the [architecture decisions](docs/architecture/decisions.md).
 
-## Verification
+## Architecture
+
+The system is a modular monolith: one Next.js frontend, one FastAPI backend and one PostgreSQL database.
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>Next.js UI"] -->|"REST /api/v1<br/>HttpOnly cookies"| API["FastAPI backend"]
+    API --> DB[("PostgreSQL")]
+    API --> Storage[("Private object storage<br/>local or Supabase")]
+    API -.->|optional| SMTP["SMTP server"]
+    Browser -->|"short-lived signed URLs"| Storage
+```
+
+With local storage, the backend itself serves the signed URLs.
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui-style components |
+| Forms and data | React Hook Form, Zod, TanStack Query, Recharts |
+| Backend | Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2 (async), Alembic |
+| Database | PostgreSQL 17 locally, or Supabase PostgreSQL |
+| File storage | Local filesystem, or a private Supabase Storage bucket |
+| Testing | pytest, Vitest, Playwright |
+| Packaging | Docker, Docker Compose, Nginx |
+
+## Getting started
+
+### Prerequisites
+
+- Docker with Compose v2
+- Python 3, used below only to generate a secret
+- Node.js 22, only if you want to run frontend tooling outside Docker
+
+### Run the application
+
+1. Clone the repository and create your environment file.
+
+   ```bash
+   git clone https://github.com/code-azeemahmad/dwbi-reporting-app.git
+   cd dwbi-reporting-app
+   cp .env.example .env
+   ```
+
+2. Generate a signing secret and set it as `JWT_SECRET` in `.env`.
+
+   ```bash
+   python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+
+3. In `.env`, also set `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD`. Passwords must have at least 10 characters.
+
+4. Start the stack. Database migrations run automatically.
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+5. Load the initial data and demo users.
+
+   ```bash
+   docker compose exec backend python -m app.cli seed --demo
+   ```
+
+| Service | URL |
+|---|---|
+| Web application | http://localhost:3000 |
+| API | http://localhost:8000/api/v1 |
+| Interactive API docs | http://localhost:8000/docs |
+
+### Demo accounts
+
+All demo accounts use the password you set in `SEED_DEMO_PASSWORD`. The seed command refuses to create them in production.
+
+| Email | Role |
+|---|---|
+| `teacher@example.edu`, `teacher2@example.edu` | Teacher |
+| `officer@example.edu` | Convenience officer |
+| `chairman@example.edu` | Chairman |
+| `maintenance@example.edu` | Maintenance staff |
+
+To sign in as system administrator, use your `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
+
+### Common commands
+
+```bash
+docker compose logs -f backend                                # follow the API logs
+docker compose exec backend alembic upgrade head              # apply migrations
+docker compose exec backend python -m app.cli cleanup-uploads # delete expired, unattached uploads
+docker compose down                                           # stop the stack and keep its data
+```
+
+`docker compose down -v` also deletes the local database and all locally stored files.
+
+## Configuration
+
+Settings come from environment variables. [`.env.example`](.env.example) lists the ones used for local development.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `JWT_SECRET` | Yes | Signing secret, at least 32 characters |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Yes | Local database; `.env.example` provides development values |
+| `DATABASE_URL` | No | Use an external database such as Supabase instead of the local one |
+| `CORS_ORIGINS` | No | Browser origins allowed to call the API |
+| `NEXT_PUBLIC_API_BASE_URL` | No | API address as seen by the browser |
+| `STORAGE_BACKEND` | No | `local` (default) or `supabase` |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET` | With `supabase` storage | Supabase Storage connection; the secret key must stay on the server |
+| `SMTP_*` | No | Outgoing email; disabled while `SMTP_HOST` is empty |
+| `SEED_*` | For seeding | Initial administrator and demo password |
+
+Without SMTP, sign-up and password reset codes are written to the backend log in local development. In production those features need SMTP.
+
+The [local development guide](docs/operations/local-development.md) covers the remaining settings and their defaults.
+
+## Testing
+
+Backend linting and tests, which use a separate local test database:
 
 ```bash
 docker compose exec backend sh -c "ruff check . && ruff format --check . && pytest -q"
-docker compose exec -T backend python scripts/smoke_test.py   # API journey against the demo seed
-cd frontend && npm run typecheck && npm run lint && npm test && npm run build   # Node 22
 ```
 
-## Documentation map
+Frontend checks, with Node.js 22:
 
-- `CLAUDE.md`: primary Claude Code project instructions.
-- `.claude/`: Claude Code agents, skills, rules, settings, and hook guidance.
-- `docs/product/`: product requirements and functional requirements.
-- `docs/architecture/`: system architecture, stack, and decisions.
-- `docs/data/`: database model and data governance.
-- `docs/api/`: REST API conventions and endpoint inventory.
-- `docs/security/`: security, authorization, and threat controls.
-- `docs/frontend/` and `docs/backend/`: implementation conventions.
-- `docs/operations/`: local development, deployment, and configuration.
-- `docs/testing/`: testing strategy and acceptance criteria.
-- `project-management/`: roadmap, implementation plan, tasks, progress, and changelog.
+```bash
+cd frontend
+npm ci
+npm run typecheck && npm run lint && npm test && npm run build
+```
 
-## Status
+Browser tests, run from the repository root. They build an isolated stack on ports 3001 and 8001 and download the Playwright image (about 2 GB) on first use:
 
-Phases 1–7 are implemented and verified locally. Phase 8 is partly done: automated tests and production container artifacts exist, but there is no Playwright suite and nothing is deployed. See `project-management/progress.md` for status and the items awaiting owner approval.
+```bash
+scripts/e2e.sh
+```
+
+API smoke test, which needs the demo users:
+
+```bash
+docker compose exec -T backend python scripts/smoke_test.py
+```
+
+The smoke test creates an issue in whichever database the running stack uses, so do not run it against shared or production data.
+
+## Project structure
+
+```text
+.
+├── backend/
+│   ├── alembic/              Database migrations
+│   ├── app/
+│   │   ├── api/v1/           HTTP routes
+│   │   ├── core/             Settings, security, permissions, error handling
+│   │   ├── models/           SQLAlchemy models
+│   │   ├── schemas/          Request and response schemas
+│   │   ├── seed/             Initial and demo data
+│   │   └── services/         Business logic
+│   └── tests/                pytest suite
+├── frontend/
+│   ├── e2e/                  Playwright tests
+│   └── src/
+│       ├── app/              Pages and layouts
+│       ├── components/       Shared UI
+│       ├── features/         Feature modules
+│       └── lib/              API client and utilities
+├── deploy/nginx/             Reverse proxy template
+├── docs/                     Product and technical documentation
+├── project-management/       Roadmap, tasks, progress and changelog
+├── scripts/                  End-to-end test runner
+├── compose.yaml              Local development stack
+└── compose.prod.yaml         Production stack
+```
+
+## Security
+
+- The backend enforces role and department checks on protected operations. Frontend guards are only for usability.
+- Passwords are hashed with Argon2. Sessions use HttpOnly cookies, short-lived access tokens and rotating refresh tokens.
+- State-changing requests are checked against the allowed origins, and sign-in and email code requests are rate limited.
+- Uploads are validated by file signature and size, and stored under server-generated names. Files are served only through short-lived signed URLs.
+- Database tables have row-level security that denies direct access from Supabase client roles.
+
+Never commit `.env` files or real credentials. See the [security documentation](docs/security/security.md) for details.
+
+## Deployment
+
+[`compose.prod.yaml`](compose.prod.yaml) defines a production stack with Nginx and TLS in front of the frontend and backend. It uses Supabase for the database and file storage, and applies migrations before the API starts.
+
+1. Copy [`.env.production.example`](.env.production.example) to `.env.production` and fill in the values.
+2. Put `fullchain.pem` and `privkey.pem` in the directory named by `TLS_CERT_DIR`.
+3. Build and start the stack.
+
+   ```bash
+   docker compose -f compose.prod.yaml --env-file .env.production up -d --build
+   ```
+
+4. On a new Supabase project, create the private storage bucket.
+
+   ```bash
+   docker compose -f compose.prod.yaml --env-file .env.production exec backend python -m app.cli init-storage
+   ```
+
+Keep `BACKEND_WORKERS=1`: rate limits are held in memory per process. Host the backend in the same region as the database to keep response times low.
+
+## Project status
+
+The features described above are implemented and covered by automated tests. The production stack has not been deployed yet.
+
+Outstanding work:
+
+- Choose and provision hosting, DNS and TLS certificates.
+- Configure an SMTP service for email.
+- Add a shared rate-limit store before running more than one backend worker.
+
+The [progress log](project-management/progress.md) and [changelog](project-management/changelog.md) have the history.
+
+## Documentation
+
+| Topic | Location |
+|---|---|
+| Product requirements | [PRD](docs/product/PRD.md), [functional requirements](docs/product/requirements.md) |
+| Architecture | [Overview](docs/architecture/architecture.md), [technology stack](docs/architecture/tech-stack.md), [decisions](docs/architecture/decisions.md) |
+| API | [API reference](docs/api/api.md) |
+| Database | [Data model](docs/data/database.md) |
+| Backend and frontend | [Backend](docs/backend/backend.md), [frontend](docs/frontend/frontend.md), [design system](docs/frontend/design.md) |
+| Operations | [Local development](docs/operations/local-development.md), [deployment](docs/operations/deployment.md) |
+| Testing | [Testing strategy](docs/testing/testing.md) |
+| Roadmap | [Roadmap](project-management/roadmap.md), [tasks](project-management/tasks.md) |
