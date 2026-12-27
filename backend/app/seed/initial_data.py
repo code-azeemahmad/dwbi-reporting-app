@@ -1,23 +1,82 @@
-"""Initial deployment data (PRD: Computer Science Department, two-story building, 12 rooms).
+"""Initial deployment data: the university's departments, buildings, floors and rooms.
 
-This is seed *data*, applied once by `python -m app.cli seed`. The application never
-depends on these values; everything here is editable afterwards through the admin UI.
+This is seed *data*, applied by `python -m app.cli seed`. The application never depends on
+these values; everything here is editable afterwards through the admin UI, and a
+department that already exists is left exactly as it is.
 """
 
-DEPARTMENT = {
-    "name": "Computer Science Department",
-    "code": "CSE",
-    "description": "Initial deployment department",
-    # Teachers self-sign-up with an address at one of these domains (exact match).
-    "email_domains": ["uet.edu.pk", "student.uet.edu.pk"],
-}
+from dataclasses import dataclass
 
-BUILDING = {"name": "CSE Building", "address": None}
+# Teachers self-sign-up with an address at this domain (exact match). Students use
+# student.uet.edu.pk, which is deliberately not accepted: every sign-up is a teacher.
+STAFF_EMAIL_DOMAIN = "uet.edu.pk"
 
-# (floor_number, floor_name, [room numbers]); CS rooms are indexed N1..N12 across floors.
-FLOORS = [
-    (1, "First Floor", [f"N{i}" for i in range(1, 7)]),
-    (2, "Second Floor", [f"N{i}" for i in range(7, 13)]),
+
+@dataclass(frozen=True)
+class BuildingSeed:
+    name: str
+    ground: list[str]
+    first: list[str]
+
+    @property
+    def floors(self) -> list[tuple[int, str, list[str]]]:
+        """(floor_number, floor_name, [room numbers])"""
+        return [(0, "Ground Floor", self.ground), (1, "First Floor", self.first)]
+
+
+@dataclass(frozen=True)
+class DepartmentSeed:
+    code: str  # appears in issue numbers, e.g. CIV-2026-00001
+    name: str
+    buildings: list[BuildingSeed]
+
+
+def _placeholder_building(name: str, prefix: str, ground: int, first: int) -> BuildingSeed:
+    """Made-up rooms (CH-001..., CH-101...) until the real layout is entered by an admin."""
+    return BuildingSeed(
+        name,
+        [f"{prefix}-{n:03}" for n in range(1, ground + 1)],
+        [f"{prefix}-{n:03}" for n in range(101, first + 101)],
+    )
+
+
+_COMPUTER_SCIENCE = DepartmentSeed(
+    "CSE",
+    "Computer Science Department",
+    [
+        BuildingSeed(
+            "CS Lecture Theatres",
+            [f"N{n}" for n in range(1, 7)],
+            [f"N{n}" for n in range(7, 13)],
+        ),
+        BuildingSeed("CS Labs", ["Lab 1", "Lab 2"], ["Lab 3", "Lab 4"]),
+    ],
+)
+
+# (code, name, building, room prefix, ground-floor rooms, first-floor rooms)
+_PLACEHOLDER_LAYOUTS = [
+    ("CHE", "Chemical Engineering Department", "Chemical Engineering Building", "CH", 6, 6),
+    ("CIV", "Civil Engineering Department", "Civil Engineering Building", "CE", 8, 8),
+    ("MEC", "Mechanical Engineering Department", "Mechanical Engineering Building", "ME", 8, 7),
+    ("ELE", "Electrical Engineering Department", "Electrical Engineering Building", "EE", 8, 8),
+    ("MCT", "Mechatronics Engineering Department", "Mechatronics Building", "MT", 5, 5),
+    ("DSC", "Data Science Department", "Data Science Building", "DS", 4, 5),
+    ("HUM", "Humanities Department", "Humanities Building", "HU", 5, 4),
+    ("ISL", "Islamic Studies Department", "Islamic Studies Building", "IS", 4, 4),
+    ("TRN", "Transportation Engineering Department", "Transportation Building", "TE", 5, 4),
+    ("POL", "Polymer Engineering Department", "Polymer Engineering Building", "PE", 5, 5),
+    ("AUT", "Automotive Engineering Department", "Automotive Engineering Building", "AE", 5, 4),
+    ("KICS", "Al-Khawarizmi Institute of Computer Science (KICS)", "KICS Building", "KI", 6, 6),
+    ("PHY", "Physics Department", "Physics Building", "PH", 6, 5),
+    ("MTH", "Mathematics (Maths) Department", "Mathematics Building", "MA", 6, 6),
+]
+
+DEPARTMENTS = [
+    _COMPUTER_SCIENCE,
+    *(
+        DepartmentSeed(code, name, [_placeholder_building(building, prefix, ground, first)])
+        for code, name, building, prefix, ground, first in _PLACEHOLDER_LAYOUTS
+    ),
 ]
 
 # (name, description, is_financial)
@@ -69,9 +128,17 @@ CATEGORY_TEMPLATES = {
     ),
 }
 
-# Local demo accounts (only with --demo, never in production): (email, name, role)
-DEMO_USERS = [
-    ("teacher@example.edu", "Demo Teacher", "teacher"),
-    ("teacher2@example.edu", "Second Teacher", "teacher"),
-    ("chairman@example.edu", "Demo Chairman", "chairman"),
+# Local demo accounts (only with --demo, never in production).
+# Teachers of the Computer Science department: (email, name)
+DEMO_DEPARTMENT_CODE = "CSE"
+DEMO_TEACHERS = [
+    ("teacher@example.edu", "Demo Teacher"),
+    ("teacher2@example.edu", "Second Teacher"),
 ]
+
+
+def demo_chairman(code: str) -> tuple[str, str]:
+    """(email, name) of the placeholder chairman of a department."""
+    if code == DEMO_DEPARTMENT_CODE:
+        return "chairman@example.edu", "Demo Chairman"
+    return f"chairman.{code.lower()}@example.edu", f"Demo Chairman ({code})"

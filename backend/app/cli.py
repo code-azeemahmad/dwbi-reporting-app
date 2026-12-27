@@ -38,7 +38,7 @@ async def _seed(demo: bool) -> None:
     engine = build_engine(settings)
     try:
         async with build_sessionmaker(engine)() as db:
-            dept = await seeder.seed_organization(db)
+            departments = await seeder.seed_organization(db)
             await seeder.seed_categories(db)
             admin_email = os.environ.get("SEED_ADMIN_EMAIL")
             admin_password = _password("SEED_ADMIN_PASSWORD")
@@ -51,7 +51,7 @@ async def _seed(demo: bool) -> None:
                 demo_password = _password("SEED_DEMO_PASSWORD")
                 if not demo_password:
                     sys.exit("SEED_DEMO_PASSWORD is required for --demo")
-                count = await seeder.seed_demo_users(db, dept, demo_password)
+                count = await seeder.seed_demo_users(db, departments, demo_password)
                 print(f"demo users created: {count}")
             await db.commit()
             print("seed complete")

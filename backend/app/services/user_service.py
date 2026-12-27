@@ -19,8 +19,8 @@ from app.services.db_utils import commit_or_conflict, flush_or_conflict
 
 DUPLICATE_EMAIL = "A user with this email already exists"
 CHAIRMAN_EXISTS = (
-    "This department already has a chairman. Change the current chairman's role first, "
-    "then appoint the new one."
+    "This department already has a chairman (possibly a deactivated account). Change that "
+    "person's role first, then appoint the new one."
 )
 
 
@@ -138,6 +138,7 @@ async def update_user(
         user.full_name = data.full_name
     if data.email is not None:
         user.email = auth_service.normalize_email(data.email)
+        await flush_or_conflict(db, DUPLICATE_EMAIL)
     if data.password is not None:
         user.hashed_password = hash_password(data.password)
         await auth_service.revoke_all_sessions(db, user.id)

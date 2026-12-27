@@ -151,3 +151,20 @@ async def test_removed_roles_are_refused(db: AsyncSession, login_as: LoginAs) ->
     for role in ("convenience_officer", "maintenance_staff"):
         response = await admin.post(f"{API}/users", json=_user_body("o@x.edu", (role, dept)))
         assert response.status_code == 422, role
+
+
+async def test_taking_a_used_email_while_changing_roles_conflicts(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    dept = (await make_location(db)).department
+    taken = await make_user(db)
+    person = await make_user(db, (RoleName.TEACHER, dept.id))
+    admin = await login_as(await make_user(db, (RoleName.SYSTEM_ADMIN, None)))
+    roles = [{"role": "chairman", "department_id": str(dept.id)}]
+
+    response = await admin.patch(
+        f"{API}/users/{person.id}", json={"email": taken.email, "roles": roles}
+    )
+
+    assert response.status_code == 409
+    assert "email" in response.json()["error"]["message"]

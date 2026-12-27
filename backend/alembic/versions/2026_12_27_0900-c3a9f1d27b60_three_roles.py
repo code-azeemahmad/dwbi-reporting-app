@@ -43,6 +43,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def _check_preconditions() -> None:
     conn = op.get_bind()
+    # Nobody may assign an issue or grant a role between the checks and the changes.
+    conn.execute(sa.text(f"LOCK TABLE {SCHEMA}.issues, {SCHEMA}.user_roles IN EXCLUSIVE MODE"))
     role_id = conn.scalar(sa.text(f"SELECT id FROM {SCHEMA}.roles WHERE name = 'chairman'"))
     if role_id != CHAIRMAN_ROLE_ID:
         raise RuntimeError(

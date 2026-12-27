@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import IssueStatusHistory, Notification
 from app.models.enums import RoleName
+from app.services.issue_service import room_label
 from tests.conftest import LoginAs
 from tests.factories import make_user
 from tests.issue_helpers import (
@@ -273,3 +274,8 @@ async def test_history_still_shows_the_old_assigned_step(
 
     assert response.status_code == 200
     assert {"approved", "assigned", "in_progress"} <= {h["new_status"] for h in response.json()}
+
+
+def test_room_label_does_not_repeat_the_kind_of_room() -> None:
+    assert room_label("N4") == "Room N4"
+    assert room_label("Lab 1") == "Lab 1"

@@ -18,7 +18,7 @@ from app.models import Issue, User
 from app.services import email_service
 from app.services.email_service import EmailMessage, SmtpMailer, build_mailer
 from tests.conftest import LoginAs, make_settings
-from tests.issue_helpers import create_issue, make_dept, set_status
+from tests.issue_helpers import API, create_issue, make_dept, set_status
 
 
 class FakeMailer:
@@ -71,6 +71,28 @@ async def test_chairman_is_emailed_when_an_urgent_issue_is_submitted(
     messages = await _sent(mailer)
     assert [m.to for m in messages] == [d.chairman.email] * 2
     assert all("Approval required" in m.subject for m in messages)
+
+
+@pytest.mark.parametrize("escalation", ["priority", "category"])
+async def test_chairman_is_alerted_once_when_a_report_becomes_urgent(
+    db: AsyncSession, login_as: LoginAs, mailer: FakeMailer, escalation: str
+) -> None:
+    d = await make_dept(db)
+    urgent = {"priority": "critical"}
+    if escalation == "category":
+        urgent = {"category_id": str(d.financial.id)}
+    teacher = await login_as(d.teacher)
+    issue = await create_issue(teacher, d)
+
+    for change in ({"title": "Sparks from socket"}, urgent, {"title": "Fire"}):
+        response = await teacher.patch(f"{API}/issues/{issue['id']}", json=change)
+        assert response.status_code == 200, response.text
+
+    assert [m.to for m in await _sent(mailer)] == [d.chairman.email]
+    chairman = await login_as(d.chairman)
+    items = (await chairman.get(f"{API}/notifications")).json()["items"]
+    alerts = [n for n in items if "urgent" in n["title"]]
+    assert len(alerts) == 1  # the app is the record: email can be off or lost
 
 
 async def test_chairman_is_emailed_when_an_urgent_issue_is_reopened(

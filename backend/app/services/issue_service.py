@@ -100,6 +100,10 @@ async def _validate_new_issue(
     return department, category
 
 
+def _is_urgent(issue: Issue, category: IssueCategory) -> bool:
+    return category.is_financial or issue.priority == IssuePriority.CRITICAL
+
+
 async def _email_chairman_if_urgent(
     db: AsyncSession,
     principal: Principal,
@@ -108,7 +112,7 @@ async def _email_chairman_if_urgent(
     chairmen: set[uuid.UUID],
 ) -> None:
     """Financial and critical issues reach the chairman by email, not only in the app."""
-    if not (category.is_financial or issue.priority == IssuePriority.CRITICAL):
+    if not _is_urgent(issue, category):
         return
     await email.queue_email(
         db,
@@ -243,9 +247,14 @@ def list_select() -> Select:
     )
 
 
+def room_label(room_number: str) -> str:
+    """'N4' reads "Room N4"; a number that is already a name ('Lab 1') stands alone."""
+    return room_number if " " in room_number else f"Room {room_number}"
+
+
 def to_list_item(row, settings: Settings) -> IssueListItem:
     issue, dept_code, category, building, floor, room, reporter = row
-    location = " · ".join(p for p in (building, floor, room and f"Room {room}") if p)
+    location = " · ".join(p for p in (building, floor, room and room_label(room)) if p)
     return IssueListItem(
         id=issue.id,
         issue_number=issue.issue_number,
@@ -383,8 +392,20 @@ async def update_issue(
     financial_after = {f: changes.get(f, getattr(issue, f)) for f in FINANCIAL_FIELDS}
     if not category.is_financial and any(v is not None for v in financial_after.values()):
         raise DomainValidationError("Financial details are only allowed for financial categories")
+    was_urgent = _is_urgent(issue, access.category)
     for field, value in changes.items():
         setattr(issue, field, value)
+    if not was_urgent and _is_urgent(issue, category):
+        chairmen = await notes.department_chairmen(db, issue.department_id)
+        notes.notify(
+            db,
+            chairmen,
+            actor_id=principal.id,
+            issue=issue,
+            title=f"{issue.issue_number} is now urgent",
+            message=f"This issue is now financial or critical: {issue.title}",
+        )
+        await _email_chairman_if_urgent(db, principal, issue, category, chairmen)
     await db.commit()
     return await get_issue_detail(db, settings, principal, issue_id)
 
