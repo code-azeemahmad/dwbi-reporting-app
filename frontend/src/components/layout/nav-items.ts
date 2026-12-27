@@ -1,6 +1,7 @@
 import {
   Bell,
   Building2,
+  ChartColumn,
   ClipboardList,
   FilePlus2,
   FolderKanban,
@@ -70,6 +71,7 @@ export function navItemsFor(me: Me | undefined): NavItem[] {
   }
   if (hasRole(me, "chairman", "system_admin")) {
     items.push({ href: "/issues", label: "All issues", icon: FolderKanban });
+    items.push({ href: "/analytics", label: "Analytics", icon: ChartColumn });
   }
   items.push({ href: "/notifications", label: "Notifications", icon: Bell });
   if (hasRole(me, "system_admin")) {

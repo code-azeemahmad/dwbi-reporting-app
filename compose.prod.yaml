@@ -28,6 +28,9 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       APP_PUBLIC_URL: ${PUBLIC_ORIGIN:?required}
+      # Optional: read-only login of a hosted data warehouse (postgresql+asyncpg://...).
+      # Empty: the analytics pages say they are unavailable; everything else works.
+      WAREHOUSE_DATABASE_URL: ${WAREHOUSE_DATABASE_URL:-}
     # Controlled, one-shot migration step; the API only starts after it succeeds.
     command: ["alembic", "upgrade", "head"]
     restart: "no"

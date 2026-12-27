@@ -39,6 +39,11 @@ A `Bearer` access token in the `Authorization` header is also accepted, for API 
 | Comments | `GET/POST /issues/{id}/comments` | Visibility; teachers see and post only `reporter_visible` comments |
 | Notifications | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{id}/read`, `PATCH /notifications/read-all` | Own notifications only |
 | Dashboards | `GET /dashboard/{teacher,management,chairman,admin}` | Matching role (`management` is the chairman's issue queue, `chairman` the analytics); data scoped to the caller's departments |
+| Analytics | `GET /analytics/{overview,classrooms,problems,performance,costs}` with filters `department_id`, `date_from`, `date_to`, `building`, `category_id`, `priority` | Chairman: own department only (403 for another). System admin: all. Teacher: 403 |
+| Analytics | `GET /analytics/filters` (choices for the filters), `GET /analytics/export/{table}` (CSV, same filters) | As above; tables that compare departments are for the system admin |
+| Analytics | `GET /analytics/departments`, `GET /analytics/pipeline` | System admin |
+
+Analytics read the data warehouse, not the live tables (ADR-019). `meta` in each report gives the date of the data and whether it includes sample data. Without a warehouse these routes answer 503 with code `analytics_unavailable`.
 
 ### Issue visibility (`issue_access.visible_issues_clause`)
 

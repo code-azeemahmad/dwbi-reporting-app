@@ -138,13 +138,10 @@ const NO_REFRESH_PATHS = [
 ];
 
 /**
- * Central API request helper. Sends cookies (HttpOnly auth), serialises JSON or FormData,
- * converts error envelopes into ApiError, and retries once after refreshing an expired session.
+ * Send a request with cookies (HttpOnly auth), serialising JSON or FormData. Retries once
+ * after refreshing an expired session; an error envelope becomes an ApiError.
  */
-export async function apiRequest<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+async function send(path: string, options: RequestOptions): Promise<Response> {
   const {
     method = "GET",
     body,
@@ -173,16 +170,36 @@ export async function apiRequest<T>(
     !NO_REFRESH_PATHS.some((p) => path.startsWith(p)) &&
     (await refreshSession())
   ) {
-    return apiRequest<T>(path, { ...options, skipAuthRefresh: true });
+    return send(path, { ...options, skipAuthRefresh: true });
   }
+  if (!response.ok) throw await toApiError(response);
+  return response;
+}
 
-  if (!response.ok) {
-    throw await toApiError(response);
-  }
-  if (response.status === 204) {
-    return undefined as T;
-  }
+/** Central helper for JSON endpoints. */
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const response = await send(path, options);
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+const DEFAULT_FILENAME = "download.csv";
+
+/** Fetch a file, with the name the server suggests for it. */
+export async function apiDownload(
+  path: string,
+  query?: RequestOptions["query"],
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await send(path, { query });
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1];
+  return {
+    blob: await response.blob(),
+    filename: filename ?? DEFAULT_FILENAME,
+  };
 }
 
 export const api = {

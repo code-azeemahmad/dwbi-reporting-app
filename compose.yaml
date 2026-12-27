@@ -48,6 +48,9 @@ services:
       # tables after every test and must never point at Supabase. Created on demand.
       TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}_test
       DELAY_THRESHOLD_DAYS: ${DELAY_THRESHOLD_DAYS:-7}
+      # Read-only login for the analytics pages. Without the password (or before the first
+      # pipeline run) only those pages are unavailable.
+      WAREHOUSE_DATABASE_URL: ${WAREHOUSE_READER_PASSWORD:+postgresql+asyncpg://warehouse_reader:${WAREHOUSE_READER_PASSWORD}@db:5432/warehouse}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}

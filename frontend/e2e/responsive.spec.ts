@@ -33,14 +33,29 @@ const PAGES: Record<Audience, () => string[]> = {
     "/notifications",
     "/account",
   ],
-  chairman: () => ["/dashboard", "/issues", `/issues/${issueId}`],
+  chairman: () => [
+    "/dashboard",
+    "/issues",
+    `/issues/${issueId}`,
+    "/analytics",
+    "/analytics?tab=classrooms",
+    "/analytics?tab=problems",
+  ],
   admin: () => [
     "/dashboard",
     "/admin/users",
     "/admin/organization",
     "/admin/categories",
+    "/analytics?tab=departments",
+    "/analytics?tab=performance",
+    "/analytics?tab=costs",
+    "/analytics?tab=pipeline",
   ],
 };
+
+// The limit grows with the list of pages, so adding a page cannot use it up.
+const SIGN_IN_MS = 60_000;
+const PER_PAGE_MS = 20_000;
 
 interface Overflow {
   pageScrollsSideways: boolean;
@@ -108,6 +123,7 @@ test.beforeAll(async () => {
 for (const width of WIDTHS) {
   for (const audience of Object.keys(PAGES) as Audience[]) {
     test(`${audience} pages fit at ${width}px`, async ({ page }, testInfo) => {
+      test.setTimeout(SIGN_IN_MS + PAGES[audience]().length * PER_PAGE_MS);
       await page.setViewportSize({ width, height: HEIGHT });
       if (audience !== "public") await signIn(page, audience);
       const problems: string[] = [];
@@ -115,7 +131,7 @@ for (const width of WIDTHS) {
         await page.goto(path);
         await page.waitForLoadState("networkidle");
         await expect(page.locator("h1").first()).toBeVisible();
-        const slug = path.replace(/[0-9a-f-]{36}/, "id").replace(/\//g, "_");
+        const slug = path.replace(/[0-9a-f-]{36}/, "id").replace(/[/?=]/g, "_");
         await page.screenshot({
           path: testInfo.outputPath(`${width}${slug}.png`),
           fullPage: true,

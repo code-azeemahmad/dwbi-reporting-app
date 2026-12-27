@@ -3,6 +3,7 @@
 #
 #   API      http://localhost:8001  local PostgreSQL database facility_issues_e2e
 #                                   (reset + demo-seeded each run), local file storage
+#            facility_issues_e2e_warehouse holds made-up analytics data
 #   Web      http://localhost:3001  production build of the frontend
 #   Browser  official Playwright image (Chromium + system libraries)
 #
@@ -74,6 +75,9 @@ docker compose run -d --rm --no-deps --name "$API_CONTAINER" \
     python scripts/e2e_reset_db.py
     alembic upgrade head
     python -m app.cli seed --demo
+    # A small warehouse of its own (facility_issues_e2e_warehouse) for the analytics pages.
+    WAREHOUSE_DATABASE_URL="$(PYTHONPATH=. python scripts/e2e_warehouse.py)"
+    export WAREHOUSE_DATABASE_URL
     exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
   ' >/dev/null
 

@@ -39,6 +39,17 @@ describe("navGroupsFor", () => {
   });
 });
 
+describe("analytics link", () => {
+  const hrefs = (role: RoleName) =>
+    navGroupsFor(user(role)).flatMap((g) => g.items.map((i) => i.href));
+
+  it("is shown to chairmen and administrators, never to teachers", () => {
+    expect(hrefs("chairman")).toContain("/analytics");
+    expect(hrefs("system_admin")).toContain("/analytics");
+    expect(hrefs("teacher")).not.toContain("/analytics");
+  });
+});
+
 describe("pageLabelFor", () => {
   const chairman = user("chairman");
 

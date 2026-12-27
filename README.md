@@ -180,6 +180,7 @@ Settings come from environment variables. [`.env.example`](.env.example) lists t
 | `DATABASE_URL` | No | Use an external database such as Supabase instead of the local one |
 | `CORS_ORIGINS` | No | Browser origins allowed to call the API |
 | `NEXT_PUBLIC_API_BASE_URL` | No | API address as seen by the browser |
+| `WAREHOUSE_READER_PASSWORD` | No | Lets the Analytics page read the data warehouse; without it only that page is unavailable |
 | `STORAGE_BACKEND` | No | `local` (default) or `supabase` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET` | With `supabase` storage | Supabase Storage connection; the secret key must stay on the server |
 | `SMTP_*` | No | Outgoing email; disabled while `SMTP_HOST` is empty |

@@ -15,6 +15,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import ACCOUNT_LIMIT_FACTOR, SlidingWindowRateLimiter
 from app.db.session import build_engine, build_sessionmaker, warm_pool
+from app.db.warehouse import Warehouse
 from app.services.email_service import build_mailer
 from app.services.email_service import drain as drain_email
 from app.services.storage import build_storage
@@ -30,6 +31,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = build_engine(settings)
         app.state.sessionmaker = build_sessionmaker(engine)
+        app.state.warehouse = Warehouse(
+            url.get_secret_value() if (url := settings.warehouse_database_url) else None
+        )
         # Remote connections take seconds to open; open them now, not on the first pages.
         warmup = (
             asyncio.create_task(warm_pool(engine, settings.db_pool_size))
@@ -44,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await asyncio.gather(warmup, return_exceptions=True)
             await drain_email()
             await app.state.storage.aclose()
+            await app.state.warehouse.dispose()
             await engine.dispose()
 
     is_production = settings.app_env == "production"
@@ -90,6 +95,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type"],
+        # Lets the web app read the name of a downloaded file.
+        expose_headers=["Content-Disposition"],
     )
     app.include_router(api_router, prefix=API_V1_PREFIX)
     return app

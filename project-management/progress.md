@@ -207,6 +207,14 @@ With this volume the chairman dashboard takes 2–4 s from the development machi
 
 Phase 12 (ADR-017). `docker compose --profile analytics run --rm analytics run` refreshes the lake, the lakehouse, the data vault and the star schema from the live database (read-only) in about 40 s; the first full copy took 6 minutes on a slow connection. Result: 6,000 issues, 34,585 status changes, 57,059 daily backlog rows and 5,494 work orders; 192 room versions for 174 rooms. Checked: all data tests passed; a repeat run added nothing to the vault; total, open, delayed and average days for Computer Science and Civil equal the application's chairman dashboards. Pipeline tests: 19 passed, ruff clean. Security and code review: no leaks; two high findings (corrected work orders, undone register corrections) and the medium ones fixed with tests. The backend, frontend and browser suites were not run: their code did not change.
 
+## Analytics dashboards (2026-12-27)
+
+Phase 13 (ADR-019). The Analytics page reads the data warehouse: a chairman sees their own department, the administrator the whole university, a teacher nothing. Reconciled with the live chairman dashboards for all 15 departments (total, open, delayed, average days, six-month trend): no differences.
+
+Verification: backend 518 passed, then the 71 analytics tests again after the last changes; ruff and `alembic check` clean; eslint, tsc and Prettier clean. Vitest: 201 of 204 passed in the full run; three existing tests hit the 5-second limit on the busy machine and passed with a longer one. Browser suite: all 54 tests passed, but over several runs, because other work overloaded the machine; two that failed on slow page loads then passed three times out of three. The responsive test's time limit now grows with its number of pages. Printed pages and phone screens checked by eye. Security and code review: no critical or high findings; one medium and seven low ones fixed.
+
+Not verified: a deployed setup, which needs a hosted warehouse.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

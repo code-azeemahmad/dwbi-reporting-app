@@ -209,10 +209,21 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Access: `warehouse_etl` owns everything; `warehouse_reader` (for the API) can only read `mart` and `audit`. Row-level security shows it no rows until the API sets a scope. That guards against a forgotten filter, not against a stolen login, which could set any scope.
 
 ### ADR-018: Sample data for the analytics demo
-- Status: Accepted (owner, 2026-12-27). ADR-019 (BI in code) is recorded with its phase.
+- Status: Accepted (owner, 2026-12-27).
 - Context: the data warehouse needs history to analyse, and the live database had no issues.
 - Decision: `python -m app.cli seed-sample` adds about 6,000 made-up issues over 18 months to the configured database, including the live one. Their status histories are checked against `workflow.check_transition` while they are generated. The assumptions (what breaks, when, how long repairs take) are in `backend/app/seed/sample/profiles.py`; they are invented, not measured.
 - Marking: the reporters are "Sample Teacher" accounts at `@sample.invalid`, deactivated and with an unknown password. That is the only thing that identifies a sample issue, so do not rename those accounts. Every description also says "Sample data".
 - Removal: `purge-sample` deletes the issues of those accounts, then the accounts. It stops if people changed a status, added comments or files, or marked a real issue as a duplicate of a sample one; `--force` overrides that. Issue numbers are not reused.
 - Two more sources, a room register and repair work orders, exist only as CSV files written by `export-sample-sources` (`backend/sample_sources/`, not in Git).
 - Consequences: chairmen see sample issues next to real ones until the purge. Purge before real use. `seed-sample` is refused when `APP_ENV` is `production`.
+
+### ADR-019: Business intelligence in code, inside the application
+- Status: Accepted (owner, 2026-12-27)
+- Context: the course project needs what Power BI offers, and the owner asked for a coded alternative. Metabase and Superset need a separate login, their own access rules and more memory than the development machine has.
+- Decision: an Analytics page in the application, drawn with the libraries already installed (Recharts, TanStack Query). No new dependency.
+  - Every measure and dimension is defined once in `backend/app/analytics/semantic_model.py`. Reports name them; `query_builder.py` turns the names into star-join SQL. No SQL comes from the browser.
+  - A chart that needs two facts queries each one and joins the results on shared dimensions (drill-across), so rows are never counted twice.
+- The warehouse is a second, optional connection (`WAREHOUSE_DATABASE_URL`). When it is empty or unreachable, only the analytics routes answer 503 (`analytics_unavailable`); everything else keeps using live data.
+- Access is checked twice: the service refuses a chairman any other department (403), and the warehouse's row-level security limits the query to the scope set for that request.
+- Nested-loop joins are switched off for these queries. Row-level security hides row estimates from the planner, which then chose nested loops: 2.4 s for the classroom report instead of 0.09 s.
+- Consequences: figures are as old as the last pipeline run, which every page states. The role dashboards still show live counts, so the two can differ until the next run.

@@ -16,6 +16,7 @@ Required coverage:
 - Comment visibility.
 - Notification recipient rules.
 - Dashboard aggregation and filters.
+- Analytics: allowed and denied on every route, row-level security, figures from a small made-up warehouse. `tests/warehouse_schema.sql` copies the structure of the real one; update it when `analytics/dbt/models/mart` changes.
 
 ## Frontend
 
@@ -38,6 +39,7 @@ Critical journeys:
 5. Reporter sees shared comments but not the chairman's private notes.
 6. Chairman views department analytics and filters.
 7. Admin manages organization structure and categories.
+8. Chairman and administrator use the Analytics page: tabs, filters, CSV, print, and no access for teachers.
 8. Cross-department access attempts are denied.
 9. Teacher takes a photo and a video with the in-app camera; the chairman plays the video.
 10. A new teacher finds their department by searching; a student email is offered none.

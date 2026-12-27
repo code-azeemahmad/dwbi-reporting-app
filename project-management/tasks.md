@@ -75,5 +75,11 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Separate logins, row-level security, run records.
 - [x] First runs on the live data; totals match the application's dashboards.
 
-## Phases 13–15 — Dashboards, BI explorer, presentation (planned)
+## Phase 13 — Analytics dashboards (approved 2026-12-27)
+- [x] Semantic model, reports and routes with department isolation (ADR-019).
+- [x] Analytics page for chairmen and the administrator.
+- [x] Figures reconciled with the live dashboards for all 15 departments.
+- [ ] **Deployment:** the page needs a hosted warehouse.
+
+## Phases 14–15 — BI explorer, presentation (planned)
 - [ ] See the roadmap. Each phase needs the owner's approval before it starts.

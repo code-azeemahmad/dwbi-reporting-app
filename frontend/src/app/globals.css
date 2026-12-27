@@ -220,3 +220,16 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Paper: charts are drawn for the width of the screen and are not redrawn for print, so
+ * wide ones are scaled to a portrait A4 page. --chart-width is set by TimeChart.
+ */
+@media print {
+  body {
+    background: #fff;
+  }
+  .recharts-responsive-container > div {
+    zoom: min(1, calc(620 / var(--chart-width, 620)));
+  }
+}

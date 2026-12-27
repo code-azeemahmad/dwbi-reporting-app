@@ -8,6 +8,7 @@ truncated after each test. Without TEST_DATABASE_URL those tests are skipped.
 import asyncio
 import os
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
@@ -47,6 +48,8 @@ def make_settings(**overrides: object) -> Settings:
         "supabase_secret_key": None,
         # Pinned for the same reason: tests must never send real email.
         "smtp_host": None,
+        # Pinned: only the analytics tests have a warehouse, and never the real one.
+        "warehouse_database_url": None,
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)
@@ -113,10 +116,15 @@ async def test_database_url() -> str:
 _KEEP_TABLES = {"roles"}  # reference data inserted by the migration
 
 
-@pytest.fixture
-async def app(test_database_url: str, tmp_path: Path) -> AsyncIterator[FastAPI]:
+@asynccontextmanager
+async def running_app(
+    database_url: str, tmp_path: Path, **overrides: object
+) -> AsyncIterator[FastAPI]:
+    """The app on the test database, whose tables are emptied afterwards."""
     application = create_app(
-        make_settings(database_url=test_database_url, local_storage_root=str(tmp_path / "objects"))
+        make_settings(
+            database_url=database_url, local_storage_root=str(tmp_path / "objects"), **overrides
+        )
     )
     async with application.router.lifespan_context(application):
         yield application
@@ -128,6 +136,12 @@ async def app(test_database_url: str, tmp_path: Path) -> AsyncIterator[FastAPI]:
         async with application.state.sessionmaker() as session:
             await session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
             await session.commit()
+
+
+@pytest.fixture
+async def app(test_database_url: str, tmp_path: Path) -> AsyncIterator[FastAPI]:
+    async with running_app(test_database_url, tmp_path) as application:
+        yield application
 
 
 @pytest.fixture

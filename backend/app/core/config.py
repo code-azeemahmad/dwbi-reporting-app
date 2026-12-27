@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     # Open the pool's connections in the background at start-up.
     db_pool_warmup: bool = True
 
+    # Data warehouse for the analytics pages (ADR-017): the read-only login. Optional;
+    # without it only those pages are unavailable.
+    warehouse_database_url: SecretStr | None = None
+
     # HTTP
     cors_origins: Annotated[list[str], NoDecode] = []
 
@@ -99,6 +103,15 @@ class Settings(BaseSettings):
     def require_async_driver(cls, value: str) -> str:
         if not value.startswith(ASYNC_DRIVER_PREFIX):
             raise ValueError(f"DATABASE_URL must start with '{ASYNC_DRIVER_PREFIX}'")
+        return value
+
+    @field_validator("warehouse_database_url")
+    @classmethod
+    def require_async_warehouse_driver(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None or not value.get_secret_value():
+            return None
+        if not value.get_secret_value().startswith(ASYNC_DRIVER_PREFIX):
+            raise ValueError(f"WAREHOUSE_DATABASE_URL must start with '{ASYNC_DRIVER_PREFIX}'")
         return value
 
     @field_validator("cors_origins", mode="before")

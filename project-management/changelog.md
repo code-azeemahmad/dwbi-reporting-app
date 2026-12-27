@@ -116,3 +116,7 @@
 ### Added (data warehouse, 2026-12-27)
 - `analytics/`: a pipeline from the application, a room register and repair work orders to a data lake, Delta lakehouse, data vault and star schema, with data tests, run records and row-level security (ADR-017).
 - `DELAY_THRESHOLD_DAYS` in `.env` now reaches the backend and the pipeline, so both use the same limit.
+
+### Added (analytics dashboards, 2026-12-27)
+- Analytics page: department reports for each chairman, university reports for the administrator, from the data warehouse (ADR-019). Filters, table view for each chart, CSV download, print layout and pipeline status.
+- `/api/v1/analytics` routes and the optional `WAREHOUSE_DATABASE_URL`.

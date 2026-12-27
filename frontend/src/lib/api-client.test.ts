@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ApiError,
+  apiDownload,
   apiRequest,
   buildUrl,
   refreshSession,
@@ -101,6 +102,47 @@ describe("apiRequest", () => {
       apiRequest("/auth/login", { method: "POST", body: {} }),
     ).rejects.toBeInstanceOf(ApiError);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("apiDownload", () => {
+  const file = () =>
+    new Response("Room,Issues\r\n", {
+      status: 200,
+      headers: { "Content-Disposition": 'attachment; filename="by-room.csv"' },
+    });
+
+  it("returns the file and the name the server gave it", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(file());
+
+    const result = await apiDownload("/analytics/export/by_room");
+
+    expect(result.filename).toBe("by-room.csv");
+    expect(result.blob.size).toBe("Room,Issues\r\n".length);
+  });
+
+  it("renews an expired session first, like every other request", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(401, {}))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(file());
+
+    await apiDownload("/analytics/export/by_room");
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("reports the server's error instead of saving it as a file", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(403, {
+        error: { code: "permission_denied", message: "No" },
+      }),
+    );
+
+    await expect(apiDownload("/analytics/export/x")).rejects.toMatchObject({
+      code: "permission_denied",
+    });
   });
 });
 
