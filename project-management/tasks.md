@@ -63,3 +63,12 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Camera screen, video uploads and playback, documentation.
 - [x] Live Supabase bucket accepts MP4 and WebM.
 - [ ] **Needs a person:** try it on a real Android phone and a real iPhone.
+
+## Phase 11 — Sample data (approved 2026-12-27)
+- [x] Generator, loader, removal command and CSV sources, with tests (ADR-018).
+- [x] Rehearsed on a throwaway local database.
+- [x] Loaded into the live database (backup taken first).
+- [ ] **Before real use:** run `purge-sample`.
+
+## Phases 12–15 — Warehouse, dashboards, BI explorer, presentation (planned)
+- [ ] See the roadmap. Each phase needs the owner's approval before it starts.

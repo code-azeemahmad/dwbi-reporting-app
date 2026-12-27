@@ -197,6 +197,12 @@ Live database updated the same day, after the owner resumed the paused Supabase 
 
 Not verified: a real Android phone or iPhone. Phones need the app on HTTPS, which waits for deployment.
 
+## Sample data (2026-12-27)
+
+Phase 11 (ADR-018). 6,000 made-up issues with 34,585 status changes from June 2025 to December 2026, loaded into the live database in 30 s after a schema backup (outside the repository) and a rehearsal on a local database. Checked live: 15 departments, no notifications created, the 60 sample teachers are inactive, and the Computer Science and Civil chairmen see 609 and 601 issues, their own only. Verification: backend 449 passed, ruff clean; after a final lint-only change the 17 sample data tests were rerun. Code review: no critical or high findings; two medium and two low ones fixed. Frontend and browser suites not run: no frontend or API change.
+
+With this volume the chairman dashboard takes 2–4 s from the development machine (many queries to a remote database). The warehouse dashboards of Phase 13 read a local database instead.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

@@ -188,3 +188,12 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Decision: a camera screen built on `getUserMedia`, canvas and `MediaRecorder`; no new dependency. Tap for a photo, hold for a video with sound, 15 seconds at most. Captures stay in memory and use the existing upload flow (ADR-P001) and limits: 10 MB per file, 10 files per issue. `<input capture>` is not used, because phones can save those pictures.
 - Formats: H.264 in MP4 where the browser can record it, otherwise WebM. Plain `video/mp4` is a last resort, because browsers without H.264 write VP9 into it, which plays without a picture in some players. Older iPhones may not play WebM; there is no server-side conversion.
 - Consequences: the camera needs HTTPS or `localhost`. The server checks type and size but not length. Existing Supabase buckets need `init-storage` once to accept videos.
+
+### ADR-018: Sample data for the analytics demo
+- Status: Accepted (owner, 2026-12-27). ADR-017 (warehouse) and ADR-019 (BI in code) are recorded with their phases.
+- Context: the data warehouse needs history to analyse, and the live database had no issues.
+- Decision: `python -m app.cli seed-sample` adds about 6,000 made-up issues over 18 months to the configured database, including the live one. Their status histories are checked against `workflow.check_transition` while they are generated. The assumptions (what breaks, when, how long repairs take) are in `backend/app/seed/sample/profiles.py`; they are invented, not measured.
+- Marking: the reporters are "Sample Teacher" accounts at `@sample.invalid`, deactivated and with an unknown password. That is the only thing that identifies a sample issue, so do not rename those accounts. Every description also says "Sample data".
+- Removal: `purge-sample` deletes the issues of those accounts, then the accounts. It stops if people changed a status, added comments or files, or marked a real issue as a duplicate of a sample one; `--force` overrides that. Issue numbers are not reused.
+- Two more sources, a room register and repair work orders, exist only as CSV files written by `export-sample-sources` (`backend/sample_sources/`, not in Git).
+- Consequences: chairmen see sample issues next to real ones until the purge. Purge before real use. `seed-sample` is refused when `APP_ENV` is `production`.

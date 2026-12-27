@@ -109,3 +109,6 @@
 - "Add instant photo": tap for a photo, hold for a video of up to 15 seconds. Captures upload at once and are not saved on the phone (ADR-016). Uploads accept MP4 and WebM, and the issue page plays videos.
 - `init-storage` also updates the allowed file types of an existing bucket.
 - The browser warns before a reload or closed tab loses attached files that were not submitted yet; previews survive leaving the form and coming back.
+
+### Added (sample data, 2026-12-27)
+- `seed-sample`, `export-sample-sources` and `purge-sample` commands: 18 months of made-up issues, a room register and repair work orders for the analytics demo (ADR-018).

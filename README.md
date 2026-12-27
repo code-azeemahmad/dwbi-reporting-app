@@ -160,6 +160,9 @@ To sign in as system administrator, use your `SEED_ADMIN_EMAIL` and `SEED_ADMIN_
 docker compose logs -f backend                                # follow the API logs
 docker compose exec backend alembic upgrade head              # apply migrations
 docker compose exec backend python -m app.cli cleanup-uploads # delete expired, unattached uploads
+docker compose exec backend python -m app.cli seed-sample           # add 6,000 made-up issues (ADR-018)
+docker compose exec backend python -m app.cli export-sample-sources # write the CSV files that go with them
+docker compose exec backend python -m app.cli purge-sample          # remove the made-up issues again
 docker compose down                                           # stop the stack and keep its data
 ```
 

@@ -33,3 +33,6 @@ npm-debug.log*
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Generated sample CSV sources (python -m app.cli export-sample-sources)
+backend/sample_sources/
