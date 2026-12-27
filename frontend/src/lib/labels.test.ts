@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isReopen, transitionLabel } from "./labels";
+import { isReopen, roomLabel, transitionLabel } from "./labels";
 
 describe("transitionLabel", () => {
   it("uses the normal verb for forward transitions", () => {
@@ -20,5 +20,12 @@ describe("isReopen", () => {
     expect(isReopen("resolved", "under_review")).toBe(true);
     expect(isReopen("submitted", "under_review")).toBe(false);
     expect(isReopen("resolved", "closed")).toBe(false);
+  });
+});
+
+describe("roomLabel", () => {
+  it("does not repeat the kind of room", () => {
+    expect(roomLabel("N4")).toBe("Room N4");
+    expect(roomLabel("Lab 1")).toBe("Lab 1");
   });
 });

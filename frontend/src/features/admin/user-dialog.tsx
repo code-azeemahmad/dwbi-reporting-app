@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -55,6 +56,11 @@ export function UserDialog({
   if (roles.length === 0) problems.push("Add at least one role");
   if (roles.some((r) => r.role !== "system_admin" && !r.department_id))
     problems.push("Departmental roles need a department");
+  const departmentIds = roles
+    .filter((r) => r.role !== "system_admin")
+    .flatMap((r) => r.department_id ?? []);
+  if (new Set(departmentIds).size > 1)
+    problems.push("A user belongs to one department");
 
   const setRole = (i: number, patch: Partial<RoleGrantInput>) =>
     setRoles((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -139,20 +145,21 @@ export function UserDialog({
                   ))}
                 </NativeSelect>
                 {r.role !== "system_admin" && (
-                  <NativeSelect
+                  <Combobox
                     aria-label={`Department for role ${i + 1}`}
                     value={r.department_id ?? ""}
-                    onChange={(e) =>
-                      setRole(i, { department_id: e.target.value || null })
+                    onChange={(id) => setRole(i, { department_id: id })}
+                    options={
+                      departments.data?.map((d) => ({
+                        value: d.id,
+                        label: d.name,
+                      })) ?? []
                     }
-                  >
-                    <option value="">Select department</option>
-                    {departments.data?.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                    placeholder="Select department"
+                    searchPlaceholder="Search departments"
+                    emptyText="No department found"
+                    className="min-w-0"
+                  />
                 )}
                 <Button
                   variant="ghost"
@@ -172,7 +179,11 @@ export function UserDialog({
               onClick={() =>
                 setRoles((prev) => [
                   ...prev,
-                  { role: "teacher", department_id: null },
+                  {
+                    role: "teacher",
+                    department_id:
+                      prev.find((r) => r.department_id)?.department_id ?? null,
+                  },
                 ])
               }
             >

@@ -15,7 +15,12 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useMe } from "@/features/auth/api";
 import { ApiError, errorMessage } from "@/lib/api-client";
-import { formatDateTime, PRIORITIES, PRIORITY_LABELS } from "@/lib/labels";
+import {
+  formatDateTime,
+  PRIORITIES,
+  PRIORITY_LABELS,
+  roomLabel,
+} from "@/lib/labels";
 import type {
   IssueDetail as Issue,
   IssueImage,
@@ -80,7 +85,7 @@ function location(issue: Issue): string {
   const parts = [
     issue.building?.name,
     issue.floor?.name,
-    issue.room && `Room ${issue.room.name}`,
+    issue.room && roomLabel(issue.room.name),
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : "Department-wide";
 }

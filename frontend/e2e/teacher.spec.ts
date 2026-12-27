@@ -95,6 +95,34 @@ test.describe("Teacher", () => {
     await expect(page.getByText(lightingText)).toBeVisible();
   });
 
+  test("reports a problem in a first-floor computer lab", async ({ page }) => {
+    const title = uniqueTitle("Lab PCs offline");
+    await signIn(page, "teacher");
+    await page.goto("/issues/new");
+    await page.getByLabel("Category").selectOption({ label: "Other" });
+    await page.getByLabel("Title").fill(title);
+    await page.getByLabel("Description").fill("Three computers have no power.");
+    await page
+      .getByLabel("Department", { exact: true })
+      .selectOption({ label: DEMO_DEPARTMENT });
+    await page
+      .getByLabel("Building", { exact: true })
+      .selectOption({ label: "CS Labs" });
+    await page
+      .getByLabel("Floor", { exact: true })
+      .selectOption({ label: "First Floor" });
+    const room = page.getByLabel("Room (optional)");
+    await expect(room.locator("option")).toHaveCount(3);
+    await room.selectOption({ label: "Lab 3" });
+    await page.getByRole("button", { name: "Submit issue" }).click();
+
+    await expect(page).toHaveURL(/\/issues\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(
+      page.getByText("CS Labs · First Floor · Lab 3", { exact: true }),
+    ).toBeVisible();
+  });
+
   test("sees the status of their own report change", async ({ page }) => {
     const teacher = await apiAs("teacher");
     const issue = await createIssue(teacher, uniqueTitle("Broken chair"));

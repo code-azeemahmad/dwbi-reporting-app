@@ -85,9 +85,9 @@ test("critical issue travels from teacher to chairman and back", async ({
   const chairman = await personaPage(browser, "chairman");
   await nav(chairman, "Notifications");
   await chairman
-    .getByRole("link", { name: /^New issue/ })
+    .getByRole("listitem")
     .filter({ hasText: title })
-    .first()
+    .getByRole("link", { name: /^New issue/ })
     .click();
   await expect(chairman).toHaveURL(new RegExp(`/issues/${issueId}$`));
   await expect(chairman.getByRole("heading", { name: title })).toBeVisible();

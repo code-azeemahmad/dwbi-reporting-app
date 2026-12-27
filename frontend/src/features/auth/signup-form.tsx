@@ -4,15 +4,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, MailCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import type { CodeSent, SignupDepartment } from "@/types/api";
 
 import { CodeInput, PasswordInput, ResendCodeButton } from "./account-fields";
@@ -72,7 +72,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-/** Help text under the department select, by lookup state. */
+/** Help text under the department field, by lookup state. */
 export function departmentHint(
   email: string,
   state: { fetching: boolean; failed: boolean; options?: SignupDepartment[] },
@@ -117,11 +117,16 @@ function DetailsStep({
     options: lookup.data,
   });
 
-  // One matching department: choose it, so the teacher has nothing to pick.
-  const { setValue } = form;
+  // One matching department: choose it, so the teacher has nothing to pick. Drop a choice
+  // that a changed email no longer allows, or it would be submitted unseen.
+  const { getValues, setValue } = form;
+  const accepted = lookup.data;
   useEffect(() => {
+    if (!accepted) return;
     if (onlyOption) setValue("department_id", onlyOption);
-  }, [onlyOption, setValue]);
+    else if (!accepted.some((d) => d.id === getValues("department_id")))
+      setValue("department_id", "");
+  }, [accepted, onlyOption, getValues, setValue]);
 
   const onSubmit = form.handleSubmit((values) =>
     signup.mutate(
@@ -180,27 +185,30 @@ function DetailsStep({
       </div>
       <div className="space-y-2">
         <Label htmlFor={fieldId("department_id")}>Department</Label>
-        <NativeSelect
-          id={fieldId("department_id")}
-          disabled={options.length === 0}
-          aria-invalid={!!errors.department_id}
-          aria-describedby={
-            [
-              hint && fieldId("department-hint"),
-              errors.department_id && fieldId("department-error"),
-            ]
-              .filter(Boolean)
-              .join(" ") || undefined
-          }
-          {...form.register("department_id")}
-        >
-          <option value="">Choose your department</option>
-          {options.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </NativeSelect>
+        <Controller
+          control={form.control}
+          name="department_id"
+          render={({ field }) => (
+            <Combobox
+              {...field}
+              id={fieldId("department_id")}
+              options={options.map((d) => ({ value: d.id, label: d.name }))}
+              placeholder="Choose your department"
+              searchPlaceholder="Search departments"
+              emptyText="No department found"
+              disabled={options.length === 0}
+              aria-invalid={!!errors.department_id}
+              aria-describedby={
+                [
+                  hint && fieldId("department-hint"),
+                  errors.department_id && fieldId("department-error"),
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+            />
+          )}
+        />
         {hint && (
           <p
             id={fieldId("department-hint")}

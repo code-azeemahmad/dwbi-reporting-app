@@ -28,6 +28,11 @@ export const STATUS_ORDER: IssueStatus[] = [
   "duplicate",
 ];
 
+/** "N4" reads "Room N4"; a number that is already a name ("Lab 1") stands alone. */
+export function roomLabel(roomNumber: string): string {
+  return roomNumber.includes(" ") ? roomNumber : `Room ${roomNumber}`;
+}
+
 export const PRIORITY_LABELS: Record<IssuePriority, string> = {
   low: "Low",
   medium: "Medium",

@@ -26,7 +26,7 @@ export const PNG = Buffer.from(
 );
 
 export const DEMO_DEPARTMENT = "Computer Science Department";
-export const DEMO_BUILDING = "CSE Building";
+export const DEMO_BUILDING = "CS Lecture Theatres";
 
 export const NOT_FOUND_MESSAGE =
   "This issue does not exist or you do not have access to it.";
