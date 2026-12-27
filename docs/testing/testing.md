@@ -11,6 +11,7 @@ Required coverage:
 - Image presign, completion, ownership, and access checks.
 - Status transition matrix and mandatory rejection/duplicate reasons.
 - One chairman per department and one department per user.
+- Reports reach only the reporter's own chairman, checked across all 15 seeded departments (`test_reporting_isolation.py`).
 - The three-roles migration on a database with old roles and assigned issues.
 - Comment visibility.
 - Notification recipient rules.
@@ -67,7 +68,7 @@ running. Failure traces and screenshots go to `frontend/test-results/`, the HTML
 
 | Suite | Location | Command |
 |---|---|---|
-| Backend unit + integration (411 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
+| Backend unit + integration (412 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
 | Status transition matrix (every role × status × target) | `backend/tests/test_workflow_matrix.py` | included above |
 | Security regressions | `backend/tests/test_security_regressions.py` | included above |
 | API journey smoke test (demo seed required) | `backend/scripts/smoke_test.py` | `docker compose exec -T backend python scripts/smoke_test.py` |
