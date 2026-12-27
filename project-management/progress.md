@@ -185,8 +185,15 @@ Fix found on the way: one missing stored file made the whole photo list of its i
 
 Follow-up (owner): `.mcp.json` now targets the Mumbai project (`pgsejvoossbvogcklhqh`); the open MCP session needs a reconnect (`/mcp`) to pick it up. Test issue CSE-2026-00001 (the one with the lost photo) deleted at the owner's request with its assignment, photo record, history and notifications (cascade) and its upload record. Response times on Mumbai (5 calls each, officer, warm): median 0.36–0.46 s for profile, categories, departments, buildings and unread count; issue list median 0.86 s; occasional slow calls up to 1.3–2.6 s from network variation.
 
+## University-wide rollout (2026-12-27)
+
+At the owner's request the application covers 15 departments with three roles (ADR-014, ADR-015). Code, seed, sign-up search and documentation are done. Verification: backend 411 passed, ruff and `alembic check` clean; Vitest 135 passed, eslint and tsc clean; browser suite 44 passed on a fresh database. Security and code reviews: no critical findings; the high one is the student email domain on the live database, handled in the live step below.
+
+**Live database not migrated.** The Supabase project `pgsejvoossbvogcklhqh` was unreachable on 2026-12-27 (no DNS record for its API; the pooler answers "tenant/user not found"), so it is paused or deleted. Once it is back: back up the `dwbi_project` schema, check for users with roles in two departments and for student-email accounts, migrate, run `seed --demo`, then through the admin UI rename the Computer Science building and floors, add CS Labs and remove `student.uet.edu.pk`. The seed never changes the existing Computer Science department, so these last steps are needed.
+
 ## Awaiting owner decision
 
+0. Supabase: restore the paused project, or name a new one.
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
 2. Repository name `dwbi-reporting-app` vs the documented product name.
 3. Optional: revoke `EXECUTE` on `public.rls_auto_enable()` (SQL above).

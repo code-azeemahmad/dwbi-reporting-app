@@ -6,29 +6,25 @@
 
 ## Problem
 
-Facility problems are currently reported informally. Management lacks a centralized record for evidence, review, assignment, discussion, and resolution tracking.
+Facility problems are currently reported informally. Management lacks a centralized record for evidence, review, discussion, and resolution tracking.
 
 ## Vision
 
-Provide a secure, auditable platform where teachers report facility issues with photographs and authorized department management reviews, assigns, tracks, and resolves them.
+Provide a secure, auditable platform where teachers report facility issues with photographs and each department's chairman reviews, tracks, and resolves them.
 
 ## Initial deployment and scalability
 
-- Initial users: Computer Science Department.
-- Initial physical environment: two-story building with 12 rooms.
-- Future requirement: multiple departments and buildings.
+- University-wide since 2026-12-27 (ADR-015): 15 departments, each with one chairman.
+- Computer Science has two buildings: lecture theatres (N1–N6 ground floor, N7–N12 first floor) and labs (Lab 1–2 ground floor, Lab 3–4 first floor). The other departments start with placeholder rooms.
 - The initial values are seed/configuration data, not hardcoded application assumptions.
 
 ## User roles
 
 ### Teacher / Reporter
-Can authenticate, create reports, upload multiple photographs, view own reports, track status, read reporter-visible comments, and receive relevant notifications. Cannot see other teachers' private reports by default.
-
-### Convenience Officer
-Can review department issues, inspect evidence, approve/reject with reasons, identify duplicates, set priority, assign maintenance staff, update progress, comment, inspect history, and mark completed work resolved.
+Belongs to one department. Can authenticate, create reports, upload multiple photographs, view own reports, track status, read reporter-visible comments, and receive relevant notifications. Cannot see other teachers' private reports by default.
 
 ### Chairman
-Has department-wide oversight, dashboards, filters, issue/evidence/history visibility, management discussions, internal comments, approval of high-priority or financial requests where required, and monitoring of delayed/unresolved issues.
+One per department. Handles every issue in the department: inspects evidence, approves/rejects with reasons, identifies duplicates, sets priority, starts and resolves work, and closes issues. Also has dashboards, filters, history, private notes, and monitoring of delayed/unresolved issues, and can report issues.
 
 ### System Administrator
 Manages users, departments, buildings, floors, rooms, categories, roles, user-department associations, and system settings; has system-wide visibility.
@@ -36,7 +32,7 @@ Manages users, departments, buildings, floors, rooms, categories, roles, user-de
 ## Issue lifecycle
 
 Normal flow:
-`Submitted → Under Review → Approved → Assigned → In Progress → Resolved → Closed`
+`Submitted → Under Review → Approved → In Progress → Resolved → Closed`
 
 Exceptional outcomes:
 `Rejected`, `Duplicate`
@@ -53,9 +49,9 @@ Categories are database-configured and administratively manageable. Financial is
 
 - Login and role-specific dashboard.
 - Teacher issue creation and My Reports.
-- Issue detail with gallery, comments, history, and assignments.
-- Officer review and assignment workflow.
-- Chairman analytics and oversight.
+- Issue detail with gallery, comments, and history.
+- Chairman review workflow, analytics and oversight.
+- Sign-up with a searchable department list, for staff emails only.
 - Administrator configuration screens.
 - In-app notifications.
 
@@ -70,11 +66,11 @@ Categories are database-configured and administratively manageable. Financial is
 
 - Teachers can submit complete reports with multiple successfully uploaded images.
 - Unauthorized users cannot access another reporter's private report or another department's data.
-- Officers can review, assign, and track issues with auditable transitions.
-- Chairman can view department-level statistics and unresolved/delayed issues.
+- Chairmen can review, progress, and close their department's issues with auditable transitions.
+- Chairmen can view department-level statistics and unresolved/delayed issues.
 - Administrators can configure organizational locations and categories.
 - The application passes agreed automated tests and can be deployed with private S3 storage and HTTPS.
 
 ## Open product decisions
 
-The supplied specification does not fully define: maintenance-staff account/role lifecycle, exact financial approval thresholds, duplicate matching rules, SLA/delay calculation, issue-number format, refresh-token persistence model, and detailed notification recipient matrix. Resolve these before implementing the affected workflows.
+The supplied specification does not fully define: exact financial approval thresholds, duplicate matching rules, SLA/delay calculation, issue-number format, refresh-token persistence model, and detailed notification recipient matrix. Resolve these before implementing the affected workflows.

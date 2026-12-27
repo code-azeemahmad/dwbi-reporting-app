@@ -82,11 +82,11 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Decision: A short-lived JWT access token (15 min) and an opaque refresh token (7 days), both in HttpOnly, SameSite=Lax cookies (Secure in production). Refresh tokens are stored as SHA-256 hashes in `refresh_tokens` with a `family_id`. Each refresh rotates the token; reusing a rotated token revokes the whole family. Logout revokes the presented token. State-changing requests must carry an allowed `Origin` (CSRF defence in addition to SameSite).
 
 ### ADR-P003 → Accepted: Maintenance staff is a fifth, department-scoped role
-- Status: Accepted (owner, 2026-12-08)
+- Status: Superseded by ADR-014 (2026-12-27)
 - Decision: Role `maintenance_staff`. Maintenance staff can sign in, see only issues currently assigned to them (a reassigned staff member loses access, including to internal comments), comment on them (internal visibility), and move them Assigned → In Progress → Resolved.
 
 ### ADR-P004 → Accepted: Financial approval
-- Status: Accepted (owner, 2026-12-08)
+- Status: Superseded by ADR-014 (2026-12-27)
 - Decision: Issues in a category flagged `is_financial`, and issues with priority `critical`, can be approved (Under Review → Approved) only by the Chairman. Other issues can be approved by the Convenience Officer or the Chairman. No monetary thresholds are implemented.
 - Guard (security review, 2026-12-07): once an issue requires chairman approval, only the Chairman may lower its priority from `critical` or move it to a non-financial category. Otherwise an officer could downgrade the issue and approve it alone (error code `chairman_approval_required`).
 
@@ -95,7 +95,8 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Decision: Notification rows are written in the same database transaction as the triggering change. No outbox or worker. Email is sent after commit (ADR-011).
 
 ### ADR-006 → Accepted: Status transition matrix
-- Status: Accepted (owner, 2026-12-08)
+- Status: Superseded by ADR-014 (2026-12-27)
+
 | From | To | Allowed roles | Reason required |
 |---|---|---|---|
 | submitted | under_review | officer, chairman | no |
@@ -111,7 +112,7 @@ The project owner authorized autonomous implementation of all phases and asked t
 - System administrators manage configuration and have read-only system-wide issue visibility; they do not drive the workflow.
 
 ### ADR-007 → Accepted: Other open product details
-- Status: Accepted (owner, 2026-12-08)
+- Status: Accepted (owner, 2026-12-08); roles in several departments superseded by ADR-015
 - Issue number: `{DEPARTMENT_CODE}-{YEAR}-{NNNNN}`, sequential per department and year (row-locked counter table).
 - Categories are global (not per department).
 - A user may hold roles in several departments (`user_roles.department_id`); the system administrator role has a null department (system-wide).
@@ -161,3 +162,22 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Remaining floor: three round-trips per request (transaction start with the sign-in check, the query, transaction end). Only placing the backend near the database removes it: in production, run the backend in the database's region; for fast local development, use the local Postgres in Docker.
 - Query time limit: a statement with no reply fails after `DB_COMMAND_TIMEOUT_SECONDS` (30) in the app and 600 s in migrations. Without it, a network drop between the development machine and Supabase left `alembic upgrade head` (and so the backend start-up) waiting forever.
 - Follow-up (owner, 2026-12-08): the database moved to a new Supabase project in `ap-south-1` (Mumbai). Schema built with the existing migrations; all `dwbi_project` rows copied and row counts compared. Measured from the development machine: query round-trip 111–213 ms (median 206 ms; the route varies), warm request about 0.44 s inside the backend (was 0.58 s on Tokyo).
+
+## Decisions from the owner, 2026-12-27
+
+### ADR-014: Three roles and a shorter lifecycle
+- Status: Accepted (owner, 2026-12-27). Supersedes ADR-P003, ADR-P004 and ADR-006, and the officer and assignment parts of ADR-009 and ADR-011.
+- Decision: The only roles are system administrator, teacher and chairman. The convenience officer and maintenance roles, their grants and the assignment feature are removed. The chairman handles every issue of the department.
+- Lifecycle: `submitted → under_review → approved → in_progress → resolved → closed`, plus `rejected`, `duplicate` and reopening. The matrix is in `docs/workflows/issue-lifecycle.md`. The chairman can name the electrician or plumber in the optional note when starting work.
+- The chairman approves everything, so there is no separate approval rule for financial and critical issues. Instead the chairman is emailed when such an issue is submitted or reopened, or when a report becomes financial or critical (that last case also creates an in-app notification).
+- Internal comments are now private notes that the chairman and administrators can read.
+- Migration `c3a9f1d27b60`: issues in `assigned` return to `approved` with a history row; `issue_assignments` is dropped; accounts left without a role are deactivated, not deleted. It stops if a department has two chairmen. The downgrade restores the structure, not the deleted rows, so take a backup first.
+- Trade-off: one person handles all of a department's issues. If that is too much, add a helper role back.
+
+### ADR-015: University-wide data, one chairman per department
+- Status: Accepted (owner, 2026-12-27)
+- Decision: The seed holds 15 departments. A teacher or chairman belongs to one department (API validation), and a department has at most one chairman (partial unique index). To hand over, change the old chairman's role, then appoint the new one. The admin dashboard counts active departments without a chairman, because nobody can handle issues there.
+- Sign-up accepts only `uet.edu.pk`. `student.uet.edu.pk` was removed because every sign-up becomes a teacher.
+- The department list uses a searchable combobox built on `cmdk` (new dependency, MIT), which provides the keyboard and screen-reader behaviour.
+- Rooms outside Computer Science and the chairman accounts are placeholders. The demo chairmen share one password and must be replaced before real use.
+- Department codes appear in issue numbers (`CIV-2026-00001`), so correct them before issues are reported.

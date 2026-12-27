@@ -31,7 +31,7 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 
 - Implement RBAC in FastAPI.
 - Scope roles to departments where applicable.
-- Enforce department isolation in every issue, comment, image, assignment, notification, and dashboard query.
+- Enforce department isolation in every issue, comment, image, notification, and dashboard query.
 - Teacher/reporters see their own reports by default.
 - Do not trust frontend route guards or client-provided role/department identifiers.
 - Prevent IDOR and privilege escalation.
@@ -86,7 +86,7 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 ## Auditability
 
 - Record status history with actor, old/new status, timestamp, reason.
-- Preserve relevant assignment and administrative history.
+- Preserve relevant administrative history.
 - Restrict internal comments from reporters.
 - Log security-relevant events without logging secrets or private image URLs.
 
@@ -94,7 +94,7 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 
 - Cross-department issue access denied.
 - Teacher cannot read another teacher's private report.
-- Unauthorized role cannot approve/reject/assign/close.
+- Unauthorized role cannot approve/reject/close.
 - Internal comments hidden from reporters.
 - Presigned URL cannot be issued for unauthorized issue.
 - Upload completion cannot attach another user's object.

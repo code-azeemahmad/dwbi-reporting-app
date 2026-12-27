@@ -1,10 +1,10 @@
 # University Facility & Classroom Issue Management System
 
-A web application for reporting, reviewing, assigning and resolving facility problems in university departments.
+A web application for reporting, reviewing and resolving facility problems across a university's departments.
 
-Teachers report an issue with photographs. The department's management reviews it, approves it and assigns it to maintenance staff, and everyone involved can follow it until it is closed. Every status change is recorded with who made it, when and why.
+Teachers report an issue with photographs. Their department's chairman reviews it, approves it and sees the repair through, and the teacher can follow it until it is closed. Every status change is recorded with who made it, when and why.
 
-The first deployment targets a Computer Science department, but departments, buildings, floors, rooms and issue categories are all configured in the application rather than in code.
+The seed data covers 15 departments. Departments, buildings, floors, rooms and issue categories are all configured in the application rather than in code.
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688)
@@ -29,24 +29,22 @@ The first deployment targets a Computer Science department, but departments, bui
 ## Features
 
 - **Issue reporting:** location, category, priority and up to 10 photographs per issue, with ready-made report text for each category.
-- **Review and assignment:** approve, reject, mark as duplicate, assign to maintenance staff, and reopen resolved or closed issues.
-- **Chairman approval:** financial requests and critical issues can only be approved by the chairman. Financial requests can carry cost details and PDF supporting documents.
-- **Discussion:** comments are either internal to staff or visible to the reporter.
+- **Review:** the chairman approves, rejects, marks as duplicate, starts and closes work; resolved or closed issues can be reopened.
+- **Urgent issues:** the chairman is emailed about financial requests and critical issues. Financial requests can carry cost details and PDF supporting documents.
+- **Discussion:** comments are either visible to the reporter or private notes for the chairman and administrators.
 - **Dashboards:** role-specific views of status, priority, category, room, six-month trend, delayed issues and average resolution time. Every chart also has a table view.
 - **Notifications:** in-app for workflow events, with optional email over SMTP.
-- **Accounts:** teacher sign-up with a verified university email, password reset, and a page to review and end active sessions.
+- **Accounts:** teacher sign-up with a verified staff email and a searchable department list, password reset, and a page to review and end active sessions.
 - **Administration:** departments, buildings, floors, rooms, categories, users and roles.
 
 ## Roles
 
-Apart from the system administrator, roles are granted per department, and one user can hold roles in several departments.
+Teachers and chairmen belong to one department. Each department has at most one chairman.
 
 | Role | What they can do |
 |---|---|
 | Teacher | Report issues and follow their own reports. Cannot see other teachers' reports. |
-| Convenience officer | Review, prioritise, approve, reject and assign the department's issues. |
-| Chairman | Everything the officer can do, plus approval of financial and critical issues and department-wide oversight. |
-| Maintenance staff | See the issues currently assigned to them, comment, and move them to in progress and resolved. |
+| Chairman | Handle every issue in their department from review to closing, see its dashboards, and report issues. |
 | System administrator | Manage organisation data, categories and users. Has read-only access to issues in all departments. |
 
 ## Issue lifecycle
@@ -59,8 +57,7 @@ stateDiagram-v2
     [*] --> Submitted
     Submitted --> UnderReview
     UnderReview --> Approved
-    Approved --> Assigned
-    Assigned --> InProgress
+    Approved --> InProgress
     InProgress --> Resolved
     Resolved --> Closed
 
@@ -73,7 +70,7 @@ stateDiagram-v2
     Closed --> UnderReview: reopen
 ```
 
-Rejecting, marking as duplicate and reopening require a reason. The backend checks each transition against the user's role; the full matrix is ADR-006 in the [architecture decisions](docs/architecture/decisions.md).
+Rejecting, marking as duplicate and reopening require a reason. The backend checks each transition against the user's role; the full matrix is ADR-014 in the [architecture decisions](docs/architecture/decisions.md).
 
 ## Architecture
 
@@ -146,14 +143,13 @@ With local storage, the backend itself serves the signed URLs.
 
 ### Demo accounts
 
-All demo accounts use the password you set in `SEED_DEMO_PASSWORD`. The seed command refuses to create them in production.
+All demo accounts use the password you set in `SEED_DEMO_PASSWORD`; replace them with real accounts before real use. The seed command refuses to create them in production.
 
 | Email | Role |
 |---|---|
 | `teacher@example.edu`, `teacher2@example.edu` | Teacher |
-| `officer@example.edu` | Convenience officer |
-| `chairman@example.edu` | Chairman |
-| `maintenance@example.edu` | Maintenance staff |
+| `chairman@example.edu` | Chairman of Computer Science |
+| `chairman.<code>@example.edu`, e.g. `chairman.civ@example.edu` | Chairman of each other department |
 
 To sign in as system administrator, use your `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.
 
@@ -283,6 +279,7 @@ The features described above are implemented and covered by automated tests. The
 
 Outstanding work:
 
+- Replace the placeholder rooms and demo chairmen with the real ones.
 - Choose and provision hosting, DNS and TLS certificates.
 - Configure an SMTP service for email.
 - Add a shared rate-limit store before running more than one backend worker.

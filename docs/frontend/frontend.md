@@ -10,7 +10,7 @@ Next.js, TypeScript, Tailwind CSS, shadcn/ui, React Hook Form, Zod, TanStack Que
 - `src/components/ui/`: shadcn/ui primitives.
 - `src/components/layout/`: shared shell/navigation.
 - `src/components/issues/`, `forms/`, `dashboard/`, `shared/`.
-- `src/features/`: auth, issues, comments, assignments, notifications, dashboard.
+- `src/features/`: auth, issues, comments, notifications, dashboard.
 - `src/lib/`: API client, auth helpers, utilities, validation.
 - `src/hooks/`, `src/types/`.
 

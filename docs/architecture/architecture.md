@@ -8,7 +8,7 @@ Use a **modular monolith** with a Next.js frontend and a FastAPI backend backed 
 
 - Browser: Next.js UI, form validation, query/cache state, direct S3 upload using short-lived presigned URLs.
 - API: FastAPI versioned REST API (`/api/v1`), authentication, authorization, validation, orchestration.
-- Domain/service layer: issue lifecycle, assignment, comments, notifications, dashboards, organization configuration, image workflow.
+- Domain/service layer: issue lifecycle, comments, notifications, dashboards, organization configuration, image workflow.
 - Persistence: PostgreSQL through SQLAlchemy 2.0 async; Alembic migrations.
 - Object storage: private S3 bucket for image objects; database stores metadata and keys.
 - Deployment: Docker/Compose locally; EC2, Nginx, HTTPS for initial deployment.
@@ -43,7 +43,6 @@ For new issue creation, define a safe draft/upload-session strategy so image obj
 - Issue reporting and lifecycle
 - Image storage
 - Comments and discussion
-- Assignment
 - Notifications
 - Dashboards/analytics
 - Administration
@@ -64,11 +63,11 @@ Use route groups and feature modules. Shared layout/components should serve role
 
 ## Data isolation
 
-Every issue query and mutation must be scoped by the caller's authorized department(s) and role. Reporter access is additionally scoped to `created_by` unless a permitted management role is acting within its department. Apply the same rules to comments, images, assignments, exports, and dashboard aggregates.
+Every issue query and mutation must be scoped by the caller's authorized department(s) and role. Reporter access is additionally scoped to `created_by` unless a permitted management role is acting within its department. Apply the same rules to comments, images, exports, and dashboard aggregates.
 
 ## Reliability and consistency
 
-- Use database transactions for issue creation, status history, assignment, and notification records where consistency requires it.
+- Use database transactions for issue creation, status history, and notification records where consistency requires it.
 - Store every status change in history.
 - Avoid N+1 query patterns.
 - Use pagination for list endpoints.
@@ -79,6 +78,5 @@ Every issue query and mutation must be scoped by the caller's authorized departm
 
 - Draft issue/upload-session model for direct S3 upload before issue creation.
 - Exact refresh-token storage and rotation/revocation model.
-- Whether maintenance staff are a fifth role or represented by managed users/assignments.
 - Notification delivery transaction/outbox approach.
 - Financial approval workflow and thresholds.

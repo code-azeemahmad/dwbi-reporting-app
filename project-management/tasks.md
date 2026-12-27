@@ -50,3 +50,11 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [ ] **Needs approval:** EC2 provisioning, DNS/TLS certificates, deployment.
 - [ ] **Needs approval:** S3 storage adapter + IAM (ADR-002 vs ADR-005).
 - [ ] Shared rate-limit store before running more than one backend worker/host.
+
+## Phase 9 — University-wide rollout (approved 2026-12-27)
+- [x] Three roles, shorter lifecycle, one chairman per department (ADR-014, ADR-015).
+- [x] Seed of 15 departments, with Computer Science lecture theatres and labs.
+- [x] Searchable department field on sign-up and in the user dialog.
+- [x] Documentation.
+- [ ] Live Supabase database: backup, migration, seed, Computer Science layout, removal of the student email domain.
+- [ ] **Needs owner:** real chairmen, real room lists, confirmed department codes.

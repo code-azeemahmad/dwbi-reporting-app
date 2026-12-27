@@ -1,34 +1,31 @@
 # Issue Lifecycle and Transition Policy
 
-## Defined statuses
+## Statuses
 
-- Submitted
-- Under Review
-- Approved
-- Assigned
-- In Progress
-- Resolved
-- Closed
-- Rejected
-- Duplicate
+`Submitted → Under Review → Approved → In Progress → Resolved → Closed`
 
-## Expected high-level flow
+Rejected and Duplicate are final outcomes and require a reason. Resolved and closed issues can be reopened with a reason.
 
-`Submitted → Under Review → Approved → Assigned → In Progress → Resolved → Closed`
+## Transition matrix (ADR-014)
 
-Rejected and Duplicate are exceptional outcomes and require a mandatory explanation.
+The chairman of the issue's department makes every change. The reporter can only reopen.
 
-## Implementation requirements
+| From | To | Who | Reason required |
+|---|---|---|---|
+| submitted | under_review | chairman | no |
+| submitted, under_review | rejected | chairman | yes |
+| submitted, under_review | duplicate | chairman | yes (+ optional `duplicate_of_id`) |
+| under_review | approved | chairman | no |
+| approved | in_progress | chairman | no (the note can name who does the repair; the reporter sees it) |
+| in_progress | resolved | chairman | no |
+| resolved | closed | chairman | no |
+| resolved, closed | under_review (reopen) | reporter, chairman | yes |
 
-- Enforce transition validity in backend domain/service logic.
-- Enforce role permissions for each transition.
-- Do not accept arbitrary status values from clients.
-- Persist a history record for every transition: issue, actor, old status, new status, timestamp, optional reason.
-- Make status update and history insert atomic.
-- Define whether reopening is supported before implementing it.
-- Define who may close a resolved issue and who may mark work resolved.
-- Do not infer maintenance-staff permissions from the current role list; resolve the staff identity model first.
+System administrators see every issue but do not change its status.
 
-## Transition matrix
+## Rules
 
-The source brief gives a sample path but not a complete role-by-role transition matrix. The exact matrix is a required product/architecture decision before implementing status endpoints.
+- Transitions and roles are enforced in `backend/app/services/workflow.py`; `tests/test_workflow_matrix.py` covers every role, status and target.
+- Every transition writes a history record (actor, old status, new status, time, reason) in the same transaction.
+- The chairman is notified of new and reopened issues, and emailed when the issue is financial or critical.
+- The history is append-only. Records from before 2026-12-27 can contain the removed status `assigned`; it is displayed, but no issue can enter it.

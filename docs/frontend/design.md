@@ -21,9 +21,8 @@ Build a professional, university-appropriate, responsive application. The visual
 3. Create issue form.
 4. My Reports.
 5. Issue details.
-6. Convenience Officer dashboard and review actions.
-7. Chairman dashboard and analytics.
-8. Administrator management screens.
+6. Chairman dashboard: issue queue, review actions and analytics.
+7. Administrator management screens.
 
 ## Reporting form
 
@@ -81,9 +80,10 @@ Visual reference: Design canvas "Facility Issues — UI/UX Redesign" (https://cl
 | `SectionCard` | Every titled panel. It is a `region` named by its heading, with an optional `action` and numbered `step`. |
 | `StatCard` | Counts. It links to the filtered list when given an `href`, and a zero value is muted. |
 | `DescriptionList` | Label/value details (`dl`). |
-| `WorkflowPipeline` | Officer queue by stage (New → Under review → Approved → In progress). |
+| `WorkflowPipeline` | Chairman's queue by stage (New → Under review → Approved → In progress). |
 | `EmptyState` / `ErrorState` / `LoadingRows` | Every data view. The compact empty state goes inside cards. |
 | `IssueTable` | Issue lists, with stretched-link rows and the reporter shown under the date. |
+| `Combobox` | A select with a search box, for long lists such as departments (sign-up, user roles). Every typed word must match, in any order. |
 | Row actions | A `DropdownMenu` labelled "Actions for {name}". Deactivate always confirms through `ConfirmDialog`. |
 | Filters | Labelled selects, removable chips with Clear all (`features/issues/filter-chips.ts`), and a bottom sheet on phones. |
 

@@ -6,8 +6,9 @@
 - Email/password sign-in.
 - Argon2 password hashing.
 - JWT access token and refresh-token rotation/revocation.
-- Four initial roles: Teacher/Reporter, Convenience Officer, Chairman, System Administrator.
-- Support department-scoped role assignments.
+- Three roles: Teacher/Reporter, Chairman, System Administrator (ADR-014).
+- Teachers and chairmen belong to one department; a department has at most one chairman.
+- Sign-up accepts staff emails only and offers a searchable department list.
 - Account activation/deactivation.
 - Enforce permissions and department isolation on the backend.
 
@@ -15,7 +16,7 @@
 - Manage departments, buildings, floors, and rooms.
 - Manage issue categories and active/inactive state.
 - Support multiple departments and variable building layouts.
-- Seed initial Computer Science Department, two-story building, and 12 rooms as data, not constants.
+- Seed the 15 departments with their buildings, floors and rooms as data, not constants.
 
 ### Reporting
 - Capture department, building, floor, optional room, category, title, description, priority, and photographs.
@@ -24,11 +25,11 @@
 - Teacher can view and track own submissions.
 
 ### Workflow
-- Support Submitted, Under Review, Approved, Assigned, In Progress, Resolved, Closed, Rejected, Duplicate.
+- Support Submitted, Under Review, Approved, In Progress, Resolved, Closed, Rejected, Duplicate.
 - Validate transitions and actor permissions.
 - Require explanations for rejection and duplicate classification.
 - Persist immutable status history.
-- Assign issues to responsible maintenance staff.
+- The chairman may name who does the repair in the optional note when starting work.
 - Support comments with `internal` or `reporter_visible` visibility.
 
 ### Images
@@ -42,16 +43,16 @@
 
 ### Dashboards and discovery
 - Teacher: totals, pending, in-progress, resolved, recent reports, create action.
-- Officer: totals, new, review, unassigned, in-progress, critical, recent.
-- Chairman: department statistics, category/room/priority/status charts, critical unresolved, recent, delayed.
-- Admin: users, roles, departments, buildings, floors, rooms, categories.
+- Chairman, issue queue: totals, new, review, approved, in-progress, critical, delayed, recent.
+- Chairman, analytics: department statistics, category/room/priority/status charts, critical unresolved, recent, delayed.
+- Admin: departments without a chairman, users, roles, departments, buildings, floors, rooms, categories.
 - Issue listings support pagination, search/filter, sorting.
 
 ### Comments and notifications
 - Issue comments respect visibility.
-- In-app notifications for relevant submission, review, rejection, assignment, status, comment, and resolution events.
+- In-app notifications for relevant submission, review, rejection, status, comment, and resolution events.
 - Recipients are role- and department-aware; do not broadcast indiscriminately.
-- Email notifications are deferred.
+- Optional email for key events (ADR-011).
 
 ## Non-functional requirements
 

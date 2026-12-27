@@ -34,7 +34,7 @@ Python, FastAPI, Pydantic, SQLAlchemy 2.0 async, PostgreSQL, Alembic, PyJWT, pwd
 
 ## Domain service candidates
 
-Authentication, user administration, organization configuration, issue lifecycle, image authorization/storage, comments, assignments, notifications, dashboard aggregation.
+Authentication, user administration, organization configuration, issue lifecycle, image authorization/storage, comments, notifications, dashboard aggregation.
 
 ## Error handling
 

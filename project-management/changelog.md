@@ -89,3 +89,18 @@
 ### Fixed (2026-12-24)
 - The local frontend no longer recompiles and re-renders `/` and `/dashboard` every 10 seconds: the Compose health check now requests a static file (`/health.txt`) instead of a page.
 - Rooms are listed in number order (N7, N8 … N12) instead of text order (N10, N11, N12, N7 …).
+
+### Changed (2026-12-27, university-wide)
+- **Breaking:** three roles only: administrator, teacher and chairman (ADR-014). The convenience officer and maintenance roles, assignment and the "Assigned" status are removed; the chairman handles every issue of the department. Migration `c3a9f1d27b60`.
+- One chairman per department, and one department per user (ADR-015).
+- Internal comments are now private notes for the chairman and administrators.
+- New seed: 15 departments with buildings, floors and rooms (placeholders outside Computer Science) and a demo chairman for each. Sign-up accepts staff emails only (`uet.edu.pk`).
+
+### Added (2026-12-27)
+- Searchable department field on the sign-up page and in the admin user dialog.
+- The admin dashboard counts departments without a chairman.
+- The chairman is alerted when an existing report becomes financial or critical.
+
+### Fixed (2026-12-27)
+- Changing a user's email to one already in use while changing their roles answers 409 instead of 500.
+- Changing the email on the sign-up form clears a department that the new email cannot join.

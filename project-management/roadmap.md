@@ -8,10 +8,11 @@ Implement incrementally. The phase order below comes from the supplied project b
 | 2 | Database and authentication | Models, migrations, seed data, login, token handling, RBAC, department isolation, role layouts |
 | 3 | Department and room management | Configurable departments, buildings, floors, rooms, categories, initial seed |
 | 4 | Issue reporting and S3 | Report creation, presigned uploads, metadata, teacher reports/details |
-| 5 | Convenience Officer | Review, approval/rejection, duplicates, assignment, transitions/history |
+| 5 | Issue review (first built for a convenience officer, now the chairman) | Review, approval/rejection, duplicates, assignment, transitions/history |
 | 6 | Chairman | Department oversight, statistics, charts, filters, discussions |
 | 7 | Notifications and polish | In-app notifications, responsive/accessibility/error-state polish, security review |
 | 8 | Testing and deployment | Automated tests, production containers, EC2, S3/IAM, Nginx, HTTPS, workflow verification |
+| 9 | University-wide rollout | 15 departments, three roles, one chairman per department, searchable sign-up |
 
 ## Governance
 
