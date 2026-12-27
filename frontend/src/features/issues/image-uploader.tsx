@@ -1,31 +1,26 @@
 "use client";
 
-import {
-  ImagePlus,
-  Loader2,
-  RotateCcw,
-  Trash2,
-  TriangleAlert,
-} from "lucide-react";
+import { Camera, ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/api-client";
-import { formatBytes } from "@/lib/labels";
 
+import { CameraDialog } from "./camera-dialog";
 import {
   ACCEPTED_IMAGE_TYPES,
   MAX_IMAGES,
   uploadImage,
+  validateCapture,
   validateImageFile,
 } from "./upload";
+import { UploadTile } from "./upload-tile";
 
 export type UploadState = "uploading" | "done" | "error";
 
 export interface UploadItem {
   key: string;
   file: File;
-  previewUrl: string;
   state: UploadState;
   progress: number;
   uploadId?: string;
@@ -48,9 +43,21 @@ export function summarize(items: UploadItem[]): UploaderSummary {
   };
 }
 
+/** Upload progress in words, shown on the camera screen. */
+export function describeUploads(items: UploadItem[]): string {
+  const { uploadIds, pending, failed } = summarize(items);
+  return [
+    pending > 0 && `${pending} uploading`,
+    uploadIds.length > 0 && `${uploadIds.length} uploaded`,
+    failed > 0 && `${failed} failed: tap Done to retry`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /**
- * Multi-image picker that uploads each file immediately (with progress) and reports the
- * verified upload ids. Callers must not submit while `pending` or `failed` is non-zero.
+ * Photo picker and in-app camera. Each file uploads immediately (with progress), and the
+ * verified upload ids are reported. Callers must not submit while `pending` or `failed` is non-zero.
  */
 export function ImageUploader({
   items,
@@ -65,16 +72,25 @@ export function ImageUploader({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [rejected, setRejected] = useState<string | null>(null);
-  const itemsRef = useRef(items);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const full = disabled || items.length >= maxImages;
+  // Counts at once, before React renders: two captures can finish between renders.
+  const countRef = useRef(items.length);
   useEffect(() => {
-    itemsRef.current = items;
+    countRef.current = items.length;
   }, [items]);
 
-  useEffect(
-    () => () =>
-      itemsRef.current.forEach((i) => URL.revokeObjectURL(i.previewUrl)),
-    [],
-  );
+  // Captures have no copy on the phone, so a reload would lose them for good.
+  const attached = items.length > 0;
+  useEffect(() => {
+    if (!attached) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [attached]);
+
+  // Next.js keeps a hidden page's state: do not turn the camera on again when it returns.
+  useEffect(() => () => setCameraOpen(false), []);
 
   const patch = (key: string, changes: Partial<UploadItem>) =>
     onChange((prev) =>
@@ -92,34 +108,35 @@ export function ImageUploader({
       );
   };
 
-  const addFiles = (files: FileList | null) => {
-    setRejected(null);
-    if (!files) return;
-    const room = maxImages - items.length;
+  const addFiles = (files: File[], check: (file: File) => string | null) => {
+    const room = maxImages - countRef.current;
     const accepted: UploadItem[] = [];
     const problems: string[] = [];
-    for (const file of Array.from(files)) {
-      const problem = validateImageFile(file);
+    for (const file of files) {
+      const problem = check(file);
       if (problem) problems.push(`${file.name}: ${problem}`);
       else if (accepted.length >= room)
-        problems.push(`${file.name}: at most ${maxImages} images`);
+        problems.push(`${file.name}: at most ${maxImages} photos and videos`);
       else
         accepted.push({
           key: `${file.name}-${file.size}-${crypto.randomUUID()}`,
           file,
-          previewUrl: URL.createObjectURL(file),
           state: "uploading",
           progress: 0,
         });
     }
-    if (problems.length) setRejected(problems.join(" · "));
+    countRef.current += accepted.length;
+    setRejected(problems.length ? problems.join(" · ") : null);
     onChange((prev) => [...prev, ...accepted]);
     accepted.forEach(start);
-    if (inputRef.current) inputRef.current.value = "";
+  };
+
+  const pickFiles = (input: HTMLInputElement) => {
+    addFiles(Array.from(input.files ?? []), validateImageFile);
+    input.value = "";
   };
 
   const remove = (item: UploadItem) => {
-    URL.revokeObjectURL(item.previewUrl);
     onChange((prev) => prev.filter((i) => i.key !== item.key));
     if (item.uploadId)
       void api.delete(`/uploads/${item.uploadId}`).catch(() => undefined);
@@ -134,20 +151,41 @@ export function ImageUploader({
         multiple
         accept={ACCEPTED_IMAGE_TYPES.join(",")}
         className="sr-only"
-        onChange={(e) => addFiles(e.target.files)}
-        disabled={disabled || items.length >= maxImages}
+        onChange={(e) => pickFiles(e.target)}
+        disabled={full}
       />
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => inputRef.current?.click()}
-        disabled={disabled || items.length >= maxImages}
-      >
-        <ImagePlus aria-hidden /> Add photos
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => inputRef.current?.click()}
+          disabled={full}
+        >
+          <ImagePlus aria-hidden /> Add photos
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setCameraOpen(true)}
+          disabled={full}
+        >
+          <Camera aria-hidden /> Add instant photo
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Instant photo: tap for a photo, hold for a video up to 15 seconds. Not
+        saved on your phone.
+      </p>
       <p className="text-xs text-muted-foreground">
         JPEG, PNG or WebP · up to 10 MB each · {items.length}/{maxImages} added
       </p>
+      <CameraDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        remaining={maxImages - items.length}
+        status={[rejected, describeUploads(items)].filter(Boolean).join(" · ")}
+        onCapture={(file) => addFiles([file], validateCapture)}
+      />
       {rejected && (
         <p role="alert" className="text-sm text-destructive">
           {rejected}
@@ -156,75 +194,15 @@ export function ImageUploader({
       {items.length > 0 && (
         <ul
           className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-          aria-label="Selected photos"
+          aria-label="Selected photos and videos"
         >
           {items.map((item) => (
-            <li
+            <UploadTile
               key={item.key}
-              className="overflow-hidden rounded-lg border bg-card"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
-              <img
-                src={item.previewUrl}
-                alt={`Preview of ${item.file.name}`}
-                className="aspect-video w-full object-cover"
-              />
-              <div className="space-y-1 p-2 text-xs">
-                <p className="truncate font-medium" title={item.file.name}>
-                  {item.file.name}
-                </p>
-                <p className="text-muted-foreground">
-                  {formatBytes(item.file.size)}
-                </p>
-                {item.state === "uploading" && (
-                  <div className="flex items-center gap-2" role="status">
-                    <Loader2 aria-hidden className="size-3 animate-spin" />
-                    <progress
-                      className="h-1.5 flex-1 accent-primary"
-                      max={100}
-                      value={item.progress}
-                      aria-label={`Uploading ${item.file.name}`}
-                    />
-                    <span className="tabular-nums">{item.progress}%</span>
-                  </div>
-                )}
-                {item.state === "done" && (
-                  <p className="font-medium text-[var(--tone-success-fg)]">
-                    Uploaded
-                  </p>
-                )}
-                {item.state === "error" && (
-                  <p className="flex items-start gap-1 text-destructive">
-                    <TriangleAlert
-                      aria-hidden
-                      className="mt-0.5 size-3 shrink-0"
-                    />{" "}
-                    {item.error}
-                  </p>
-                )}
-                <div className="flex gap-1">
-                  {item.state === "error" && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => start(item)}
-                    >
-                      <RotateCcw aria-hidden /> Retry
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => remove(item)}
-                    aria-label={`Remove ${item.file.name}`}
-                  >
-                    <Trash2 aria-hidden /> Remove
-                  </Button>
-                </div>
-              </div>
-            </li>
+              item={item}
+              onRetry={() => start(item)}
+              onRemove={() => remove(item)}
+            />
           ))}
         </ul>
       )}

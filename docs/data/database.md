@@ -27,7 +27,7 @@ All tables have UUID primary keys. Most have `created_at`, and mutable tables al
 | `issues` | issue_number (unique), department_id, building_id, floor_id, room_id, category_id, created_by, title, description, priority, status, estimated_cost, requested_budget, justification, duplicate_of_id, resolved_at, closed_at | Status and priority are constrained by check constraints. The location hierarchy is validated in the service |
 | `issue_counters` | department_id, year, last_value | Gap-tolerant per-department yearly sequence used for `CODE-YYYY-NNNNN` numbers |
 | `uploads` | owner_id, object_key (unique), original_filename, content_type, file_size, expires_at, attached_at, issue_id | Staged uploads (ADR-P001) |
-| `issue_images` | issue_id, uploaded_by, object_key (unique), original_filename, content_type, file_size | Metadata only; the bytes live in object storage |
+| `issue_images` | issue_id, uploaded_by, object_key (unique), original_filename, content_type, file_size | Photos and short videos (see `content_type`). Metadata only; the bytes live in object storage |
 | `issue_comments` | issue_id, user_id, content, visibility (`internal` / `reporter_visible`) | |
 | `issue_status_history` | issue_id, changed_by, old_status (null on creation), new_status, reason | Append-only, written for every transition. Old rows may hold the removed status `assigned` |
 | `notifications` | recipient_id, issue_id, title, message, is_read | |

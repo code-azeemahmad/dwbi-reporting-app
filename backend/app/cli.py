@@ -2,7 +2,7 @@
 
     python -m app.cli seed [--demo]     initial organization/categories (+ admin, demo users)
     python -m app.cli cleanup-uploads   delete expired, never-attached uploads
-    python -m app.cli init-storage      create the private Supabase Storage bucket
+    python -m app.cli init-storage      create or update the private Supabase bucket
 
 Admin credentials come from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD and demo-user
 password from SEED_DEMO_PASSWORD. Values are never printed.
@@ -85,7 +85,7 @@ async def _init_storage() -> None:
         created = await storage.ensure_bucket(settings.upload_max_bytes, [*ALLOWED_TYPES, PDF_TYPE])
     finally:
         await storage.aclose()
-    state = "created" if created else "already present"
+    state = "created" if created else "already present; rules updated"
     print(f"private bucket {settings.supabase_storage_bucket!r} {state}")
 
 
@@ -95,7 +95,7 @@ def main() -> None:
     seed = sub.add_parser("seed", help="seed initial data")
     seed.add_argument("--demo", action="store_true", help="also create local demo users")
     sub.add_parser("cleanup-uploads", help="delete expired pending uploads")
-    sub.add_parser("init-storage", help="create the private Supabase Storage bucket")
+    sub.add_parser("init-storage", help="create or update the private Supabase bucket")
     args = parser.parse_args()
     configure_logging(get_settings().log_level)
     if args.command == "seed":

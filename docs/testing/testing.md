@@ -39,7 +39,8 @@ Critical journeys:
 6. Chairman views department analytics and filters.
 7. Admin manages organization structure and categories.
 8. Cross-department access attempts are denied.
-9. A new teacher finds their department by searching; a student email is offered none.
+9. Teacher takes a photo and a video with the in-app camera; the chairman plays the video.
+10. A new teacher finds their department by searching; a student email is offered none.
 
 ### Running the browser E2E suite
 
@@ -68,9 +69,9 @@ running. Failure traces and screenshots go to `frontend/test-results/`, the HTML
 
 | Suite | Location | Command |
 |---|---|---|
-| Backend unit + integration (412 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
+| Backend unit + integration (432 tests, real PostgreSQL `*_test` DB, temp-dir object storage) | `backend/tests/` | `docker compose exec backend pytest -q` |
 | Status transition matrix (every role × status × target) | `backend/tests/test_workflow_matrix.py` | included above |
 | Security regressions | `backend/tests/test_security_regressions.py` | included above |
 | API journey smoke test (demo seed required) | `backend/scripts/smoke_test.py` | `docker compose exec -T backend python scripts/smoke_test.py` |
 | Frontend unit/component (Vitest + Testing Library, jsdom) | `frontend/src/**/*.test.ts(x)` | `npm test` (Node ≥ 20.19; 22 recommended) |
-| Browser E2E (Playwright, Chromium; journeys 1–9) | `frontend/e2e/` | `scripts/e2e.sh` (or `npm run e2e` in `frontend/`). 44 tests, including the session journeys (`session.spec.ts`: empty sign-in form after sign-out, Back after sign-out, signed-in user on /login, sign-out across tabs, idle warning and sign-out with a fake clock), the teacher → chairman handoff (`approval-flow.spec.ts`), the department search (`signup.spec.ts`) and the responsive audit (`responsive.spec.ts`: every role's pages at 320, 375, 768, 1024, 1440 and 1920 px fail on horizontal page scroll or any element outside the viewport, and save full-page screenshots). First executed 2026-12-08: green on three consecutive cold runs and with `--repeat-each=2`. |
+| Browser E2E (Playwright, Chromium; journeys 1–10) | `frontend/e2e/` | `scripts/e2e.sh` (or `npm run e2e` in `frontend/`). 47 tests, including the in-app camera with Chromium's simulated camera (`camera.spec.ts`), the session journeys (`session.spec.ts`: empty sign-in form after sign-out, Back after sign-out, signed-in user on /login, sign-out across tabs, idle warning and sign-out with a fake clock), the teacher → chairman handoff (`approval-flow.spec.ts`), the department search (`signup.spec.ts`) and the responsive audit (`responsive.spec.ts`: every role's pages at 320, 375, 768, 1024, 1440 and 1920 px fail on horizontal page scroll or any element outside the viewport, and save full-page screenshots). First executed 2026-12-08: green on three consecutive cold runs and with `--repeat-each=2`. |

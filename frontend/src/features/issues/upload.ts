@@ -11,8 +11,13 @@ export const ACCEPTED_IMAGE_TYPES = [
   "image/png",
   "image/webp",
 ] as const;
+/** Recorded by the in-app camera only; the file picker offers images. */
+export const CAPTURED_VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+/** Photos and videos together, per issue. */
 export const MAX_IMAGES = 10;
+
+export const isVideoType = (type: string) => type.startsWith("video/");
 
 function send(
   file: File,
@@ -49,7 +54,7 @@ function parseError(xhr: XMLHttpRequest): ApiError {
   );
 }
 
-/** Upload one image with progress reporting; retries once after refreshing an expired session. */
+/** Upload one photo or video with progress reporting; retries once after refreshing an expired session. */
 export async function uploadImage(
   file: File,
   onProgress: (pct: number) => void,
@@ -68,5 +73,15 @@ export function validateImageFile(file: File): string | null {
     return "Only JPEG, PNG and WebP images are allowed";
   }
   if (file.size > MAX_IMAGE_BYTES) return "Images must be 10 MB or smaller";
+  return null;
+}
+
+/** The same pre-check for a photo or video taken with the in-app camera. */
+export function validateCapture(file: File): string | null {
+  if (!isVideoType(file.type)) return validateImageFile(file);
+  if (!(CAPTURED_VIDEO_TYPES as readonly string[]).includes(file.type)) {
+    return "This phone's video format is not supported";
+  }
+  if (file.size > MAX_IMAGE_BYTES) return "Videos must be 10 MB or smaller";
   return null;
 }

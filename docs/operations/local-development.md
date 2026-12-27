@@ -68,3 +68,13 @@ Uploaded images are stored in the `object-data` Docker volume (local object stor
 ## Safety
 
 Never run migrations against production or connect to AWS unless explicitly authorized. Do not print secret values when inspecting environment configuration.
+
+## Trying the in-app camera
+
+Browsers allow the camera only over HTTPS or on `localhost`, so `http://<computer's address>:3000` does not work on a phone.
+
+- **On this computer:** open http://localhost:3000 with a webcam connected.
+- **On an Android phone:** turn on USB debugging, connect the phone by USB, open `chrome://inspect/#devices` in Chrome on the computer, and choose **Port forwarding**: 3000 → `localhost:3000` and 8000 → `localhost:8000`. Then open http://localhost:3000 in Chrome on the phone.
+- **On an iPhone:** only a site served over HTTPS works.
+
+With Supabase Storage, run `python -m app.cli init-storage` once after upgrading; it adds the video types to an existing bucket.

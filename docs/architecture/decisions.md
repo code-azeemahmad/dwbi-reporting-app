@@ -181,3 +181,10 @@ The project owner authorized autonomous implementation of all phases and asked t
 - The department list uses a searchable combobox built on `cmdk` (new dependency, MIT), which provides the keyboard and screen-reader behaviour.
 - Rooms outside Computer Science and the chairman accounts are placeholders. The demo chairmen share one password and must be replaced before real use.
 - Department codes appear in issue numbers (`CIV-2026-00001`), so correct them before issues are reported.
+
+### ADR-016: In-app camera for photos and short videos
+- Status: Accepted (owner, 2026-12-27)
+- Context: most teachers use phones, and the phone's own camera saves every picture in the gallery.
+- Decision: a camera screen built on `getUserMedia`, canvas and `MediaRecorder`; no new dependency. Tap for a photo, hold for a video with sound, 15 seconds at most. Captures stay in memory and use the existing upload flow (ADR-P001) and limits: 10 MB per file, 10 files per issue. `<input capture>` is not used, because phones can save those pictures.
+- Formats: H.264 in MP4 where the browser can record it, otherwise WebM. Plain `video/mp4` is a last resort, because browsers without H.264 write VP9 into it, which plays without a picture in some players. Older iPhones may not play WebM; there is no server-side conversion.
+- Consequences: the camera needs HTTPS or `localhost`. The server checks type and size but not length. Existing Supabase buckets need `init-storage` once to accept videos.

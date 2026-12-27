@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageOff, Loader2, Trash2 } from "lucide-react";
+import { ImageOff, Loader2, Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -24,20 +24,55 @@ import type { IssueDetail, IssueImage } from "@/types/api";
 
 import { useAttachImages, useDeleteImage, useIssueImages } from "../api";
 import { ImageUploader, summarize, type UploadItem } from "../image-uploader";
-import { MAX_IMAGES } from "../upload";
+import { isVideoType, MAX_IMAGES } from "../upload";
 
 const imageSrc = (url: string) => resolveAssetUrl(url);
 
-/** Tile for a photo whose stored file is missing; it can still be removed. */
+/** A photo, or a video's first frame. "#t" makes iPhones show that frame. */
+function Thumbnail({ image, url }: { image: IssueImage; url: string }) {
+  const by = `${image.original_filename} uploaded by ${image.uploaded_by.full_name}`;
+  if (!isVideoType(image.content_type))
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
+      <img
+        src={imageSrc(url)}
+        alt={`Photo ${by}`}
+        className="aspect-video w-full object-cover"
+        loading="lazy"
+      />
+    );
+  return (
+    <span className="relative block">
+      <video
+        src={`${imageSrc(url)}#t=0.001`}
+        muted
+        playsInline
+        preload="metadata"
+        className="aspect-video w-full bg-black object-cover"
+      />
+      <span className="absolute inset-0 flex items-center justify-center">
+        <Play
+          aria-hidden
+          className="size-10 rounded-full bg-black/60 p-2 text-white"
+        />
+      </span>
+      <span className="sr-only">Play video {by}</span>
+    </span>
+  );
+}
+
+/** Tile for a photo or video whose stored file is missing; it can still be removed. */
 function UnavailablePhoto({ image }: { image: IssueImage }) {
   return (
     <div
       role="img"
-      aria-label={`Photo ${image.original_filename} is unavailable`}
+      aria-label={`${image.original_filename} is unavailable`}
       className="flex aspect-video w-full flex-col items-center justify-center gap-1 bg-muted text-muted-foreground"
     >
       <ImageOff aria-hidden className="size-5" />
-      <span className="text-xs">Photo unavailable</span>
+      <span className="text-xs">
+        {isVideoType(image.content_type) ? "Video" : "Photo"} unavailable
+      </span>
     </div>
   );
 }
@@ -65,7 +100,7 @@ function AddImages({
           onClick={() =>
             attach.mutate(uploadIds, {
               onSuccess: () => {
-                toast.success("Photos added");
+                toast.success("Photos and videos added");
                 setItems([]);
               },
             })
@@ -78,7 +113,7 @@ function AddImages({
           }
         >
           {attach.isPending && <Loader2 className="animate-spin" aria-hidden />}
-          Attach {uploadIds.length} photo{uploadIds.length === 1 ? "" : "s"}
+          Attach {uploadIds.length} file{uploadIds.length === 1 ? "" : "s"}
         </Button>
       )}
       {attach.isError && (
@@ -102,19 +137,23 @@ export function ImageGallery({
   const [viewing, setViewing] = useState<IssueImage | null>(null);
   const [deleting, setDeleting] = useState<IssueImage | null>(null);
   const list = images.data ?? [];
+  const deletingKind =
+    deleting && isVideoType(deleting.content_type) ? "video" : "photo";
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Photos ({list.length})</CardTitle>
+        <CardTitle className="text-base">
+          Photos and videos ({list.length})
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {images.isPending ? (
-          <LoadingRows rows={2} label="Loading photos" />
+          <LoadingRows rows={2} label="Loading photos and videos" />
         ) : images.error ? (
           <ErrorState error={images.error} onRetry={() => images.refetch()} />
         ) : list.length === 0 ? (
-          <EmptyState icon={ImageOff} title="No photos attached" />
+          <EmptyState icon={ImageOff} title="No photos or videos attached" />
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {list.map((image) => (
@@ -130,13 +169,7 @@ export function ImageGallery({
                     className="block w-full focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                     onClick={() => setViewing(image)}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                    <img
-                      src={imageSrc(image.url)}
-                      alt={`Photo ${image.original_filename} uploaded by ${image.uploaded_by.full_name}`}
-                      className="aspect-video w-full object-cover"
-                      loading="lazy"
-                    />
+                    <Thumbnail image={image} url={image.url} />
                   </button>
                 )}
                 {canDelete(image) && (
@@ -168,29 +201,41 @@ export function ImageGallery({
             {viewing &&
               `Uploaded by ${viewing.uploaded_by.full_name} · ${formatDateTime(viewing.created_at)}`}
           </DialogDescription>
-          {viewing?.url && (
-            // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
-            <img
-              src={imageSrc(viewing.url)}
-              alt={viewing.original_filename}
-              className="max-h-[70vh] w-full rounded-md object-contain"
-            />
-          )}
+          {viewing?.url &&
+            (isVideoType(viewing.content_type) ? (
+              <video
+                src={imageSrc(viewing.url)}
+                controls
+                autoPlay
+                playsInline
+                aria-label={viewing.original_filename}
+                className="max-h-[70vh] w-full rounded-md bg-black"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
+              <img
+                src={imageSrc(viewing.url)}
+                alt={viewing.original_filename}
+                className="max-h-[70vh] w-full rounded-md object-contain"
+              />
+            ))}
         </DialogContent>
       </Dialog>
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Remove this photo?"
-        description="The photo will be permanently deleted."
-        confirmLabel="Remove photo"
+        title={`Remove this ${deletingKind}?`}
+        description={`The ${deletingKind} will be permanently deleted.`}
+        confirmLabel={`Remove ${deletingKind}`}
         destructive
         pending={remove.isPending}
         onConfirm={() =>
           deleting &&
           remove.mutate(deleting.id, {
             onSuccess: () => {
-              toast.success("Photo removed");
+              toast.success(
+                deletingKind === "video" ? "Video removed" : "Photo removed",
+              );
               setDeleting(null);
             },
             onError: (error) => toast.error(errorMessage(error)),

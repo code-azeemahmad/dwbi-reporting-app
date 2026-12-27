@@ -21,7 +21,7 @@ Provide a secure, auditable platform where teachers report facility issues with 
 ## User roles
 
 ### Teacher / Reporter
-Belongs to one department. Can authenticate, create reports, upload multiple photographs, view own reports, track status, read reporter-visible comments, and receive relevant notifications. Cannot see other teachers' private reports by default.
+Belongs to one department. Can authenticate, create reports, upload multiple photographs, take photos and short videos with the in-app camera, view own reports, track status, read reporter-visible comments, and receive relevant notifications. Cannot see other teachers' private reports by default.
 
 ### Chairman
 One per department. Handles every issue in the department: inspects evidence, approves/rejects with reasons, identifies duplicates, sets priority, starts and resolves work, and closes issues. Also has dashboards, filters, history, private notes, and monitoring of delayed/unresolved issues, and can report issues.

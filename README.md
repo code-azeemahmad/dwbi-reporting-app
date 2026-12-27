@@ -28,7 +28,8 @@ The seed data covers 15 departments. Departments, buildings, floors, rooms and i
 
 ## Features
 
-- **Issue reporting:** location, category, priority and up to 10 photographs per issue, with ready-made report text for each category.
+- **Issue reporting:** location, category, priority and up to 10 photos and videos per issue, with ready-made report text for each category.
+- **Instant photo:** a camera inside the app; tap for a photo or hold for a video of up to 15 seconds. It uploads at once and is not saved on the phone. Needs HTTPS (or `localhost`).
 - **Review:** the chairman approves, rejects, marks as duplicate, starts and closes work; resolved or closed issues can be reopened.
 - **Urgent issues:** the chairman is emailed about financial requests and critical issues. Financial requests can carry cost details and PDF supporting documents.
 - **Discussion:** comments are either visible to the reporter or private notes for the chairman and administrators.

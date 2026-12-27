@@ -169,21 +169,23 @@ class SupabaseObjectStorage:
         ]
 
     async def ensure_bucket(self, max_bytes: int, allowed_types: Sequence[str]) -> bool:
-        """Create the private bucket if it is missing. Returns True when created."""
+        """Create the private bucket, or bring an existing one's rules up to date.
+
+        Returns True when created.
+        """
+        rules = {
+            "public": False,
+            "file_size_limit": max_bytes,
+            "allowed_mime_types": list(allowed_types),
+        }
         response = await self._request(
-            "POST",
-            "/bucket",
-            json={
-                "id": self.bucket,
-                "name": self.bucket,
-                "public": False,
-                "file_size_limit": max_bytes,
-                "allowed_mime_types": list(allowed_types),
-            },
+            "POST", "/bucket", json={"id": self.bucket, "name": self.bucket, **rules}
         )
         if response.is_success:
             return True
         if response.status_code == HTTP_CONFLICT or "already exists" in response.text.lower():
+            updated = await self._request("PUT", f"/bucket/{self.bucket}", json=rules)
+            self._raise_for_status(updated, "update bucket")
             return False
         self._raise_for_status(response, "create bucket")
         return False  # unreachable: _raise_for_status raises on every non-success

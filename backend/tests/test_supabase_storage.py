@@ -208,15 +208,39 @@ async def test_unsafe_keys_are_rejected_before_any_request(key: str) -> None:
     await storage.aclose()
 
 
-@pytest.mark.parametrize(("status", "created"), [(200, True), (409, False)])
-async def test_ensure_bucket_creates_private_bucket_once(status: int, created: bool) -> None:
-    storage, seen = _storage(lambda r: httpx.Response(status, json={}))
+async def test_ensure_bucket_creates_a_private_bucket() -> None:
+    storage, seen = _storage(lambda r: httpx.Response(200, json={}))
 
-    assert await storage.ensure_bucket(1024, ["image/png"]) is created
-    body = json.loads(seen[0].content)
+    assert await storage.ensure_bucket(1024, ["image/png"]) is True
+
+    [request] = seen
+    body = json.loads(request.content)
     assert body["id"] == BUCKET
     assert body["public"] is False
     assert body["allowed_mime_types"] == ["image/png"]
+    await storage.aclose()
+
+
+async def test_ensure_bucket_updates_the_rules_of_an_existing_bucket() -> None:
+    storage, seen = _storage(lambda r: httpx.Response(409 if r.method == "POST" else 200, json={}))
+
+    assert await storage.ensure_bucket(1024, ["image/png", "video/mp4"]) is False
+
+    update = seen[1]
+    assert update.method == "PUT"
+    assert str(update.url) == f"{PROJECT_URL}/storage/v1/bucket/{BUCKET}"
+    body = json.loads(update.content)
+    assert body["public"] is False
+    assert body["file_size_limit"] == 1024
+    assert body["allowed_mime_types"] == ["image/png", "video/mp4"]
+    await storage.aclose()
+
+
+async def test_ensure_bucket_reports_a_refused_update() -> None:
+    storage, _ = _storage(lambda r: httpx.Response(409 if r.method == "POST" else 403, json={}))
+
+    with pytest.raises(StorageUnavailableError):
+        await storage.ensure_bucket(1024, ["image/png"])
     await storage.aclose()
 
 

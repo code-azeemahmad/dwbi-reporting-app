@@ -58,3 +58,8 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Documentation.
 - [x] Live Supabase database: backup, migration, seed, Computer Science layout, removal of the student email domain.
 - [ ] **Needs owner:** real chairmen, real room lists, confirmed department codes.
+
+## Phase 10 — In-app camera (approved 2026-12-27)
+- [x] Camera screen, video uploads and playback, documentation.
+- [x] Live Supabase bucket accepts MP4 and WebM.
+- [ ] **Needs a person:** try it on a real Android phone and a real iPhone.

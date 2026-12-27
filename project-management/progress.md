@@ -191,6 +191,12 @@ At the owner's request the application covers 15 departments with three roles (A
 
 Live database updated the same day, after the owner resumed the paused Supabase project. The `dwbi_project` schema was backed up first (outside the repository), and the whole update was rehearsed on a local restore of that backup. Applied: migration `c3a9f1d27b60`, `seed --demo` (14 departments and 14 demo chairmen added), Computer Science layout through the admin API (CS Lecture Theatres on levels 0 and 1, CS Labs with Lab 1–4), and `student.uet.edu.pk` removed from sign-up. The unused demo officer and maintenance accounts were deleted. Checked: 15 departments, 16 buildings, 32 floors, 174 rooms, 19 users, `alembic check` clean, row-level security on every application table, sign-up lists 15 departments for staff and none for students, and the Computer Science and Civil chairmen can sign in. The one existing account with a student address was deactivated at the owner's request.
 
+## In-app camera (2026-12-27)
+
+"Add instant photo" takes photos and videos of up to 15 seconds inside the app (ADR-016). Verification: backend 432 passed, ruff clean; Vitest 172 passed (with a longer per-test time limit, because the machine was overloaded), eslint and tsc clean. Browser suite, with Chromium's simulated camera: 46 of 47 passed in the full run; the approval-flow test reached its 60-second limit on the busy machine and passed in 15.5 s when rerun. Code review: no critical or high findings; two medium and three low ones fixed. Live storage: the bucket now accepts MP4 and WebM and is still private; a test video was uploaded, partly streamed through its signed URL, refused through a public link, and deleted.
+
+Not verified: a real Android phone or iPhone. Phones need the app on HTTPS, which waits for deployment.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

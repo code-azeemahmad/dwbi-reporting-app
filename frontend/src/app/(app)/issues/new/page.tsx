@@ -10,7 +10,7 @@ export default function NewIssuePage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Report an issue"
-        description="Describe the problem, where it is, and add photos."
+        description="Describe the problem, where it is, and add photos or a short video."
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Report an issue" },

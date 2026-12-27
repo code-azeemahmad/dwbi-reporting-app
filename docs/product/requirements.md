@@ -19,7 +19,7 @@
 - Seed the 15 departments with their buildings, floors and rooms as data, not constants.
 
 ### Reporting
-- Capture department, building, floor, optional room, category, title, description, priority, and photographs.
+- Capture department, building, floor, optional room, category, title, description, priority, and photographs or short videos.
 - Priorities: Low, Medium, High, Critical.
 - Financial issues can omit room and capture cost/budget/justification/supporting documents.
 - Teacher can view and track own submissions.
@@ -31,6 +31,12 @@
 - Persist immutable status history.
 - The chairman may name who does the repair in the optional note when starting work.
 - Support comments with `internal` or `reporter_visible` visibility.
+
+### In-app camera (ADR-016)
+- “Add instant photo” sits next to the unchanged photo upload.
+- Tap takes a photo; hold records a video with sound, 15 seconds at most. A Photo/Video switch works without holding.
+- Captures upload immediately and are never written to the phone.
+- MP4 and WebM videos count towards the same limits as photos.
 
 ### Images
 - Accept JPEG, PNG, WebP.

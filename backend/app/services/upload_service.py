@@ -1,4 +1,4 @@
-"""Image uploads: content validation, pending uploads, and attachment to issues (ADR-P001)."""
+"""Photo and video uploads: validation, pending files, attaching to issues (ADR-P001, ADR-016)."""
 
 import logging
 import re
@@ -20,18 +20,37 @@ from app.services.storage import ObjectStorage, require_url
 logger = logging.getLogger(__name__)
 
 READ_CHUNK = 64 * 1024
-ALLOWED_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+# Recorded by the in-app camera: MP4 on iPhones and newer Chrome, WebM elsewhere (ADR-016).
+VIDEO_TYPES = {"video/mp4": "mp4", "video/webm": "webm"}
+ALLOWED_TYPES = IMAGE_TYPES | VIDEO_TYPES
+# HEIC and AVIF photos are "ftyp" files too, so only these brands count as MP4 video.
+MP4_BRANDS = frozenset({b"isom", b"iso2", b"iso4", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1"})
+SIGNATURE_BYTES = 64
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._ -]+")
 
 
-def detect_image_type(head: bytes) -> str | None:
-    """Identify JPEG/PNG/WebP from the file signature (never trust the declared type)."""
+def _is_webm(head: bytes) -> bool:
+    """An EBML file whose DocType element (0x4282) says "webm", not general Matroska."""
+    if not head.startswith(b"\x1a\x45\xdf\xa3"):
+        return False
+    _, found, doc_type = head.partition(b"\x42\x82\x84")
+    return bool(found) and doc_type.startswith(b"webm")
+
+
+def detect_media_type(data: bytes) -> str | None:
+    """Identify an allowed photo or video from its signature (never trust the declared type)."""
+    head = data[:SIGNATURE_BYTES]
     if head.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
     if len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         return "image/webp"
+    if head[4:8] == b"ftyp" and head[8:12] in MP4_BRANDS:
+        return "video/mp4"
+    if _is_webm(head):
+        return "video/webm"
     return None
 
 
@@ -56,7 +75,8 @@ async def read_limited(file: UploadFile, limit: int) -> bytes:
 
 def _object_key(content_type: str) -> str:
     now = datetime.now(UTC)
-    return f"images/{now:%Y/%m}/{uuid.uuid4().hex}.{ALLOWED_TYPES[content_type]}"
+    folder = "videos" if content_type in VIDEO_TYPES else "images"
+    return f"{folder}/{now:%Y/%m}/{uuid.uuid4().hex}.{ALLOWED_TYPES[content_type]}"
 
 
 async def to_upload_out(upload: Upload, storage: ObjectStorage) -> UploadOut:
@@ -92,10 +112,13 @@ async def create_upload(
     data = await read_limited(file, settings.upload_max_bytes)
     if not data:
         raise DomainValidationError("File is empty")
-    detected = detect_image_type(data[:16])
+    detected = detect_media_type(data)
     if detected is None:
-        raise DomainValidationError("Only JPEG, PNG and WebP images are accepted", code="bad_type")
-    declared = (file.content_type or "").lower()
+        raise DomainValidationError(
+            "Only JPEG, PNG and WebP photos and MP4 or WebM videos are accepted", code="bad_type"
+        )
+    # Recorders add codecs to the type: "video/webm;codecs=vp8,opus".
+    declared = (file.content_type or "").split(";")[0].strip().lower()
     if declared and declared != detected:
         raise DomainValidationError(
             "File content does not match its declared type", code="bad_type"
@@ -153,7 +176,7 @@ async def attach_uploads(
         return 0
     existing = await db.scalar(select(func.count()).where(IssueImage.issue_id == issue_id)) or 0
     if existing + len(unique_ids) > max_images:
-        raise DomainValidationError(f"An issue can have at most {max_images} images")
+        raise DomainValidationError(f"An issue can have at most {max_images} photos and videos")
     now = datetime.now(UTC)
     uploads = (
         await db.scalars(

@@ -33,8 +33,8 @@ import { LocationFields } from "./location-fields";
 
 function submitBlocker(pending: number, failed: number): string | null {
   if (pending > 0)
-    return `Wait for ${pending} photo${pending > 1 ? "s" : ""} to finish uploading.`;
-  if (failed > 0) return "Retry or remove the photos that failed to upload.";
+    return `Wait for ${pending} file${pending > 1 ? "s" : ""} to finish uploading.`;
+  if (failed > 0) return "Retry or remove the files that failed to upload.";
   return null;
 }
 
@@ -292,8 +292,8 @@ export function IssueForm() {
 
       <SectionCard
         step={isFinancial ? 4 : 3}
-        title="Photos (optional)"
-        description="Photos help staff assess the problem. Only authorised staff can see them."
+        title="Photos and videos (optional)"
+        description="They show your chairman the problem. Only you, the chairman and administrators can see them."
       >
         <ImageUploader
           items={uploads}

@@ -5,7 +5,7 @@
 - AWS EC2.
 - Dockerized application.
 - Nginx reverse proxy.
-- Valid HTTPS certificate.
+- Valid HTTPS certificate (required: phone browsers allow the in-app camera only over HTTPS).
 - Private AWS S3 bucket for image storage.
 
 ## Deployment checklist
@@ -16,6 +16,7 @@
 - Enable S3 Block Public Access and appropriate encryption.
 - Configure Nginx reverse proxy and request/body limits consistent with upload flow.
 - Configure HTTPS and renewal monitoring.
+- Run `python -m app.cli init-storage` so the bucket accepts the current file types.
 - Apply Alembic migrations through a controlled release process.
 - Verify health checks and logs.
 - Test authentication, role access, department isolation, image upload/download, and issue lifecycle.

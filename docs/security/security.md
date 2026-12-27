@@ -43,7 +43,9 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Least-privilege IAM permissions.
 - Short-lived presigned PUT/GET URLs.
 - Server-generated unpredictable object keys; never use client filenames as keys.
-- Validate allowed formats (JPEG, PNG, WebP), actual content/signature, file size, image count, object ownership, and issue association.
+- Validate allowed formats (photos: JPEG, PNG, WebP; videos: MP4, WebM), actual content/signature, file size, image count, object ownership, and issue association.
+- Videos are recognised by their content (H.264/ISO brands, WebM document type), never by name or declared type. The server limits size, not length; the 15-second limit is in the camera screen.
+- The camera and microphone are on only while the camera screen is open, and captures are not written to the device.
 - Verify object existence and metadata at completion.
 - Authorize issue access before generating GET URLs.
 - Clean abandoned uploads.
