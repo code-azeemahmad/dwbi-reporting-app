@@ -11,7 +11,7 @@ export interface PipelineStep {
 }
 
 /**
- * The officer's queue as one connected strip (common region + order), so the
+ * The chairman's queue as one connected strip (common region + order), so the
  * workflow is visible at a glance and each stage is one click from its filtered list.
  */
 export function WorkflowPipeline({ steps }: { steps: PipelineStep[] }) {

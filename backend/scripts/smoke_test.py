@@ -36,8 +36,7 @@ def login(email):
 
 
 teacher, teacher2 = login("teacher@example.edu"), login("teacher2@example.edu")
-officer, chairman = login("officer@example.edu"), login("chairman@example.edu")
-maint = login("maintenance@example.edu")
+chairman = login("chairman@example.edu")
 
 me = teacher.get("/auth/me").json()
 dept = next(g["department_id"] for g in me["roles"] if g["role"] == "teacher")
@@ -96,22 +95,16 @@ def status(c, target, **kw):
     check(f"-> {target}", r.status_code == 200, r.text[:300])
 
 
-status(officer, "under_review")
-status(officer, "approved")
-staff = officer.get("/users/maintenance-staff", params={"department_id": dept}).json()
-r = officer.post(
-    f"/issues/{iid}/assignments", json={"assigned_to": staff[0]["id"], "notes": "Please check bulb"}
-)
-check("assign to maintenance", r.status_code == 201, r.text[:300])
-r = officer.post(
+status(chairman, "under_review")
+status(chairman, "approved")
+r = chairman.post(
     f"/issues/{iid}/comments",
     json={"content": "Internal: vendor quote pending", "visibility": "internal"},
 )
-check("officer internal comment", r.status_code == 201, r.text[:200])
-check("maintenance sees assigned issue", maint.get(f"/issues/{iid}").status_code == 200)
-status(maint, "in_progress")
-status(maint, "resolved")
-status(officer, "closed")
+check("chairman private note", r.status_code == 201, r.text[:200])
+status(chairman, "in_progress", reason="Electrician: demo")
+status(chairman, "resolved")
+status(chairman, "closed")
 
 comments = teacher.get(f"/issues/{iid}/comments").json()
 items = comments["items"] if isinstance(comments, dict) else comments
@@ -121,7 +114,7 @@ check(
 )
 hist = teacher.get(f"/issues/{iid}/history").json()
 hist = hist["items"] if isinstance(hist, dict) else hist
-check("history has every transition", len(hist) >= 7, str(len(hist)))
+check("history has every transition", len(hist) == 6, str(len(hist)))
 notes = teacher.get("/notifications/unread-count")
 check(
     "teacher got notifications", notes.status_code == 200 and notes.json()["unread"] > 0, notes.text

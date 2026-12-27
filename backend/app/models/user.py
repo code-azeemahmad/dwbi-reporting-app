@@ -19,6 +19,10 @@ from app.db.base import Base
 from app.models.enums import RoleName, sql_in
 from app.models.mixins import CreatedAt, Timestamps, UUIDPrimaryKey
 
+# `roles.id` of the chairman, as inserted by the first migration. The "one chairman per
+# department" index needs a constant; its migration refuses to run if the id differs.
+CHAIRMAN_ROLE_ID = 3
+
 
 class User(UUIDPrimaryKey, Timestamps, Base):
     __tablename__ = "users"
@@ -68,6 +72,12 @@ class UserRole(UUIDPrimaryKey, CreatedAt, Base):
             postgresql_nulls_not_distinct=True,
         ),
         Index("ix_user_roles_department_role", "department_id", "role_id"),
+        Index(
+            "uq_user_roles_one_chairman_per_department",
+            "department_id",
+            unique=True,
+            postgresql_where=text(f"role_id = {CHAIRMAN_ROLE_ID}"),
+        ),
     )
 
 

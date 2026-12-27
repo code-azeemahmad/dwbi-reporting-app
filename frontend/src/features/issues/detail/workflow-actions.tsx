@@ -95,6 +95,11 @@ export function WorkflowActions({ issue }: { issue: IssueDetail }) {
               onChange={(e) => setReason(e.target.value)}
               aria-invalid={needsReason && !reason.trim()}
             />
+            {target === "in_progress" && (
+              <p className="text-sm text-muted-foreground">
+                For example, who is doing the repair. The reporter can see this.
+              </p>
+            )}
             {needsReason && !reason.trim() && (
               <p className="text-sm text-muted-foreground">
                 {target !== null && isReopen(issue.status, target)

@@ -17,11 +17,11 @@ class TeacherDashboard(Schema):
     recent: list[IssueListItem]
 
 
-class OfficerDashboard(Schema):
+class ManagementDashboard(Schema):
     total: int
     new: int
     under_review: int
-    unassigned: int
+    approved: int
     in_progress: int
     critical_open: int
     delayed: int
@@ -50,17 +50,12 @@ class ChairmanDashboard(Schema):
     recent: list[IssueListItem]
 
 
-class MaintenanceDashboard(Schema):
-    assigned: int
-    in_progress: int
-    resolved: int
-    recent: list[IssueListItem]
-
-
 class AdminDashboard(Schema):
     users: int
     active_users: int
     departments: int
+    # Active departments where nobody can handle issues.
+    departments_without_chairman: int
     buildings: int
     floors: int
     rooms: int

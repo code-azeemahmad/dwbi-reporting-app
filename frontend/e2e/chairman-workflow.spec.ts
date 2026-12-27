@@ -17,27 +17,30 @@ async function transition(page: Page, action: string, toast: string) {
   await expect(dialog).toBeHidden();
 }
 
-test.describe("Convenience officer", () => {
-  test("reviews, approves and assigns an issue", async ({ page }) => {
+test.describe("Chairman workflow", () => {
+  test("takes an issue from review to closed", async ({ page }) => {
     const teacher = await apiAs("teacher");
     const issue = await createIssue(teacher, uniqueTitle("Dead socket"));
 
-    await signIn(page, "officer");
+    await signIn(page, "chairman");
     await page.goto(`/issues/${issue.id}`);
     await transition(page, "Start review", "Issue is now under review");
     await transition(page, "Approve", "Issue is now approved");
 
-    const staff = page.getByLabel("Staff member");
-    await expect(staff.locator("option")).not.toHaveCount(1);
-    await staff.selectOption({ index: 1 });
-    await page
-      .getByLabel("Instructions (optional)")
-      .fill("Replace the socket.");
-    await page.getByRole("button", { name: "Assign", exact: true }).click();
-    await expect(page.getByText("Issue assigned")).toBeVisible();
+    // Starting work can name who does the repair; the reporter sees it in the history.
+    const start = page.getByRole("button", { name: "Start work", exact: true });
+    await start.click();
+    const dialog = page.getByRole("dialog");
+    await page.locator("#transition-reason").fill("Electrician: Mr. Aslam");
+    await dialog
+      .getByRole("button", { name: "Start work", exact: true })
+      .click();
+    await expect(page.getByText("Issue is now in progress")).toBeVisible();
+    await expect(dialog).toBeHidden();
+    await transition(page, "Mark resolved", "Issue is now resolved");
+    await transition(page, "Close issue", "Issue is now closed");
 
-    const officer = await apiAs("officer");
-    expect(await issueStatus(officer, issue.id)).toBe("assigned");
+    expect(await issueStatus(teacher, issue.id)).toBe("closed");
   });
 
   test("rejects an issue with a reason", async ({ page }) => {
@@ -47,7 +50,7 @@ test.describe("Convenience officer", () => {
       uniqueTitle("Not a facility issue"),
     );
 
-    await signIn(page, "officer");
+    await signIn(page, "chairman");
     await page.goto(`/issues/${issue.id}`);
     await transition(page, "Start review", "Issue is now under review");
 
@@ -61,13 +64,13 @@ test.describe("Convenience officer", () => {
     expect(await issueStatus(teacher, issue.id)).toBe("rejected");
   });
 
-  test("internal notes stay hidden from the reporter", async ({ page }) => {
+  test("private notes stay hidden from the reporter", async ({ page }) => {
     const teacher = await apiAs("teacher");
     const issue = await createIssue(teacher, uniqueTitle("Cracked window"));
-    const internal = uniqueTitle("Internal: check budget");
+    const internal = uniqueTitle("Private: check budget");
     const shared = uniqueTitle("We will fix this soon");
 
-    await signIn(page, "officer");
+    await signIn(page, "chairman");
     await page.goto(`/issues/${issue.id}`);
     // The title comes from the client-side query, so the page is hydrated: typing
     // earlier can be lost and leave "Post comment" disabled.
@@ -80,9 +83,9 @@ test.describe("Convenience officer", () => {
       await page.getByRole("button", { name: "Post comment" }).click();
       await expect(page.getByText(text)).toBeVisible();
     };
-    await post(internal, "Staff only");
-    await post(shared, "Reporter and staff");
-    await expect(page.getByText("Internal note")).toHaveCount(1);
+    await post(internal, "Chairman and admin");
+    await post(shared, "Everyone on this issue");
+    await expect(page.getByText("Private note")).toHaveCount(1);
 
     await page.context().clearCookies();
     await signIn(page, "teacher");

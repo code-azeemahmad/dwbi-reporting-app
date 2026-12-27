@@ -16,7 +16,6 @@ from app.models import (
     Department,
     Floor,
     Issue,
-    IssueAssignment,
     IssueCategory,
     IssueCounter,
     IssueImage,
@@ -24,7 +23,7 @@ from app.models import (
     Room,
     User,
 )
-from app.models.enums import DONE_STATUSES, PRIORITY_RANK, IssuePriority, IssueStatus, RoleName
+from app.models.enums import DONE_STATUSES, PRIORITY_RANK, IssuePriority, IssueStatus
 from app.schemas.common import Page, PageParams
 from app.schemas.issue import (
     CategoryRef,
@@ -45,7 +44,6 @@ from app.services import notification_service as notes
 from app.services import upload_service, workflow
 from app.services.issue_access import (
     IssueAccess,
-    current_assignment,
     load_issue_for,
     visible_issues_clause,
 )
@@ -102,6 +100,26 @@ async def _validate_new_issue(
     return department, category
 
 
+async def _email_chairman_if_urgent(
+    db: AsyncSession,
+    principal: Principal,
+    issue: Issue,
+    category: IssueCategory,
+    chairmen: set[uuid.UUID],
+) -> None:
+    """Financial and critical issues reach the chairman by email, not only in the app."""
+    if not (category.is_financial or issue.priority == IssuePriority.CRITICAL):
+        return
+    await email.queue_email(
+        db,
+        chairmen,
+        actor_id=principal.id,
+        issue=issue,
+        subject=f"Approval required: {issue.issue_number}",
+        message="A financial or critical issue is awaiting your approval.",
+    )
+
+
 async def create_issue(
     db: AsyncSession,
     storage: ObjectStorage,
@@ -109,7 +127,7 @@ async def create_issue(
     principal: Principal,
     data: IssueCreate,
 ) -> IssueDetail:
-    department, _ = await _validate_new_issue(db, principal, data)
+    department, category = await _validate_new_issue(db, principal, data)
     issue = Issue(
         id=uuid.uuid4(),
         issue_number=await _next_issue_number(db, department),
@@ -128,14 +146,16 @@ async def create_issue(
     await upload_service.attach_uploads(
         db, storage, principal, issue.id, data.upload_ids, settings.upload_max_images_per_issue
     )
+    chairmen = await notes.department_chairmen(db, department.id)
     notes.notify(
         db,
-        await notes.department_managers(db, department.id),
+        chairmen,
         actor_id=principal.id,
         issue=issue,
         title=f"New issue {issue.issue_number}",
         message=f"{principal.user.full_name} reported: {issue.title}",
     )
+    await _email_chairman_if_urgent(db, principal, issue, category, chairmen)
     await db.commit()
     return await get_issue_detail(db, settings, principal, issue.id)
 
@@ -154,7 +174,6 @@ class IssueFilters:
     category_id: uuid.UUID | None = None
     q: str | None = None
     reported_by_me: bool = False
-    assigned_to_me: bool = False
     delayed: bool = False
     sort: str = "-created_at"
 
@@ -199,15 +218,6 @@ def _conditions(principal: Principal, f: IssueFilters, settings: Settings) -> li
         )
     if f.reported_by_me:
         conds.append(Issue.created_by == principal.id)
-    if f.assigned_to_me:
-        conds.append(
-            Issue.id.in_(
-                select(IssueAssignment.issue_id).where(
-                    IssueAssignment.assigned_to == principal.id,
-                    IssueAssignment.unassigned_at.is_(None),
-                )
-            )
-        )
     if f.delayed:
         conds.append(delayed_clause(settings))
     return conds
@@ -282,21 +292,14 @@ async def list_issues(
 
 def _permissions(access: IssueAccess) -> IssuePermissions:
     return IssuePermissions(
-        allowed_transitions=workflow.allowed_targets(access.actor(), access.workflow_issue()),
+        allowed_transitions=workflow.allowed_targets(access.actor(), access.status),
         can_edit=access.can_edit_details,
-        can_assign=access.can_assign,
         can_comment=access.can_comment,
-        can_comment_internal=access.can_comment
-        and (access.is_manager or access.is_current_assignee),
-        can_comment_reporter_visible=access.can_comment
-        and (access.is_manager or access.is_reporter),
+        can_comment_internal=access.can_comment and access.is_chairman,
         can_add_images=access.can_add_images,
         can_remove_any_image=access.can_manage,
         can_add_documents=access.can_add_documents,
         can_set_priority=access.can_manage or access.can_edit_details,
-        awaiting_chairman_approval=workflow.awaits_chairman_approval(
-            access.actor(), access.workflow_issue()
-        ),
     )
 
 
@@ -311,8 +314,6 @@ async def build_detail(db: AsyncSession, settings: Settings, access: IssueAccess
     issue = access.issue
     department = await db.get(Department, issue.department_id)
     reporter = await db.get(User, issue.created_by)
-    assignment = await current_assignment(db, issue.id)
-    assignee = await db.get(User, assignment.assigned_to) if assignment else None
     duplicate = await db.get(Issue, issue.duplicate_of_id) if issue.duplicate_of_id else None
     image_count = await db.scalar(select(func.count()).where(IssueImage.issue_id == issue.id))
     return IssueDetail(
@@ -328,7 +329,6 @@ async def build_detail(db: AsyncSession, settings: Settings, access: IssueAccess
         room=await _ref(db, Room, issue.room_id, "room_number"),
         category=CategoryRef.model_validate(access.category),
         reporter=PersonRef.model_validate(reporter),
-        current_assignee=PersonRef.model_validate(assignee) if assignee else None,
         estimated_cost=issue.estimated_cost,
         requested_budget=issue.requested_budget,
         justification=issue.justification,
@@ -363,27 +363,6 @@ def _check_update_permissions(access: IssueAccess, data: IssueUpdate) -> None:
         raise PermissionDeniedError("You cannot change the priority or category of this issue")
 
 
-def _guard_chairman_requirement(
-    access: IssueAccess, category: IssueCategory, changes: dict
-) -> None:
-    """Only the chairman may lower priority or recategorize an issue out of chairman approval.
-
-    Otherwise an officer could downgrade a critical/financial issue and approve it alone,
-    bypassing ADR-P004.
-    """
-    if access.is_chairman or not access.is_manager:
-        return
-    required_before = access.workflow_issue().requires_chairman_approval
-    priority_after = changes.get("priority", access.issue.priority)
-    required_after = category.is_financial or priority_after == IssuePriority.CRITICAL
-    if required_before and not required_after:
-        raise PermissionDeniedError(
-            "Only the chairman can lower the priority or change the category of an issue "
-            "that requires chairman approval",
-            code="chairman_approval_required",
-        )
-
-
 async def update_issue(
     db: AsyncSession,
     settings: Settings,
@@ -401,7 +380,6 @@ async def update_issue(
             raise DomainValidationError("Category not found or inactive")
     else:
         category = access.category
-    _guard_chairman_requirement(access, category, changes)
     financial_after = {f: changes.get(f, getattr(issue, f)) for f in FINANCIAL_FIELDS}
     if not category.is_financial and any(v is not None for v in financial_after.values()):
         raise DomainValidationError("Financial details are only allowed for financial categories")
@@ -423,15 +401,6 @@ async def _validate_duplicate_target(
         raise DomainValidationError("The original issue must be another issue in this department")
 
 
-def _status_recipients(
-    access: IssueAccess, target: IssueStatus, managers: set, reopened: bool
-) -> set:
-    recipients = {access.issue.created_by}
-    if target == IssueStatus.RESOLVED or reopened:
-        recipients |= managers
-    return recipients
-
-
 async def change_status(
     db: AsyncSession,
     settings: Settings,
@@ -440,7 +409,7 @@ async def change_status(
     data: StatusChange,
 ) -> IssueDetail:
     access = await load_issue_for(db, principal, issue_id, for_update=True)
-    workflow.check_transition(access.actor(), access.workflow_issue(), data.status, data.reason)
+    workflow.check_transition(access.actor(), access.status, data.status, data.reason)
     issue = access.issue
     if data.duplicate_of_id is not None:
         if data.status != IssueStatus.DUPLICATE:
@@ -452,17 +421,12 @@ async def change_status(
     reopened = workflow.is_reopen(IssueStatus(old_status), data.status)
     now = datetime.now(UTC)
     issue.status = data.status
-    assignment = await current_assignment(db, issue.id)
     if reopened:
-        # Back to review: the issue is re-approved and reassigned from scratch.
+        # Back to review: the issue is approved again from scratch.
         issue.resolved_at = None
         issue.closed_at = None
-        if assignment is not None:
-            assignment.unassigned_at = now
     elif data.status == IssueStatus.RESOLVED:
         issue.resolved_at = now
-        if assignment is not None:
-            assignment.completed_at = now
     elif data.status == IssueStatus.CLOSED:
         issue.closed_at = now
     db.add(
@@ -474,7 +438,7 @@ async def change_status(
             reason=data.reason or None,
         )
     )
-    await _notify_status_change(db, principal, access, data, assignment, reopened=reopened)
+    await _notify_status_change(db, principal, access, data, reopened=reopened)
     await db.commit()
     return await get_issue_detail(db, settings, principal, issue_id)
 
@@ -484,7 +448,6 @@ async def _notify_status_change(
     principal: Principal,
     access: IssueAccess,
     data: StatusChange,
-    assignment: IssueAssignment | None,
     *,
     reopened: bool = False,
 ) -> None:
@@ -493,10 +456,8 @@ async def _notify_status_change(
     message = f"Status changed to {label}"
     if data.reason:
         message += f": {data.reason}"
-    managers = await notes.department_managers(db, issue.department_id)
-    recipients = _status_recipients(access, data.status, managers, reopened)
-    if assignment is not None:
-        recipients.add(assignment.assigned_to)
+    chairmen = await notes.department_chairmen(db, issue.department_id)
+    recipients = {issue.created_by} | (chairmen if reopened else set())
     title = (
         f"{issue.issue_number} was reopened" if reopened else f"{issue.issue_number} is now {label}"
     )
@@ -511,28 +472,8 @@ async def _notify_status_change(
     await email.queue_email(
         db, [issue.created_by], actor_id=principal.id, issue=issue, subject=title, message=message
     )
-    awaiting_chairman = (
-        data.status == IssueStatus.UNDER_REVIEW
-        and access.workflow_issue().requires_chairman_approval
-    )
-    if awaiting_chairman:
-        chairmen = await notes.department_users_with(db, issue.department_id, RoleName.CHAIRMAN)
-        notes.notify(
-            db,
-            chairmen,
-            actor_id=principal.id,
-            issue=issue,
-            title=f"Approval required: {issue.issue_number}",
-            message="A financial or critical issue is awaiting chairman approval",
-        )
-        await email.queue_email(
-            db,
-            chairmen,
-            actor_id=principal.id,
-            issue=issue,
-            subject=f"Approval required: {issue.issue_number}",
-            message="A financial or critical issue is awaiting your approval.",
-        )
+    if reopened:
+        await _email_chairman_if_urgent(db, principal, issue, access.category, chairmen)
 
 
 async def list_history(

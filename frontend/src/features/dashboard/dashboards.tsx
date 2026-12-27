@@ -34,8 +34,7 @@ import type {
   ChairmanDashboard as ChairmanData,
   CountItem,
   IssueListItem,
-  MaintenanceDashboard as MaintenanceData,
-  OfficerDashboard as OfficerData,
+  ManagementDashboard as ManagementData,
   TeacherDashboard as TeacherData,
 } from "@/types/api";
 
@@ -166,7 +165,7 @@ export function TeacherDashboard() {
           value={data.pending}
           icon={Hourglass}
           tone="warning"
-          href="/reports?status=submitted&status=under_review&status=approved&status=assigned"
+          href="/reports?status=submitted&status=under_review&status=approved"
         />
         <StatCard
           label="Being fixed"
@@ -194,17 +193,15 @@ export function TeacherDashboard() {
   );
 }
 
-export function OfficerDashboard({ departmentId }: { departmentId?: string }) {
-  const { data, error, isPending, refetch } = useDashboard<OfficerData>(
-    "officer",
-    departmentId,
-  );
+export function ManagementDashboard() {
+  const { data, error, isPending, refetch } =
+    useDashboard<ManagementData>("management");
   if (isPending) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
     <div className="space-y-8">
-      <section aria-labelledby="officer-pipeline">
-        <GroupHeading id="officer-pipeline">Workflow</GroupHeading>
+      <section aria-labelledby="management-pipeline">
+        <GroupHeading id="management-pipeline">Workflow</GroupHeading>
         <WorkflowPipeline
           steps={[
             {
@@ -221,21 +218,21 @@ export function OfficerDashboard({ departmentId }: { departmentId?: string }) {
             },
             {
               label: "Approved",
-              hint: "Waiting to be assigned",
-              value: data.unassigned,
+              hint: "Waiting for work to start",
+              value: data.approved,
               href: "/issues?status=approved",
             },
             {
               label: "In progress",
-              hint: "Assigned or being fixed",
+              hint: "Being fixed",
               value: data.in_progress,
-              href: "/issues?status=assigned&status=in_progress",
+              href: "/issues?status=in_progress",
             },
           ]}
         />
       </section>
-      <section aria-labelledby="officer-attention">
-        <GroupHeading id="officer-attention">Needs attention</GroupHeading>
+      <section aria-labelledby="management-attention">
+        <GroupHeading id="management-attention">Needs attention</GroupHeading>
         <StatGrid columns={3}>
           <StatCard
             label="Critical and open"
@@ -270,11 +267,9 @@ export function OfficerDashboard({ departmentId }: { departmentId?: string }) {
   );
 }
 
-export function ChairmanDashboard({ departmentId }: { departmentId?: string }) {
-  const { data, error, isPending, refetch } = useDashboard<ChairmanData>(
-    "chairman",
-    departmentId,
-  );
+export function ChairmanDashboard() {
+  const { data, error, isPending, refetch } =
+    useDashboard<ChairmanData>("chairman");
   if (isPending) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   const avg = data.average_resolution_days;
@@ -292,7 +287,7 @@ export function ChairmanDashboard({ departmentId }: { departmentId?: string }) {
           value={data.open}
           icon={Hourglass}
           tone="warning"
-          href="/issues?status=submitted&status=under_review&status=approved&status=assigned&status=in_progress"
+          href="/issues?status=submitted&status=under_review&status=approved&status=in_progress"
         />
         <StatCard
           label="Resolved or closed"
@@ -351,48 +346,6 @@ export function ChairmanDashboard({ departmentId }: { departmentId?: string }) {
   );
 }
 
-export function MaintenanceDashboard() {
-  const { data, error, isPending, refetch } =
-    useDashboard<MaintenanceData>("maintenance");
-  if (isPending) return <Loading />;
-  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
-  return (
-    <div className="space-y-6">
-      <StatGrid columns={3}>
-        <StatCard
-          label="To start"
-          hint="Assigned to you, not started"
-          value={data.assigned}
-          icon={Inbox}
-          tone="warning"
-          href="/assigned?status=assigned"
-        />
-        <StatCard
-          label="In progress"
-          value={data.in_progress}
-          icon={Wrench}
-          tone="info"
-          href="/assigned?status=in_progress"
-        />
-        <StatCard
-          label="Resolved"
-          value={data.resolved}
-          icon={CheckCircle2}
-          tone="success"
-          href="/assigned?status=resolved&status=closed"
-        />
-      </StatGrid>
-      <IssueSection
-        title="My assignments"
-        issues={data.recent}
-        emptyText="Nothing is assigned to you right now"
-        emptyIcon={CheckCircle2}
-        href="/assigned"
-      />
-    </div>
-  );
-}
-
 export function AdminDashboard() {
   const { data, error, isPending, refetch } = useDashboard<AdminData>("admin");
   if (isPending) return <Loading />;
@@ -428,6 +381,11 @@ export function AdminDashboard() {
         <StatGrid>
           <StatCard
             label="Departments"
+            hint={
+              data.departments_without_chairman > 0
+                ? `${data.departments_without_chairman} without a chairman`
+                : undefined
+            }
             value={data.departments}
             icon={Building2}
             href="/admin/organization"

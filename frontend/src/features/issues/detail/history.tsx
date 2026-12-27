@@ -4,9 +4,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { ErrorState, LoadingRows } from "@/components/shared/states";
 import { SectionCard } from "@/components/shared/section-card";
 import { formatDateTime } from "@/lib/labels";
-import type { IssueDetail } from "@/types/api";
 
-import { useIssueAssignments, useIssueHistory } from "../api";
+import { useIssueHistory } from "../api";
 
 export function HistoryTimeline({ issueId }: { issueId: string }) {
   const history = useIssueHistory(issueId);
@@ -41,39 +40,6 @@ export function HistoryTimeline({ issueId }: { issueId: string }) {
           ))}
         </ol>
       )}
-    </SectionCard>
-  );
-}
-
-export function AssignmentHistory({
-  issue,
-  visible,
-}: {
-  issue: IssueDetail;
-  visible: boolean;
-}) {
-  const assignments = useIssueAssignments(issue.id, visible);
-  if (!visible || !assignments.data?.length) return null;
-  return (
-    <SectionCard title="Assignments">
-      <ul className="space-y-3 text-sm">
-        {assignments.data.map((a) => (
-          <li key={a.id} className="rounded-md border p-3">
-            <p>
-              <span className="font-medium">{a.assignee.full_name}</span>{" "}
-              assigned by {a.assigned_by.full_name}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {formatDateTime(a.assigned_at)}
-              {a.completed_at &&
-                ` · completed ${formatDateTime(a.completed_at)}`}
-              {a.unassigned_at &&
-                ` · reassigned ${formatDateTime(a.unassigned_at)}`}
-            </p>
-            {a.notes && <p className="mt-1 whitespace-pre-wrap">{a.notes}</p>}
-          </li>
-        ))}
-      </ul>
     </SectionCard>
   );
 }

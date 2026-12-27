@@ -29,6 +29,6 @@ describe("role helpers", () => {
   });
 
   it("orders dashboards most senior first", () => {
-    expect(dashboardsFor(me)).toEqual(["chairman", "officer", "teacher"]);
+    expect(dashboardsFor(me)).toEqual(["chairman", "management", "teacher"]);
   });
 });

@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, type QueryValue } from "@/lib/api-client";
 import type {
-  Assignment,
   Comment,
   CommentVisibility,
   IssueDetail,
@@ -27,7 +26,6 @@ export interface IssueQuery {
   category_id?: string;
   q?: string;
   reported_by_me?: boolean;
-  assigned_to_me?: boolean;
   delayed?: boolean;
   sort?: string;
 }
@@ -91,14 +89,6 @@ export function useIssueComments(id: string) {
   });
 }
 
-export function useIssueAssignments(id: string, enabled: boolean) {
-  return useQuery({
-    queryKey: issueKeys.part(id, "assignments"),
-    queryFn: () => api.get<Assignment[]>(`/issues/${id}/assignments`),
-    enabled,
-  });
-}
-
 export interface NewIssue {
   department_id: string;
   building_id?: string | null;
@@ -155,15 +145,6 @@ export function useChangeStatus(id: string) {
   });
 }
 
-export function useAssignIssue(id: string) {
-  const invalidate = useInvalidateIssue(id);
-  return useMutation({
-    mutationFn: (body: { assigned_to: string; notes?: string }) =>
-      api.post<IssueDetail>(`/issues/${id}/assignments`, body),
-    onSuccess: invalidate,
-  });
-}
-
 export function useAddComment(id: string) {
   const invalidate = useInvalidateIssue(id);
   return useMutation({
@@ -209,19 +190,5 @@ export function useDeleteDocument(id: string) {
     mutationFn: (documentId: string) =>
       api.delete<void>(`/issues/${id}/documents/${documentId}`),
     onSuccess: invalidate,
-  });
-}
-
-export function useMaintenanceStaff(departmentId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: ["users", "maintenance-staff", departmentId],
-    queryFn: () =>
-      api.get<{ id: string; full_name: string; email: string }[]>(
-        "/users/maintenance-staff",
-        {
-          department_id: departmentId,
-        },
-      ),
-    enabled,
   });
 }

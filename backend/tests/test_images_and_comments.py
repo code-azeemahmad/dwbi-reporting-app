@@ -134,16 +134,16 @@ async def test_reporter_sees_only_reporter_visible_comments(
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
     issue = await create_issue(teacher, d)
-    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
     url = f"{API}/issues/{issue['id']}/comments"
 
-    await officer.post(url, json={"content": "Budget concern", "visibility": "internal"})
-    await officer.post(url, json={"content": "We are on it", "visibility": "reporter_visible"})
+    await chairman.post(url, json={"content": "Budget concern", "visibility": "internal"})
+    await chairman.post(url, json={"content": "We are on it", "visibility": "reporter_visible"})
 
     teacher_view = [c["content"] for c in (await teacher.get(url)).json()]
-    officer_view = [c["content"] for c in (await officer.get(url)).json()]
+    chairman_view = [c["content"] for c in (await chairman.get(url)).json()]
     assert teacher_view == ["We are on it"]
-    assert officer_view == ["Budget concern", "We are on it"]
+    assert chairman_view == ["Budget concern", "We are on it"]
 
 
 async def test_teacher_cannot_post_internal_comment(db: AsyncSession, login_as: LoginAs) -> None:
@@ -165,12 +165,12 @@ async def test_reporter_notified_of_visible_comment_but_not_internal(
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
     issue = await create_issue(teacher, d)
-    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
     url = f"{API}/issues/{issue['id']}/comments"
 
-    await officer.post(url, json={"content": "internal", "visibility": "internal"})
+    await chairman.post(url, json={"content": "internal", "visibility": "internal"})
     assert (await teacher.get(f"{API}/notifications/unread-count")).json()["unread"] == 0
-    await officer.post(url, json={"content": "visible", "visibility": "reporter_visible"})
+    await chairman.post(url, json={"content": "visible", "visibility": "reporter_visible"})
     assert (await teacher.get(f"{API}/notifications/unread-count")).json()["unread"] == 1
 
 
@@ -178,16 +178,16 @@ async def test_notifications_are_private_and_markable(db: AsyncSession, login_as
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
     await create_issue(teacher, d)
-    officer = await login_as(d.officer)
-    notes = (await officer.get(f"{API}/notifications")).json()
+    chairman = await login_as(d.chairman)
+    notes = (await chairman.get(f"{API}/notifications")).json()
     note_id = notes["items"][0]["id"]
 
     stolen = await teacher.patch(f"{API}/notifications/{note_id}/read")
-    own = await officer.patch(f"{API}/notifications/{note_id}/read")
+    own = await chairman.patch(f"{API}/notifications/{note_id}/read")
 
     assert stolen.status_code == 404
     assert own.status_code == 204
-    assert (await officer.get(f"{API}/notifications/unread-count")).json()["unread"] == 0
+    assert (await chairman.get(f"{API}/notifications/unread-count")).json()["unread"] == 0
 
 
 async def test_lost_photo_is_listed_as_unavailable_without_hiding_the_others(

@@ -2,7 +2,6 @@
 
 from app.models.issue import (
     Issue,
-    IssueAssignment,
     IssueComment,
     IssueCounter,
     IssueDocument,
@@ -20,7 +19,6 @@ __all__ = [
     "Department",
     "Floor",
     "Issue",
-    "IssueAssignment",
     "IssueCategory",
     "IssueComment",
     "IssueCounter",

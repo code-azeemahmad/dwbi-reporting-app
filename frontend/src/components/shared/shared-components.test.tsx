@@ -38,7 +38,7 @@ describe("DescriptionList", () => {
       <DescriptionList
         items={[
           { label: "Category", value: "Plumbing" },
-          { label: "Assigned to", value: "Not assigned yet" },
+          { label: "Location", value: "Department-wide" },
         ]}
       />,
     );
@@ -80,7 +80,7 @@ describe("WorkflowPipeline", () => {
           },
           {
             label: "Approved",
-            hint: "To assign",
+            hint: "Ready to start",
             value: 0,
             href: "/issues?status=approved",
           },

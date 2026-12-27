@@ -22,10 +22,7 @@ export default function SignupPage() {
               Sign in
             </Link>
           </p>
-          <p>
-            Officers, chairmen and maintenance staff get their accounts from the
-            system administrator.
-          </p>
+          <p>Chairmen get their accounts from the system administrator.</p>
         </>
       }
     >

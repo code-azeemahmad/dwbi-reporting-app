@@ -18,7 +18,7 @@ from app.models import Issue, User
 from app.services import email_service
 from app.services.email_service import EmailMessage, SmtpMailer, build_mailer
 from tests.conftest import LoginAs, make_settings
-from tests.issue_helpers import API, approved_issue, create_issue, make_dept, set_status
+from tests.issue_helpers import create_issue, make_dept, set_status
 
 
 class FakeMailer:
@@ -46,10 +46,10 @@ async def test_status_change_emails_the_reporter(
 ) -> None:
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
-    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
     issue = await create_issue(teacher, d)
 
-    assert (await set_status(officer, issue["id"], "under_review")).status_code == 200
+    assert (await set_status(chairman, issue["id"], "under_review")).status_code == 200
 
     [message] = await _sent(mailer)
     assert message.to == d.teacher.email
@@ -58,37 +58,36 @@ async def test_status_change_emails_the_reporter(
     assert f"/issues/{issue['id']}" in message.body
 
 
-async def test_assignment_emails_the_staff_member(
-    db: AsyncSession, login_as: LoginAs, mailer: FakeMailer
-) -> None:
-    d = await make_dept(db)
-    issue, officer = await approved_issue(d, login_as)
-    mailer.sent.clear()
-    await email_service.drain()
-    mailer.sent.clear()
-
-    response = await officer.post(
-        f"{API}/issues/{issue['id']}/assignments", json={"assigned_to": str(d.staff.id)}
-    )
-
-    assert response.status_code == 201
-    recipients = {m.to for m in await _sent(mailer)}
-    assert d.staff.email in recipients
-
-
-async def test_chairman_is_emailed_when_approval_is_needed(
+async def test_chairman_is_emailed_when_an_urgent_issue_is_submitted(
     db: AsyncSession, login_as: LoginAs, mailer: FakeMailer
 ) -> None:
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
-    officer = await login_as(d.officer)
+
+    await create_issue(teacher, d, priority="critical")
+    await create_issue(teacher, d, category_id=str(d.financial.id))
+    await create_issue(teacher, d)  # ordinary: in-app notification only
+
+    messages = await _sent(mailer)
+    assert [m.to for m in messages] == [d.chairman.email] * 2
+    assert all("Approval required" in m.subject for m in messages)
+
+
+async def test_chairman_is_emailed_when_an_urgent_issue_is_reopened(
+    db: AsyncSession, login_as: LoginAs, mailer: FakeMailer
+) -> None:
+    d = await make_dept(db)
+    teacher = await login_as(d.teacher)
+    chairman = await login_as(d.chairman)
     issue = await create_issue(teacher, d, priority="critical")
+    for status in ("under_review", "approved", "in_progress", "resolved"):
+        assert (await set_status(chairman, issue["id"], status)).status_code == 200
+    await email_service.drain()
+    mailer.sent.clear()
 
-    assert (await set_status(officer, issue["id"], "under_review")).status_code == 200
+    assert (await set_status(teacher, issue["id"], "under_review", "Again")).status_code == 200
 
-    by_recipient = {m.to: m for m in await _sent(mailer)}
-    assert d.chairman.email in by_recipient
-    assert "Approval required" in by_recipient[d.chairman.email].subject
+    assert d.chairman.email in {m.to for m in await _sent(mailer)}
 
 
 async def test_actor_and_inactive_users_are_not_emailed(
@@ -98,6 +97,8 @@ async def test_actor_and_inactive_users_are_not_emailed(
     teacher = await login_as(d.teacher)
     chairman = await login_as(d.chairman)
     issue = await create_issue(teacher, d, priority="critical")
+    await email_service.drain()
+    mailer.sent.clear()
     await db.execute(update(User).where(User.id == d.teacher.id).values(is_active=False))
     await db.commit()
 
@@ -113,10 +114,10 @@ async def test_failed_change_sends_nothing(
 ) -> None:
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
-    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
     issue = await create_issue(teacher, d)
 
-    rejected = await set_status(officer, issue["id"], "closed")
+    rejected = await set_status(chairman, issue["id"], "closed")
 
     assert rejected.status_code == 409
     assert await _sent(mailer) == []
@@ -128,10 +129,10 @@ async def test_no_mailer_means_no_email_and_no_error(
     assert app.state.mailer is None  # SMTP is not configured in tests
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
-    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
     issue = await create_issue(teacher, d)
 
-    assert (await set_status(officer, issue["id"], "under_review")).status_code == 200
+    assert (await set_status(chairman, issue["id"], "under_review")).status_code == 200
 
 
 # --- SMTP transport -------------------------------------------------------------------
@@ -233,12 +234,12 @@ async def test_rollback_discards_queued_email(db: AsyncSession, login_as: LoginA
     created = await create_issue(teacher, d)
     issue = await db.get(Issue, uuid.UUID(created["id"]))
     # The rollback below expires every loaded object; keep plain values.
-    reporter_id, reporter_email, officer_id = d.teacher.id, d.teacher.email, d.officer.id
+    reporter_id, reporter_email, chairman_id = d.teacher.id, d.teacher.email, d.chairman.id
     fake = FakeMailer()
     email_service.attach_outbox(db, fake, "https://issues.example.edu")
 
     await email_service.queue_email(
-        db, [reporter_id], actor_id=officer_id, issue=issue, subject="S", message="M"
+        db, [reporter_id], actor_id=chairman_id, issue=issue, subject="S", message="M"
     )
     await db.rollback()
     await db.commit()
@@ -246,7 +247,7 @@ async def test_rollback_discards_queued_email(db: AsyncSession, login_as: LoginA
     await db.refresh(issue)  # rollback expired it
 
     await email_service.queue_email(
-        db, [reporter_id], actor_id=officer_id, issue=issue, subject="S", message="M"
+        db, [reporter_id], actor_id=chairman_id, issue=issue, subject="S", message="M"
     )
     await db.commit()
     [message] = await _sent(fake)

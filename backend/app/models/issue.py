@@ -16,7 +16,13 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.models.enums import CommentVisibility, IssuePriority, IssueStatus, sql_in
+from app.models.enums import (
+    HISTORY_STATUSES,
+    CommentVisibility,
+    IssuePriority,
+    IssueStatus,
+    sql_in,
+)
 from app.models.mixins import CreatedAt, Timestamps, UUIDPrimaryKey
 
 
@@ -173,27 +179,5 @@ class IssueStatusHistory(UUIDPrimaryKey, CreatedAt, Base):
     reason: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
-        CheckConstraint(f"new_status IN ({sql_in(IssueStatus)})", name="new_status_valid"),
+        CheckConstraint(f"new_status IN ({sql_in(HISTORY_STATUSES)})", name="new_status_valid"),
     )
-
-
-class IssueAssignment(UUIDPrimaryKey, Base):
-    """Assignment history; a new row is added on every (re)assignment."""
-
-    __tablename__ = "issue_assignments"
-
-    issue_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("issues.id", ondelete="CASCADE"), index=True
-    )
-    assigned_to: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), index=True
-    )
-    assigned_by: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), index=True
-    )
-    notes: Mapped[str | None] = mapped_column(Text)
-    assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # Set when the assignee resolves the work.
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Set when the assignment is superseded by a reassignment.
-    unassigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

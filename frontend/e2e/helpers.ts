@@ -14,9 +14,7 @@ const PASSWORD = process.env.E2E_PASSWORD as string;
 export const USERS = {
   teacher: "teacher@example.edu",
   teacher2: "teacher2@example.edu",
-  officer: "officer@example.edu",
   chairman: "chairman@example.edu",
-  maintenance: "maintenance@example.edu",
   admin: "admin@example.edu",
 } as const;
 export type Persona = keyof typeof USERS;

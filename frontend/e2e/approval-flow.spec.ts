@@ -12,9 +12,8 @@ import {
 
 /**
  * One critical issue handed from person to person, using only the app's own navigation:
- * teacher reports it, the convenience officer reviews it, the chairman approves it
- * (critical issues need the chairman, ADR-P004), the officer assigns it, and the
- * teacher sees the outcome. Each person has their own browser context.
+ * the teacher reports it, the department's chairman is notified, approves it and starts
+ * the work, and the teacher sees the outcome. Each has their own browser context.
  */
 
 async function personaPage(browser: Browser, persona: Persona): Promise<Page> {
@@ -47,7 +46,7 @@ async function confirmTransition(page: Page, action: string, toast: string) {
   await expect(dialog).toBeHidden();
 }
 
-test("critical issue travels from teacher to officer to chairman and back", async ({
+test("critical issue travels from teacher to chairman and back", async ({
   browser,
 }) => {
   const title = uniqueTitle("Exposed live wire");
@@ -82,55 +81,37 @@ test("critical issue travels from teacher to officer to chairman and back", asyn
   await nav(teacher, "My reports");
   await expect(teacher.getByRole("link", { name: title })).toBeVisible();
 
-  // 2. Officer finds it in All issues and starts the review.
-  const officer = await personaPage(browser, "officer");
-  await nav(officer, "All issues");
-  await officer.getByRole("link", { name: title }).click();
-  await expect(officer).toHaveURL(new RegExp(`/issues/${issueId}$`));
-  await confirmTransition(officer, "Start review", "Issue is now under review");
-
-  // A critical issue cannot be approved by the officer: only the chairman can.
-  await expect(
-    officer.getByRole("button", { name: "Approve", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    officer.getByRole("button", { name: "Reject", exact: true }),
-  ).toBeVisible();
-  await expect(
-    officer.getByText("Needs the chairman's approval."),
-  ).toBeVisible();
-
-  // 3. Chairman is notified, opens the issue from Notifications and approves it.
+  // 2. The chairman is notified, and opens the issue from Notifications.
   const chairman = await personaPage(browser, "chairman");
   await nav(chairman, "Notifications");
   await chairman
-    .getByRole("link", { name: /^Approval required/ })
+    .getByRole("link", { name: /^New issue/ })
+    .filter({ hasText: title })
     .first()
     .click();
   await expect(chairman).toHaveURL(new RegExp(`/issues/${issueId}$`));
   await expect(chairman.getByRole("heading", { name: title })).toBeVisible();
+
+  // 3. The chairman reviews and approves it, then starts the work.
+  await confirmTransition(
+    chairman,
+    "Start review",
+    "Issue is now under review",
+  );
   await confirmTransition(chairman, "Approve", "Issue is now approved");
+  await confirmTransition(chairman, "Start work", "Issue is now in progress");
 
-  // 4. Officer reloads the issue, now approved, and assigns maintenance staff.
-  await officer.reload();
-  await expect(officer.getByText("Approved").first()).toBeVisible();
-  const staff = officer.getByLabel("Staff member");
-  await expect(staff.locator("option")).not.toHaveCount(1);
-  await staff.selectOption({ index: 1 });
-  await officer.getByRole("button", { name: "Assign", exact: true }).click();
-  await expect(officer.getByText("Issue assigned")).toBeVisible();
-
-  // 5. Teacher sees the changes in Notifications and the final status on the issue.
+  // 4. Teacher sees the changes in Notifications and the final status on the issue.
   await nav(teacher, "Notifications");
   await expect(
     teacher.getByRole("link", { name: /is now under review/ }).first(),
   ).toBeVisible();
   await teacher.goto(`/issues/${issueId}`);
-  await expect(teacher.getByText("Assigned").first()).toBeVisible();
+  await expect(teacher.getByText("In progress").first()).toBeVisible();
 
   // The server agrees, and the history records every step in order.
-  const api = await apiAs("officer");
-  expect(await issueStatus(api, issueId)).toBe("assigned");
+  const api = await apiAs("chairman");
+  expect(await issueStatus(api, issueId)).toBe("in_progress");
   const history = (await (
     await api.get(`issues/${issueId}/history`)
   ).json()) as { new_status: string }[];
@@ -138,10 +119,10 @@ test("critical issue travels from teacher to officer to chairman and back", asyn
     "submitted",
     "under_review",
     "approved",
-    "assigned",
+    "in_progress",
   ]);
 
-  for (const page of [teacher, officer, chairman]) {
+  for (const page of [teacher, chairman]) {
     await page.context().close();
   }
 });

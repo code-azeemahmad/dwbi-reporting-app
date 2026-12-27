@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.enums import RoleName
 from tests.conftest import LoginAs
 from tests.factories import make_user
-from tests.issue_helpers import API, approved_issue, create_issue, make_dept, set_status
+from tests.issue_helpers import API, create_issue, make_dept, set_status
 
 
 async def test_teacher_cannot_read_another_teachers_report(
@@ -23,15 +23,15 @@ async def test_teacher_cannot_read_another_teachers_report(
     assert listing["total"] == 0
 
 
-async def test_officer_cannot_access_other_department(db: AsyncSession, login_as: LoginAs) -> None:
+async def test_chairman_cannot_access_other_department(db: AsyncSession, login_as: LoginAs) -> None:
     a = await make_dept(db)
     b = await make_dept(db)
     issue = await create_issue(await login_as(a.teacher), a)
-    officer_b = await login_as(b.officer)
+    chairman_b = await login_as(b.chairman)
 
-    detail = await officer_b.get(f"{API}/issues/{issue['id']}")
-    change = await set_status(officer_b, issue["id"], "under_review")
-    listing = await officer_b.get(
+    detail = await chairman_b.get(f"{API}/issues/{issue['id']}")
+    change = await set_status(chairman_b, issue["id"], "under_review")
+    listing = await chairman_b.get(
         f"{API}/issues", params={"department_id": str(a.loc.department.id)}
     )
 
@@ -40,33 +40,16 @@ async def test_officer_cannot_access_other_department(db: AsyncSession, login_as
     assert listing.json()["total"] == 0
 
 
-async def test_officer_sees_all_issues_in_own_department(
+async def test_chairman_sees_all_issues_in_own_department(
     db: AsyncSession, login_as: LoginAs
 ) -> None:
     d = await make_dept(db)
     await create_issue(await login_as(d.teacher), d)
     await create_issue(await login_as(d.teacher2), d)
 
-    listing = (await (await login_as(d.officer)).get(f"{API}/issues")).json()
+    listing = (await (await login_as(d.chairman)).get(f"{API}/issues")).json()
 
     assert listing["total"] == 2
-
-
-async def test_maintenance_staff_sees_only_assigned_issues(
-    db: AsyncSession, login_as: LoginAs
-) -> None:
-    d = await make_dept(db)
-    issue, officer = await approved_issue(d, login_as)
-    await create_issue(await login_as(d.teacher), d)  # never assigned
-    staff = await login_as(d.staff)
-    assert (await staff.get(f"{API}/issues")).json()["total"] == 0
-
-    await officer.post(
-        f"{API}/issues/{issue['id']}/assignments", json={"assigned_to": str(d.staff.id)}
-    )
-
-    listing = (await staff.get(f"{API}/issues")).json()
-    assert [i["id"] for i in listing["items"]] == [issue["id"]]
 
 
 async def test_admin_has_read_only_system_wide_visibility(

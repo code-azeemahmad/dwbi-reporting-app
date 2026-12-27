@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import EmailStr, Field, model_validator
+from pydantic import AfterValidator, EmailStr, Field, model_validator
 
 from app.models.enums import RoleName
 from app.schemas.auth import RoleGrantOut
@@ -21,6 +22,15 @@ class RoleGrantIn(InputSchema):
         return self
 
 
+def _one_department(roles: list[RoleGrantIn]) -> list[RoleGrantIn]:
+    if len({r.department_id for r in roles if r.department_id}) > 1:
+        raise ValueError("A user belongs to one department; use the same one for every role")
+    return roles
+
+
+RoleGrants = Annotated[list[RoleGrantIn], Field(min_length=1), AfterValidator(_one_department)]
+
+
 class UserOut(Schema):
     id: uuid.UUID
     full_name: str
@@ -30,24 +40,18 @@ class UserOut(Schema):
     roles: list[RoleGrantOut]
 
 
-class UserSummary(Schema):
-    id: uuid.UUID
-    full_name: str
-    email: str
-
-
 class UserCreate(InputSchema):
     full_name: FullName
     email: EmailStr
     password: Password
-    roles: list[RoleGrantIn] = Field(min_length=1)
+    roles: RoleGrants
 
 
 class UserUpdate(InputSchema):
     full_name: FullName | None = None
     email: EmailStr | None = None
     password: Password | None = None
-    roles: list[RoleGrantIn] | None = Field(default=None, min_length=1)
+    roles: RoleGrants | None = None
 
 
 class UserStatusUpdate(InputSchema):

@@ -8,16 +8,12 @@ import { RedirectIfSignedIn } from "./redirect-if-signed-in";
 /** What each role gets from the app, so first-time users know they are in the right place. */
 const ROLE_BENEFITS = [
   {
-    who: "Teachers and staff",
+    who: "Teachers",
     what: "report a broken projector or a leak, with photos, in under a minute.",
   },
   {
-    who: "Convenience officers",
-    what: "review, prioritise and assign work for their department.",
-  },
-  {
-    who: "Maintenance and chairmen",
-    what: "fix and resolve issues, and see the department at a glance.",
+    who: "Chairmen",
+    what: "review, approve and track every issue in their department.",
   },
 ];
 

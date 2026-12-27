@@ -73,7 +73,5 @@ CATEGORY_TEMPLATES = {
 DEMO_USERS = [
     ("teacher@example.edu", "Demo Teacher", "teacher"),
     ("teacher2@example.edu", "Second Teacher", "teacher"),
-    ("officer@example.edu", "Demo Convenience Officer", "convenience_officer"),
     ("chairman@example.edu", "Demo Chairman", "chairman"),
-    ("maintenance@example.edu", "Demo Maintenance Staff", "maintenance_staff"),
 ]

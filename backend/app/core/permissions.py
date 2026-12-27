@@ -10,8 +10,7 @@ from dataclasses import dataclass
 from app.models.enums import RoleName
 from app.models.user import User
 
-MANAGEMENT_ROLES = frozenset({RoleName.CONVENIENCE_OFFICER, RoleName.CHAIRMAN})
-REPORTER_ROLES = frozenset({RoleName.TEACHER, *MANAGEMENT_ROLES})
+REPORTER_ROLES = frozenset({RoleName.TEACHER, RoleName.CHAIRMAN})
 
 
 @dataclass(frozen=True)
@@ -43,12 +42,6 @@ class Principal:
 
     def has_role_in(self, department_id: uuid.UUID, *roles: RoleName) -> bool:
         return department_id in self.departments_with(*roles)
-
-    def managed_departments(self) -> frozenset[uuid.UUID]:
-        return self.departments_with(*MANAGEMENT_ROLES)
-
-    def is_manager_of(self, department_id: uuid.UUID) -> bool:
-        return department_id in self.managed_departments()
 
     def is_chairman_of(self, department_id: uuid.UUID) -> bool:
         return self.has_role_in(department_id, RoleName.CHAIRMAN)

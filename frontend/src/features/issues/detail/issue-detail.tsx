@@ -24,10 +24,9 @@ import type {
 } from "@/types/api";
 
 import { useIssue, useUpdateIssue } from "../api";
-import { AssignPanel } from "./assign-panel";
 import { Comments } from "./comments";
 import { EditIssueDialog } from "./edit-dialog";
-import { AssignmentHistory, HistoryTimeline } from "./history";
+import { HistoryTimeline } from "./history";
 import { Documents } from "./documents";
 import { ImageGallery } from "./image-gallery";
 import { WorkflowActions } from "./workflow-actions";
@@ -36,8 +35,7 @@ import { WorkflowActions } from "./workflow-actions";
 const NEXT_STEP: Partial<Record<IssueStatus, string>> = {
   submitted: "New report: start a review, or decide on it now.",
   under_review: "Decide whether this issue will be fixed.",
-  approved: "Assign it to maintenance staff.",
-  assigned: "Waiting for the assignee to start work.",
+  approved: "Arrange the repair, then start work.",
   in_progress: "Work is under way.",
   resolved: "Check the fix, then close the issue.",
 };
@@ -107,10 +105,7 @@ export function IssueDetail({ id }: { id: string }) {
     );
   }
   const issue = query.data;
-  const staffView =
-    issue.permissions.can_comment_internal ||
-    issue.permissions.allowed_transitions.length > 0;
-  // Mirrors the API rule for images and documents: managers may remove any;
+  // Mirrors the API rule for images and documents: the chairman may remove any;
   // reporters their own before review.
   const canDelete = (image: IssueImage) =>
     issue.permissions.can_remove_any_image ||
@@ -122,12 +117,6 @@ export function IssueDetail({ id }: { id: string }) {
     { label: "Category", value: issue.category.name },
     { label: "Reported by", value: issue.reporter.full_name },
     { label: "Reported", value: formatDateTime(issue.created_at) },
-    {
-      label: "Assigned to",
-      value: issue.current_assignee?.full_name ?? (
-        <span className="text-muted-foreground">Not assigned yet</span>
-      ),
-    },
     ...(issue.resolved_at
       ? [{ label: "Resolved", value: formatDateTime(issue.resolved_at) }]
       : []),
@@ -177,20 +166,10 @@ export function IssueDetail({ id }: { id: string }) {
           aria-label="Workflow actions"
           className="z-20 mb-6 flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between max-md:sticky max-md:bottom-0 max-md:order-last max-md:-mx-4 max-md:mt-6 max-md:mb-0 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:bg-background/95 max-md:shadow-[0_-4px_16px_rgb(15_23_42/0.06)] max-md:backdrop-blur"
         >
-          {issue.permissions.awaiting_chairman_approval ? (
-            <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">
-                Needs the chairman&apos;s approval.
-              </span>{" "}
-              Financial and critical issues are approved by the chairman. You
-              can still reject it or mark it as a duplicate.
+          {NEXT_STEP[issue.status] && (
+            <p className="text-sm text-muted-foreground max-md:hidden">
+              {NEXT_STEP[issue.status]}
             </p>
-          ) : (
-            NEXT_STEP[issue.status] && (
-              <p className="text-sm text-muted-foreground max-md:hidden">
-                {NEXT_STEP[issue.status]}
-              </p>
-            )
           )}
           <WorkflowActions issue={issue} />
         </section>
@@ -213,9 +192,7 @@ export function IssueDetail({ id }: { id: string }) {
               className="grid-cols-2 lg:grid-cols-1"
             />
           </SectionCard>
-          <AssignPanel issue={issue} />
           <HistoryTimeline issueId={issue.id} />
-          <AssignmentHistory issue={issue} visible={staffView} />
         </div>
       </div>
     </div>

@@ -13,26 +13,19 @@ from app.schemas.common import Page, PageParams
 from app.schemas.notification import NotificationOut
 
 
-async def department_users_with(
-    db: AsyncSession, department_id: uuid.UUID, *roles: RoleName
-) -> set[uuid.UUID]:
+async def department_chairmen(db: AsyncSession, department_id: uuid.UUID) -> set[uuid.UUID]:
+    """The department's active chairman; empty while the post is vacant."""
     rows = await db.scalars(
         select(UserRole.user_id)
         .join(Role, Role.id == UserRole.role_id)
         .join(User, User.id == UserRole.user_id)
         .where(
             UserRole.department_id == department_id,
-            Role.name.in_([r.value for r in roles]),
+            Role.name == RoleName.CHAIRMAN,
             User.is_active.is_(True),
         )
     )
     return set(rows.all())
-
-
-async def department_managers(db: AsyncSession, department_id: uuid.UUID) -> set[uuid.UUID]:
-    return await department_users_with(
-        db, department_id, RoleName.CONVENIENCE_OFFICER, RoleName.CHAIRMAN
-    )
 
 
 def notify(

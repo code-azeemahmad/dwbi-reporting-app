@@ -1,14 +1,14 @@
-"""User administration endpoints (system administrators) and staff lookup."""
+"""User administration endpoints (system administrators)."""
 
 import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.dependencies.auth import AdminPrincipal, CurrentPrincipal, DbSession
+from app.dependencies.auth import AdminPrincipal, DbSession
 from app.models.enums import RoleName
 from app.schemas.common import Page, PageParams
-from app.schemas.user import UserCreate, UserOut, UserStatusUpdate, UserSummary, UserUpdate
+from app.schemas.user import UserCreate, UserOut, UserStatusUpdate, UserUpdate
 from app.services import user_service
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -29,13 +29,6 @@ async def list_users(
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 async def create_user(body: UserCreate, _: AdminPrincipal, db: DbSession):
     return await user_service.create_user(db, body)
-
-
-@router.get("/maintenance-staff", response_model=list[UserSummary])
-async def list_maintenance_staff(
-    department_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession
-):
-    return await user_service.list_maintenance_staff(db, principal, department_id)
 
 
 @router.get("/{user_id}", response_model=UserOut)

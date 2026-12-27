@@ -9,8 +9,6 @@ from app.dependencies.auth import CurrentPrincipal, DbSession, SettingsDep, Stor
 from app.models.enums import IssuePriority, IssueStatus
 from app.schemas.common import Page, PageParams
 from app.schemas.issue import (
-    AssignmentCreate,
-    AssignmentOut,
     AttachImages,
     CommentCreate,
     CommentOut,
@@ -24,7 +22,6 @@ from app.schemas.issue import (
     StatusHistoryOut,
 )
 from app.services import (
-    assignment_service,
     comment_service,
     document_service,
     image_service,
@@ -45,7 +42,6 @@ def issue_filters(
     category_id: uuid.UUID | None = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
     reported_by_me: bool = False,
-    assigned_to_me: bool = False,
     delayed: bool = False,
     sort: Annotated[str, Query(pattern="^(" + "|".join(SORTS) + ")$")] = "-created_at",
 ) -> IssueFilters:
@@ -59,7 +55,6 @@ def issue_filters(
         category_id=category_id,
         q=q,
         reported_by_me=reported_by_me,
-        assigned_to_me=assigned_to_me,
         delayed=delayed,
         sort=sort,
     )
@@ -199,21 +194,3 @@ async def add_comment(
     issue_id: uuid.UUID, body: CommentCreate, principal: CurrentPrincipal, db: DbSession
 ):
     return await comment_service.add_comment(db, principal, issue_id, body)
-
-
-@router.post(
-    "/{issue_id}/assignments", response_model=IssueDetail, status_code=status.HTTP_201_CREATED
-)
-async def assign_issue(
-    issue_id: uuid.UUID,
-    body: AssignmentCreate,
-    principal: CurrentPrincipal,
-    db: DbSession,
-    settings: SettingsDep,
-):
-    return await assignment_service.assign_issue(db, settings, principal, issue_id, body)
-
-
-@router.get("/{issue_id}/assignments", response_model=list[AssignmentOut])
-async def list_assignments(issue_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession):
-    return await assignment_service.list_assignments(db, principal, issue_id)

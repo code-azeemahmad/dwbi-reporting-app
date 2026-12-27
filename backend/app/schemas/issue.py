@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
@@ -11,6 +11,8 @@ from app.schemas.common import InputSchema, Schema
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
 Body = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+# Entries from before ADR-014 may name the removed "assigned" step.
+HistoryStatus = IssueStatus | Literal["assigned"]
 Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 
 
@@ -75,16 +77,12 @@ class IssueRef(Schema):
 class IssuePermissions(Schema):
     allowed_transitions: list[IssueStatus]
     can_edit: bool
-    can_assign: bool
     can_comment: bool
     can_comment_internal: bool
-    can_comment_reporter_visible: bool
     can_add_images: bool
     can_remove_any_image: bool
     can_add_documents: bool
     can_set_priority: bool
-    # Under review, approval is the chairman's (financial or critical) and this user is not.
-    awaiting_chairman_approval: bool
 
 
 class IssueListItem(Schema):
@@ -115,7 +113,6 @@ class IssueDetail(Schema):
     room: Ref | None
     category: CategoryRef
     reporter: PersonRef
-    current_assignee: PersonRef | None
     estimated_cost: Decimal | None
     requested_budget: Decimal | None
     justification: str | None
@@ -131,8 +128,8 @@ class IssueDetail(Schema):
 
 class StatusHistoryOut(Schema):
     id: uuid.UUID
-    old_status: IssueStatus | None
-    new_status: IssueStatus
+    old_status: HistoryStatus | None
+    new_status: HistoryStatus
     reason: str | None
     changed_by: PersonRef
     created_at: datetime
@@ -177,18 +174,3 @@ class CommentOut(Schema):
     visibility: CommentVisibility
     author: PersonRef
     created_at: datetime
-
-
-class AssignmentCreate(InputSchema):
-    assigned_to: uuid.UUID
-    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
-
-
-class AssignmentOut(Schema):
-    id: uuid.UUID
-    assignee: PersonRef
-    assigned_by: PersonRef
-    notes: str | None
-    assigned_at: datetime
-    completed_at: datetime | None
-    unassigned_at: datetime | None

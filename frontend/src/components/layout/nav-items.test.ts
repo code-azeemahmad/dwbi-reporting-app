@@ -40,15 +40,15 @@ describe("navGroupsFor", () => {
 });
 
 describe("pageLabelFor", () => {
-  const officer = user("convenience_officer");
+  const chairman = user("chairman");
 
   it("names the current page from the nav", () => {
-    expect(pageLabelFor(officer, "/issues")).toBe("All issues");
-    expect(pageLabelFor(officer, "/notifications")).toBe("Notifications");
+    expect(pageLabelFor(chairman, "/issues")).toBe("All issues");
+    expect(pageLabelFor(chairman, "/notifications")).toBe("Notifications");
   });
 
   it("calls an issue's own page 'Issue'", () => {
-    expect(pageLabelFor(officer, "/issues/abc")).toBe("Issue");
+    expect(pageLabelFor(chairman, "/issues/abc")).toBe("Issue");
   });
 
   it("returns undefined for pages outside the nav", () => {

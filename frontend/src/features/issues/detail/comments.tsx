@@ -24,19 +24,17 @@ const VISIBILITY_OPTIONS: {
   label: string;
   icon: typeof Eye;
 }[] = [
-  { value: "reporter_visible", label: "Reporter and staff", icon: Eye },
-  { value: "internal", label: "Staff only", icon: Lock },
+  { value: "reporter_visible", label: "Everyone on this issue", icon: Eye },
+  { value: "internal", label: "Chairman and admin", icon: Lock },
 ];
 
 export function Comments({ issue }: { issue: IssueDetail }) {
   const comments = useIssueComments(issue.id);
   const add = useAddComment(issue.id);
-  const { can_comment, can_comment_internal, can_comment_reporter_visible } =
-    issue.permissions;
+  const { can_comment, can_comment_internal } = issue.permissions;
   const [content, setContent] = useState("");
-  const [visibility, setVisibility] = useState<CommentVisibility>(
-    can_comment_reporter_visible ? "reporter_visible" : "internal",
-  );
+  const [visibility, setVisibility] =
+    useState<CommentVisibility>("reporter_visible");
 
   return (
     <SectionCard title="Discussion" bodyClassName="space-y-4">
@@ -66,7 +64,7 @@ export function Comments({ issue }: { issue: IssueDetail }) {
                 </time>
                 {c.visibility === "internal" && (
                   <span className="inline-flex items-center gap-1 font-medium text-[var(--tone-warning-fg)]">
-                    <Lock aria-hidden className="size-3" /> Internal note
+                    <Lock aria-hidden className="size-3" /> Private note
                   </span>
                 )}
               </div>
@@ -87,11 +85,7 @@ export function Comments({ issue }: { issue: IssueDetail }) {
             );
           }}
         >
-          <Label htmlFor="comment">
-            Add a comment
-            {!can_comment_reporter_visible &&
-              " (internal, visible to staff only)"}
-          </Label>
+          <Label htmlFor="comment">Add a comment</Label>
           <Textarea
             id="comment"
             rows={3}
@@ -100,7 +94,7 @@ export function Comments({ issue }: { issue: IssueDetail }) {
             maxLength={5000}
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {can_comment_internal && can_comment_reporter_visible && (
+            {can_comment_internal && (
               <fieldset className="flex flex-wrap items-center gap-2">
                 <legend className="sr-only">Who can see this comment</legend>
                 <span aria-hidden className="text-sm text-muted-foreground">

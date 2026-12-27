@@ -14,18 +14,18 @@ from app.models import (
     Department,
     Floor,
     Issue,
-    IssueAssignment,
     IssueCategory,
     Room,
     User,
+    UserRole,
 )
 from app.models.enums import DONE_STATUSES, IssuePriority, IssueStatus, RoleName
+from app.models.user import CHAIRMAN_ROLE_ID
 from app.schemas.dashboard import (
     AdminDashboard,
     ChairmanDashboard,
     CountItem,
-    MaintenanceDashboard,
-    OfficerDashboard,
+    ManagementDashboard,
     TeacherDashboard,
     TrendPoint,
 )
@@ -81,7 +81,7 @@ async def teacher_dashboard(
     counts = await _status_counts(db, mine)
     return TeacherDashboard(
         total=sum(counts.values()),
-        pending=_sum(counts, S.SUBMITTED, S.UNDER_REVIEW, S.APPROVED, S.ASSIGNED),
+        pending=_sum(counts, S.SUBMITTED, S.UNDER_REVIEW, S.APPROVED),
         in_progress=_sum(counts, S.IN_PROGRESS),
         resolved=_sum(counts, S.RESOLVED, S.CLOSED),
         closed_without_action=_sum(counts, S.REJECTED, S.DUPLICATE),
@@ -89,10 +89,10 @@ async def teacher_dashboard(
     )
 
 
-async def officer_dashboard(
+async def management_dashboard(
     db: AsyncSession, settings: Settings, principal: Principal, department_id: uuid.UUID | None
-) -> OfficerDashboard:
-    scope = _scope(principal, principal.managed_departments(), department_id)
+) -> ManagementDashboard:
+    scope = _scope(principal, principal.departments_with(RoleName.CHAIRMAN), department_id)
     counts = await _status_counts(db, scope)
     critical_open = await db.scalar(
         select(func.count()).where(
@@ -100,12 +100,12 @@ async def officer_dashboard(
         )
     )
     delayed = await db.scalar(select(func.count()).where(scope, delayed_clause(settings)))
-    return OfficerDashboard(
+    return ManagementDashboard(
         total=sum(counts.values()),
         new=_sum(counts, S.SUBMITTED),
         under_review=_sum(counts, S.UNDER_REVIEW),
-        unassigned=_sum(counts, S.APPROVED),
-        in_progress=_sum(counts, S.ASSIGNED, S.IN_PROGRESS),
+        approved=_sum(counts, S.APPROVED),
+        in_progress=_sum(counts, S.IN_PROGRESS),
         critical_open=critical_open or 0,
         delayed=delayed or 0,
         recent=await _issues(db, settings, scope),
@@ -209,25 +209,6 @@ async def chairman_dashboard(
     )
 
 
-async def maintenance_dashboard(
-    db: AsyncSession, settings: Settings, principal: Principal
-) -> MaintenanceDashboard:
-    if not principal.departments_with(RoleName.MAINTENANCE_STAFF):
-        raise PermissionDeniedError("This dashboard is not available for your role")
-    mine = Issue.id.in_(
-        select(IssueAssignment.issue_id).where(
-            IssueAssignment.assigned_to == principal.id, IssueAssignment.unassigned_at.is_(None)
-        )
-    )
-    counts = await _status_counts(db, mine)
-    return MaintenanceDashboard(
-        assigned=_sum(counts, S.ASSIGNED),
-        in_progress=_sum(counts, S.IN_PROGRESS),
-        resolved=_sum(counts, S.RESOLVED, S.CLOSED),
-        recent=await _issues(db, settings, mine, order=Issue.updated_at.desc()),
-    )
-
-
 async def admin_dashboard(db: AsyncSession, principal: Principal) -> AdminDashboard:
     if not principal.is_admin:
         raise PermissionDeniedError("System administrator role required")
@@ -235,10 +216,18 @@ async def admin_dashboard(db: AsyncSession, principal: Principal) -> AdminDashbo
     async def count(model, *conds) -> int:
         return await db.scalar(select(func.count()).select_from(model).where(*conds)) or 0
 
+    chaired = (
+        select(UserRole.department_id)
+        .join(User, User.id == UserRole.user_id)
+        .where(UserRole.role_id == CHAIRMAN_ROLE_ID, User.is_active.is_(True))
+    )
     return AdminDashboard(
         users=await count(User),
         active_users=await count(User, User.is_active.is_(True)),
         departments=await count(Department),
+        departments_without_chairman=await count(
+            Department, Department.is_active.is_(True), Department.id.not_in(chaired)
+        ),
         buildings=await count(Building),
         floors=await count(Floor),
         rooms=await count(Room),

@@ -3,10 +3,10 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Issue
+from app.models import Department, Issue, User
 from app.models.enums import RoleName
 from tests.conftest import LoginAs
-from tests.factories import make_user
+from tests.factories import make_location, make_user
 from tests.issue_helpers import API, create_issue, make_dept, set_status
 
 
@@ -24,17 +24,19 @@ async def test_teacher_dashboard_counts_only_own_reports(
     assert len(body["recent"]) == 1
 
 
-async def test_officer_dashboard_is_department_scoped(db: AsyncSession, login_as: LoginAs) -> None:
+async def test_management_dashboard_is_department_scoped(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
     a = await make_dept(db)
     b = await make_dept(db)
     issue = await create_issue(await login_as(a.teacher), a, priority="critical")
     await create_issue(await login_as(b.teacher), b)
-    officer = await login_as(a.officer)
-    await set_status(officer, issue["id"], "under_review")
+    chairman = await login_as(a.chairman)
+    await set_status(chairman, issue["id"], "under_review")
 
-    body = (await officer.get(f"{API}/dashboard/officer")).json()
-    foreign = await officer.get(
-        f"{API}/dashboard/officer", params={"department_id": str(b.loc.department.id)}
+    body = (await chairman.get(f"{API}/dashboard/management")).json()
+    foreign = await chairman.get(
+        f"{API}/dashboard/management", params={"department_id": str(b.loc.department.id)}
     )
 
     assert body["total"] == 1
@@ -71,12 +73,30 @@ async def test_chairman_dashboard_aggregates_and_delays(
 async def test_role_dashboards_deny_other_roles(db: AsyncSession, login_as: LoginAs) -> None:
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
-    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
 
-    assert (await teacher.get(f"{API}/dashboard/officer")).status_code == 403
-    assert (await officer.get(f"{API}/dashboard/chairman")).status_code == 403
-    assert (await officer.get(f"{API}/dashboard/admin")).status_code == 403
-    assert (await teacher.get(f"{API}/dashboard/maintenance")).status_code == 403
+    for board in ("management", "chairman", "admin"):
+        assert (await teacher.get(f"{API}/dashboard/{board}")).status_code == 403, board
+    assert (await chairman.get(f"{API}/dashboard/admin")).status_code == 403
+
+
+async def test_admin_sees_how_many_departments_have_no_active_chairman(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    await make_dept(db)  # has a chairman
+    await make_location(db)  # never had one
+    deactivated = await make_dept(db)
+    closed = await make_location(db)
+    await db.execute(update(User).where(User.id == deactivated.chairman.id).values(is_active=False))
+    await db.execute(
+        update(Department).where(Department.id == closed.department.id).values(is_active=False)
+    )
+    await db.commit()
+    admin = await login_as(await make_user(db, (RoleName.SYSTEM_ADMIN, None)))
+
+    body = (await admin.get(f"{API}/dashboard/admin")).json()
+
+    assert body["departments_without_chairman"] == 2
 
 
 async def test_admin_dashboard_counts(db: AsyncSession, login_as: LoginAs) -> None:
@@ -85,7 +105,7 @@ async def test_admin_dashboard_counts(db: AsyncSession, login_as: LoginAs) -> No
 
     body = (await admin.get(f"{API}/dashboard/admin")).json()
 
-    assert body["departments"] == 1 and body["rooms"] == 1 and body["users"] == 6
+    assert body["departments"] == 1 and body["rooms"] == 1 and body["users"] == 4
 
 
 def test_trend_months_end_with_the_current_month() -> None:

@@ -74,7 +74,7 @@ test.describe("System administrator", () => {
     expect(names).toContain(name);
   });
 
-  test("an officer of another department cannot see this department's issues", async ({
+  test("the chairman of another department cannot see this department's issues", async ({
     page,
   }) => {
     const admin = await apiAs("admin");
@@ -85,14 +85,14 @@ test.describe("System administrator", () => {
     expect(dept.status(), await dept.text()).toBe(201);
     const { id: departmentId } = (await dept.json()) as { id: string };
 
-    const email = `officer-${code.toLowerCase()}@example.edu`;
+    const email = `chairman-${code.toLowerCase()}@example.edu`;
     const password = `pw-${code}-long-enough`;
     const user = await admin.post("users", {
       data: {
-        full_name: "Other Officer",
+        full_name: "Other Chairman",
         email,
         password,
-        roles: [{ role: "convenience_officer", department_id: departmentId }],
+        roles: [{ role: "chairman", department_id: departmentId }],
       },
     });
     expect(user.status(), await user.text()).toBe(201);

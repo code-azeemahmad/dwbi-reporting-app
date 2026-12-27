@@ -10,23 +10,18 @@ from tests.issue_helpers import API, Dept, approved_issue, make_dept, set_status
 
 
 async def _resolved_issue(d: Dept, login_as: LoginAs) -> tuple[dict, AsyncClient]:
-    issue, officer = await approved_issue(d, login_as)
-    staff = await login_as(d.staff)
-    assigned = await officer.post(
-        f"{API}/issues/{issue['id']}/assignments", json={"assigned_to": str(d.staff.id)}
-    )
-    assert assigned.status_code == 201
-    assert (await set_status(staff, issue["id"], "in_progress")).status_code == 200
-    assert (await set_status(staff, issue["id"], "resolved")).status_code == 200
-    return issue, officer
+    issue, chairman = await approved_issue(d, login_as)
+    assert (await set_status(chairman, issue["id"], "in_progress")).status_code == 200
+    assert (await set_status(chairman, issue["id"], "resolved")).status_code == 200
+    return issue, chairman
 
 
 async def test_reporter_reopens_closed_issue_with_reason(
     db: AsyncSession, login_as: LoginAs
 ) -> None:
     d = await make_dept(db)
-    issue, officer = await _resolved_issue(d, login_as)
-    assert (await set_status(officer, issue["id"], "closed")).status_code == 200
+    issue, chairman = await _resolved_issue(d, login_as)
+    assert (await set_status(chairman, issue["id"], "closed")).status_code == 200
     teacher = await login_as(d.teacher)
 
     response = await set_status(teacher, issue["id"], "under_review", "Light failed again")
@@ -43,7 +38,7 @@ async def test_reporter_reopens_closed_issue_with_reason(
     assert history[-1]["changed_by"]["id"] == str(d.teacher.id)
 
 
-async def test_reopening_notifies_managers(db: AsyncSession, login_as: LoginAs) -> None:
+async def test_reopening_notifies_the_chairman(db: AsyncSession, login_as: LoginAs) -> None:
     d = await make_dept(db)
     issue, _ = await _resolved_issue(d, login_as)
     teacher = await login_as(d.teacher)
@@ -61,28 +56,8 @@ async def test_reopening_notifies_managers(db: AsyncSession, login_as: LoginAs) 
         )
     )
     recipients = set(rows)
-    assert {d.officer.id, d.chairman.id} <= recipients
+    assert d.chairman.id in recipients
     assert d.teacher.id not in recipients  # the actor is not notified of their own change
-
-
-async def test_reopening_ends_assignment_and_allows_reassignment(
-    db: AsyncSession, login_as: LoginAs
-) -> None:
-    d = await make_dept(db)
-    issue, officer = await _resolved_issue(d, login_as)
-    staff = await login_as(d.staff)
-
-    reopened = await set_status(officer, issue["id"], "under_review", "Fix did not hold")
-
-    assert reopened.status_code == 200
-    assert reopened.json()["current_assignee"] is None
-    assert (await staff.get(f"{API}/issues/{issue['id']}")).status_code == 404
-    assert (await set_status(officer, issue["id"], "approved")).status_code == 200
-    again = await officer.post(
-        f"{API}/issues/{issue['id']}/assignments", json={"assigned_to": str(d.staff.id)}
-    )
-    assert again.status_code == 201, again.text
-    assert again.json()["status"] == "assigned"
 
 
 async def test_reopening_requires_reason(db: AsyncSession, login_as: LoginAs) -> None:
@@ -95,18 +70,6 @@ async def test_reopening_requires_reason(db: AsyncSession, login_as: LoginAs) ->
     assert response.status_code == 422
 
 
-async def test_assignee_and_other_teachers_cannot_reopen(
-    db: AsyncSession, login_as: LoginAs
-) -> None:
-    d = await make_dept(db)
-    issue, _ = await _resolved_issue(d, login_as)
-    staff = await login_as(d.staff)
-    other_teacher = await login_as(d.teacher2)
-
-    assert (await set_status(staff, issue["id"], "under_review", "x")).status_code == 403
-    assert (await set_status(other_teacher, issue["id"], "under_review", "x")).status_code == 404
-
-
 async def test_reporter_sees_reopen_as_allowed_transition(
     db: AsyncSession, login_as: LoginAs
 ) -> None:
@@ -117,3 +80,25 @@ async def test_reporter_sees_reopen_as_allowed_transition(
     detail = (await teacher.get(f"{API}/issues/{issue['id']}")).json()
 
     assert detail["permissions"]["allowed_transitions"] == ["under_review"]
+
+
+async def test_reopened_issue_can_be_approved_and_worked_on_again(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    d = await make_dept(db)
+    issue, chairman = await _resolved_issue(d, login_as)
+
+    for status, reason in (("under_review", "Fix did not hold"), ("approved", None)):
+        assert (await set_status(chairman, issue["id"], status, reason)).status_code == 200
+    again = await set_status(chairman, issue["id"], "in_progress")
+
+    assert again.status_code == 200, again.text
+    assert again.json()["resolved_at"] is None
+
+
+async def test_other_teachers_cannot_reopen(db: AsyncSession, login_as: LoginAs) -> None:
+    d = await make_dept(db)
+    issue, _ = await _resolved_issue(d, login_as)
+    other = await login_as(d.teacher2)
+
+    assert (await set_status(other, issue["id"], "under_review", "x")).status_code == 404

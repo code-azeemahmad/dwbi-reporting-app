@@ -2,13 +2,13 @@ import { AlertTriangle, Clock } from "lucide-react";
 
 import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import type { IssuePriority, IssueStatus } from "@/types/api";
+import type { HistoryStatus, IssuePriority } from "@/types/api";
 
 /*
  * Colours come from semantic tone tokens (globals.css), never raw palette classes.
  * The text label always carries the meaning; colour only reinforces it.
  */
-const STATUS_TONES: Record<IssueStatus, string> = {
+const STATUS_TONES: Record<HistoryStatus, string> = {
   submitted: "tone-neutral",
   under_review: "tone-warning",
   approved: "tone-info",
@@ -30,7 +30,7 @@ const PRIORITY_TONES: Record<IssuePriority, string> = {
 const badgeBase =
   "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap";
 
-export function StatusBadge({ status }: { status: IssueStatus }) {
+export function StatusBadge({ status }: { status: HistoryStatus }) {
   return (
     <span className={cn(badgeBase, STATUS_TONES[status])}>
       {status === "in_progress" && (

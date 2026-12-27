@@ -1,6 +1,11 @@
-import type { IssuePriority, IssueStatus, RoleName } from "@/types/api";
+import type {
+  HistoryStatus,
+  IssuePriority,
+  IssueStatus,
+  RoleName,
+} from "@/types/api";
 
-export const STATUS_LABELS: Record<IssueStatus, string> = {
+export const STATUS_LABELS: Record<HistoryStatus, string> = {
   submitted: "Submitted",
   under_review: "Under review",
   approved: "Approved",
@@ -16,7 +21,6 @@ export const STATUS_ORDER: IssueStatus[] = [
   "submitted",
   "under_review",
   "approved",
-  "assigned",
   "in_progress",
   "resolved",
   "closed",
@@ -40,10 +44,8 @@ export const PRIORITIES: IssuePriority[] = [
 
 export const ROLE_LABELS: Record<RoleName, string> = {
   teacher: "Teacher",
-  convenience_officer: "Convenience Officer",
   chairman: "Chairman",
   system_admin: "System Administrator",
-  maintenance_staff: "Maintenance Staff",
 };
 
 /** Verb shown on the button that moves an issue into the given status. */
@@ -51,7 +53,6 @@ export const TRANSITION_ACTIONS: Record<IssueStatus, string> = {
   submitted: "Submit",
   under_review: "Start review",
   approved: "Approve",
-  assigned: "Assign",
   in_progress: "Start work",
   resolved: "Mark resolved",
   closed: "Close issue",
@@ -61,7 +62,7 @@ export const TRANSITION_ACTIONS: Record<IssueStatus, string> = {
 
 const REOPENABLE: IssueStatus[] = ["resolved", "closed"];
 
-/** Resolved/closed back to under review: the reporter or a manager reopens it. */
+/** Resolved/closed back to under review: the reporter or the chairman reopens it. */
 export function isReopen(from: IssueStatus, to: IssueStatus): boolean {
   return REOPENABLE.includes(from) && to === "under_review";
 }

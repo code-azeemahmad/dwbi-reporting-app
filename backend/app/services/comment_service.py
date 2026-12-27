@@ -1,4 +1,4 @@
-"""Issue comments with internal / reporter-visible visibility."""
+"""Issue comments: visible to the reporter, or `internal` (the chairman's private notes)."""
 
 import uuid
 
@@ -11,7 +11,7 @@ from app.models import IssueComment, User
 from app.models.enums import CommentVisibility
 from app.schemas.issue import CommentCreate, CommentOut, PersonRef
 from app.services import notification_service as notes
-from app.services.issue_access import current_assignment, load_issue_for
+from app.services.issue_access import load_issue_for
 
 
 async def list_comments(
@@ -46,23 +46,17 @@ async def add_comment(
     if not access.can_comment:
         raise PermissionDeniedError("You cannot comment on this issue")
     internal = data.visibility == CommentVisibility.INTERNAL
-    if internal and not (access.is_manager or access.is_current_assignee):
-        raise PermissionDeniedError("Only staff can post internal comments")
-    if not internal and not (access.is_manager or access.is_reporter):
-        # Maintenance staff communicate with the reporter through management (ADR-P003).
-        raise PermissionDeniedError("Only management can post reporter-visible comments")
+    if internal and not access.is_chairman:
+        raise PermissionDeniedError("Only the chairman can add private notes")
 
     comment = IssueComment(
         issue_id=issue_id, user_id=principal.id, content=data.content, visibility=data.visibility
     )
     db.add(comment)
     issue = access.issue
-    staff = await notes.department_managers(db, issue.department_id)
-    assignment = await current_assignment(db, issue_id)
-    if assignment is not None:
-        staff.add(assignment.assigned_to)
-    # Internal comments never notify a reporter who is not staff on this issue.
-    recipients = staff if internal else staff | {issue.created_by}
+    chairmen = await notes.department_chairmen(db, issue.department_id)
+    # Private notes never notify the reporter.
+    recipients = chairmen if internal else chairmen | {issue.created_by}
     notes.notify(
         db,
         recipients,

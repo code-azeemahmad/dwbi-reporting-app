@@ -47,7 +47,7 @@ const SORT_OPTIONS = [
   { value: "-priority", label: "Highest priority" },
 ];
 
-export type ListScope = "all" | "mine" | "assigned";
+export type ListScope = "all" | "mine";
 
 function useUrlQuery(
   scope: ListScope,
@@ -65,7 +65,6 @@ function useUrlQuery(
     delayed: params.get("delayed") === "true" || undefined,
     sort: params.get("sort") ?? "-created_at",
     reported_by_me: scope === "mine" || undefined,
-    assigned_to_me: scope === "assigned" || undefined,
   };
   const update = (patch: QueryPatch) => {
     const next = new URLSearchParams(params.toString());
@@ -377,9 +376,7 @@ export function IssueList({ scope }: { scope: ListScope }) {
               ? "Try removing a filter, or clear them all."
               : scope === "mine"
                 ? "Issues you report will appear here, with their progress."
-                : scope === "assigned"
-                  ? "Issues assigned to you will appear here."
-                  : undefined
+                : undefined
           }
           action={
             hasFilters ? (

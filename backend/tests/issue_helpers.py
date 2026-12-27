@@ -22,9 +22,7 @@ class Dept:
     financial: IssueCategory
     teacher: User
     teacher2: User
-    officer: User
     chairman: User
-    staff: User
 
 
 async def make_dept(db: AsyncSession) -> Dept:
@@ -36,9 +34,7 @@ async def make_dept(db: AsyncSession) -> Dept:
         financial=await make_category(db, is_financial=True),
         teacher=await make_user(db, (RoleName.TEACHER, dept_id)),
         teacher2=await make_user(db, (RoleName.TEACHER, dept_id)),
-        officer=await make_user(db, (RoleName.CONVENIENCE_OFFICER, dept_id)),
         chairman=await make_user(db, (RoleName.CHAIRMAN, dept_id)),
-        staff=await make_user(db, (RoleName.MAINTENANCE_STAFF, dept_id)),
     )
 
 
@@ -74,8 +70,8 @@ async def set_status(client: AsyncClient, issue_id: str, status: str, reason: st
 
 async def approved_issue(d: Dept, login_as: LoginAs) -> tuple[dict, AsyncClient]:
     teacher = await login_as(d.teacher)
-    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
     issue = await create_issue(teacher, d)
-    assert (await set_status(officer, issue["id"], "under_review")).status_code == 200
-    assert (await set_status(officer, issue["id"], "approved")).status_code == 200
-    return issue, officer
+    assert (await set_status(chairman, issue["id"], "under_review")).status_code == 200
+    assert (await set_status(chairman, issue["id"], "approved")).status_code == 200
+    return issue, chairman

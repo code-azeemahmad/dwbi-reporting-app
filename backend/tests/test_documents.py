@@ -150,14 +150,14 @@ async def test_reporter_cannot_add_after_review(db: AsyncSession, login_as: Logi
 async def test_delete_rules(db: AsyncSession, login_as: LoginAs) -> None:
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
-    officer = await login_as(d.officer)
+    chairman = await login_as(d.chairman)
     issue = await _financial_issue(d, teacher)
     first = (await _add(teacher, issue["id"])).json()
     second = (await _add(teacher, issue["id"])).json()
     url = f"{API}/issues/{issue['id']}/documents"
 
     assert (await teacher.delete(f"{url}/{first['id']}")).status_code == 204
-    assert (await set_status(officer, issue["id"], "under_review")).status_code == 200
+    assert (await set_status(chairman, issue["id"], "under_review")).status_code == 200
     assert (await teacher.delete(f"{url}/{second['id']}")).status_code == 403
-    assert (await officer.delete(f"{url}/{second['id']}")).status_code == 204
+    assert (await chairman.delete(f"{url}/{second['id']}")).status_code == 204
     assert (await teacher.get(url)).json() == []

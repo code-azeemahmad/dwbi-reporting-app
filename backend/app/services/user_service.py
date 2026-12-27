@@ -1,4 +1,4 @@
-"""User administration (system administrators) and staff lookups."""
+"""User administration (system administrators)."""
 
 import uuid
 from collections import defaultdict
@@ -13,11 +13,15 @@ from app.models import Department, Role, User, UserRole
 from app.models.enums import RoleName
 from app.schemas.auth import RoleGrantOut
 from app.schemas.common import Page, PageParams
-from app.schemas.user import RoleGrantIn, UserCreate, UserOut, UserSummary, UserUpdate
+from app.schemas.user import RoleGrantIn, UserCreate, UserOut, UserUpdate
 from app.services import auth_service
 from app.services.db_utils import commit_or_conflict, flush_or_conflict
 
 DUPLICATE_EMAIL = "A user with this email already exists"
+CHAIRMAN_EXISTS = (
+    "This department already has a chairman. Change the current chairman's role first, "
+    "then appoint the new one."
+)
 
 
 async def _grants_for(db: AsyncSession, user_ids: list[uuid.UUID]) -> dict:
@@ -106,6 +110,8 @@ async def _replace_roles(db: AsyncSession, user_id: uuid.UUID, roles: list[RoleG
     unique = {(r.role, r.department_id) for r in roles}
     for role, dept in unique:
         db.add(UserRole(user_id=user_id, role_id=role_ids[role.value], department_id=dept))
+    # The only unique rule new grants can break is one chairman per department.
+    await flush_or_conflict(db, CHAIRMAN_EXISTS)
 
 
 async def create_user(db: AsyncSession, data: UserCreate) -> UserOut:
@@ -156,23 +162,3 @@ async def set_user_status(
         await auth_service.revoke_all_sessions(db, user.id)
     await db.commit()
     return await get_user(db, user.id)
-
-
-async def list_maintenance_staff(
-    db: AsyncSession, principal: Principal, department_id: uuid.UUID
-) -> list[UserSummary]:
-    if not (principal.is_manager_of(department_id) or principal.is_admin):
-        raise PermissionDeniedError("Not permitted for this department")
-    stmt = (
-        select(User)
-        .join(UserRole, UserRole.user_id == User.id)
-        .join(Role, Role.id == UserRole.role_id)
-        .where(
-            Role.name == RoleName.MAINTENANCE_STAFF,
-            UserRole.department_id == department_id,
-            User.is_active.is_(True),
-        )
-        .order_by(User.full_name)
-    )
-    users = (await db.scalars(stmt)).all()
-    return [UserSummary.model_validate(u) for u in users]

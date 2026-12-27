@@ -98,8 +98,8 @@ test.describe("Teacher", () => {
   test("sees the status of their own report change", async ({ page }) => {
     const teacher = await apiAs("teacher");
     const issue = await createIssue(teacher, uniqueTitle("Broken chair"));
-    const officer = await apiAs("officer");
-    await setStatus(officer, issue.id, "under_review");
+    const chairman = await apiAs("chairman");
+    await setStatus(chairman, issue.id, "under_review");
 
     await signIn(page, "teacher");
     await page.goto(`/issues/${issue.id}`);

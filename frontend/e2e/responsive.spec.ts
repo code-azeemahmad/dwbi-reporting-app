@@ -33,9 +33,7 @@ const PAGES: Record<Audience, () => string[]> = {
     "/notifications",
     "/account",
   ],
-  officer: () => ["/dashboard", "/issues", `/issues/${issueId}`],
-  chairman: () => ["/dashboard", `/issues/${issueId}`],
-  maintenance: () => ["/dashboard", "/assigned"],
+  chairman: () => ["/dashboard", "/issues", `/issues/${issueId}`],
   admin: () => [
     "/dashboard",
     "/admin/users",
@@ -103,8 +101,8 @@ test.beforeAll(async () => {
     uniqueTitle("Responsive audit: water dripping from the ceiling tiles"),
   );
   issueId = issue.id;
-  const officer = await apiAs("officer");
-  await setStatus(officer, issueId, "under_review");
+  const chairman = await apiAs("chairman");
+  await setStatus(chairman, issueId, "under_review");
 });
 
 for (const width of WIDTHS) {
