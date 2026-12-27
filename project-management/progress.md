@@ -227,7 +227,9 @@ Not verified: a deployed setup, which needs a hosted warehouse.
 
 Phase 15. `docs/analytics/` explains the warehouse for the instructor and holds a ten-minute demo script. No application or pipeline code changed.
 
-Verification: the demo's data flow (refresh, report an issue, change it, refresh again) was run on a throwaway local copy with 6,000 sample issues, never on the live database: the lakehouse got a new version and the vault kept both versions of the issue. The six demo queries run on the real warehouse. The data dictionary lists all 139 columns of the star schema. The month-end backlog from the application's structure equals the star schema's for all 18 months. Links and diagrams checked. The backend, frontend and browser suites were not rerun, because their code did not change.
+Verification: the demo's data flow (refresh, report an issue, change it, refresh again) was run on a throwaway local copy with 6,000 sample issues, never on the live database: the lakehouse got a new version and the vault kept both versions of the issue. The six demo queries run on the real warehouse. The data dictionary lists all 139 columns of the star schema. The month-end backlog from the application's structure equals the star schema's for all 18 months. Links and diagrams checked.
+
+Final check of the whole project on the finished code: backend 577 passed; pipeline 19 passed; Vitest 240 passed; browser tests 60 passed; ruff, `alembic check`, eslint, tsc and Prettier clean. The browser and unit tests passed over several runs, not in one: other work overloaded the machine for hours, and runs during that time failed on time limits (10 to 120 s). The affected tests all passed when the machine was quiet.
 
 Not verified: the spoken timing, and signing in as the demo accounts on the live system. One practice run by the owner is needed.
 
@@ -239,4 +241,4 @@ Not verified: the spoken timing, and signing in as the demo accounts on the live
 
 ## Next action
 
-Configure SMTP if email is wanted. AWS deployment work still awaits approval.
+All planned phases (1 to 15) are done except deployment, which awaits approval. Open for the owner: practise the demo, try the camera on real phones, enter the real chairmen and rooms, remove the sample data before real use, and configure SMTP if email is wanted.
