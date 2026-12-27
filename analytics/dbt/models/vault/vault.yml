@@ -1,0 +1,366 @@
+version: 2
+models:
+  - name: hub_department
+    description: Hub. Departments, by their permanent id.
+    columns:
+      - name: department_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: department_id
+        data_tests:
+          - unique
+          - not_null
+  - name: hub_room
+    description: Hub. Rooms, known to both the application and the room register.
+    columns:
+      - name: room_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: room_id
+        data_tests:
+          - unique
+          - not_null
+  - name: hub_category
+    description: Hub. Kinds of problem.
+    columns:
+      - name: category_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: category_id
+        data_tests:
+          - unique
+          - not_null
+  - name: hub_person
+    description: Hub. People, as pseudonyms.
+    columns:
+      - name: person_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: person
+        data_tests:
+          - unique
+          - not_null
+  - name: hub_issue
+    description: Hub. Issues, known to both the application and the work orders.
+    columns:
+      - name: issue_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: issue_number
+        data_tests:
+          - unique
+          - not_null
+  - name: hub_work_order
+    description: Hub. Repair jobs.
+    columns:
+      - name: work_order_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: work_order_no
+        data_tests:
+          - unique
+          - not_null
+  - name: hub_vendor
+    description: Hub. Who carries out repairs.
+    columns:
+      - name: vendor_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: vendor
+        data_tests:
+          - unique
+          - not_null
+  - name: link_room_department
+    description: Link. The department a room belongs to.
+    columns:
+      - name: room_department_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: room_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_room')
+                field: room_hk
+      - name: department_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_department')
+                field: department_hk
+  - name: link_issue_context
+    description: Link. Issue, department, room, category and reporter.
+    columns:
+      - name: issue_context_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: issue_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_issue')
+                field: issue_hk
+      - name: department_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_department')
+                field: department_hk
+      - name: room_hk
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('hub_room')
+                field: room_hk
+      - name: category_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_category')
+                field: category_hk
+      - name: person_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_person')
+                field: person_hk
+  - name: link_work_order_issue
+    description: Link. The issue a repair belongs to and the vendor.
+    columns:
+      - name: work_order_issue_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: work_order_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_work_order')
+                field: work_order_hk
+      - name: issue_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_issue')
+                field: issue_hk
+      - name: vendor_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_vendor')
+                field: vendor_hk
+  - name: link_status_change
+    description: Non-historised link. One row per status change.
+    columns:
+      - name: status_change_hk
+        data_tests:
+          - unique
+          - not_null
+      - name: issue_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_issue')
+                field: issue_hk
+  - name: sat_department_app
+    description: Satellite. Name and code of a department, every version.
+    columns:
+      - name: department_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_department')
+                field: department_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: sat_room_app
+    description: Satellite. Room, floor and building names, every version.
+    columns:
+      - name: room_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_room')
+                field: room_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: sat_room_register
+    description: Satellite. Room type and capacity, by the register's effective date.
+    columns:
+      - name: room_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_room')
+                field: room_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: sat_category_app
+    description: Satellite. Category name, every version.
+    columns:
+      - name: category_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_category')
+                field: category_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: sat_person_app
+    description: Satellite. Role of a person, every version.
+    columns:
+      - name: person_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_person')
+                field: person_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: sat_issue_app
+    description: Satellite. Priority, status and dates of an issue, every version.
+    columns:
+      - name: issue_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_issue')
+                field: issue_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: sat_work_order
+    description: Satellite. Dates and cost of a repair, every version.
+    columns:
+      - name: work_order_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_work_order')
+                field: work_order_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: eff_sat_issue_context
+    description: Satellite. Which context an issue had, and since when.
+    columns:
+      - name: issue_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_issue')
+                field: issue_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: eff_sat_room_department
+    description: Satellite. Which department a room had, and since when.
+    columns:
+      - name: room_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_room')
+                field: room_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: eff_sat_work_order_issue
+    description: Satellite. Which issue and vendor a repair had, and since when.
+    columns:
+      - name: work_order_hk
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('hub_work_order')
+                field: work_order_hk
+      - name: load_date
+        data_tests:
+          - not_null
+      - name: record_source
+        data_tests:
+          - not_null
+  - name: pit_room
+    description: Point-in-time table joining the two room satellites.
+    columns:
+      - name: room_hk
+        data_tests:
+          - not_null
+      - name: app_load_date
+        data_tests:
+          - not_null
+  - name: bv_issue_current
+    description: Current version of every existing issue.
+    columns:
+      - name: issue_hk
+        data_tests:
+          - unique
+          - not_null
+  - name: bv_status_interval
+    description: Time spent in each status.
+    columns:
+      - name: status_change_hk
+        data_tests:
+          - unique
+          - not_null

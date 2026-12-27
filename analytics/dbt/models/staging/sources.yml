@@ -1,0 +1,14 @@
+version: 2
+sources:
+  - name: lakehouse
+    schema: raw
+    description: The silver Delta tables, copied as they are by the pipeline.
+    tables:
+      - name: departments
+      - name: rooms
+      - name: categories
+      - name: people
+      - name: issues
+      - name: status_changes
+      - name: room_register
+      - name: work_orders

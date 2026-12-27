@@ -1,0 +1,18 @@
+version: 2
+models:
+  - name: stg_department
+    description: Departments with their hash key.
+  - name: stg_room
+    description: Rooms with hash keys.
+  - name: stg_category
+    description: Categories with their hash key.
+  - name: stg_person
+    description: People with their hash key.
+  - name: stg_issue
+    description: Issues with the hash keys of everything they refer to.
+  - name: stg_status_change
+    description: Status changes with hash keys.
+  - name: stg_room_register
+    description: Room register rows matched to the application's rooms by name.
+  - name: stg_work_order
+    description: Work orders with hash keys.

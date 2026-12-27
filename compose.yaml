@@ -47,6 +47,7 @@ services:
       # Used only by the pytest suite. Always the local db service: the suite empties
       # tables after every test and must never point at Supabase. Created on demand.
       TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}_test
+      DELAY_THRESHOLD_DAYS: ${DELAY_THRESHOLD_DAYS:-7}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
@@ -59,6 +60,29 @@ services:
     volumes:
       - ./backend:/app
       - object-data:/data/objects
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Data warehouse pipeline (ADR-017). Not part of normal start-up; run it with:
+  #   docker compose --profile analytics run --rm analytics run
+  analytics:
+    profiles: ["analytics"]
+    build: ./analytics
+    image: facility-issues-analytics
+    environment:
+      # Read in a read-only transaction.
+      SOURCE_DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}}
+      # Always the local db service: creates the warehouse database and its two logins.
+      WAREHOUSE_ADMIN_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      WAREHOUSE_ETL_PASSWORD: ${WAREHOUSE_ETL_PASSWORD:-}
+      WAREHOUSE_READER_PASSWORD: ${WAREHOUSE_READER_PASSWORD:-}
+      ANALYTICS_HASH_KEY: ${ANALYTICS_HASH_KEY:-}
+      DELAY_THRESHOLD_DAYS: ${DELAY_THRESHOLD_DAYS:-7}
+    volumes:
+      - ./analytics:/analytics
+      # CSV files written by `python -m app.cli export-sample-sources`.
+      - ./backend/sample_sources:/sources:ro
     depends_on:
       db:
         condition: service_healthy

@@ -112,3 +112,7 @@
 
 ### Added (sample data, 2026-12-27)
 - `seed-sample`, `export-sample-sources` and `purge-sample` commands: 18 months of made-up issues, a room register and repair work orders for the analytics demo (ADR-018).
+
+### Added (data warehouse, 2026-12-27)
+- `analytics/`: a pipeline from the application, a room register and repair work orders to a data lake, Delta lakehouse, data vault and star schema, with data tests, run records and row-level security (ADR-017).
+- `DELAY_THRESHOLD_DAYS` in `.env` now reaches the backend and the pipeline, so both use the same limit.

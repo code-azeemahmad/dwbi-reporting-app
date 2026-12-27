@@ -203,6 +203,10 @@ Phase 11 (ADR-018). 6,000 made-up issues with 34,585 status changes from June 20
 
 With this volume the chairman dashboard takes 2–4 s from the development machine (many queries to a remote database). The warehouse dashboards of Phase 13 read a local database instead.
 
+## Data warehouse (2026-12-27)
+
+Phase 12 (ADR-017). `docker compose --profile analytics run --rm analytics run` refreshes the lake, the lakehouse, the data vault and the star schema from the live database (read-only) in about 40 s; the first full copy took 6 minutes on a slow connection. Result: 6,000 issues, 34,585 status changes, 57,059 daily backlog rows and 5,494 work orders; 192 room versions for 174 rooms. Checked: all data tests passed; a repeat run added nothing to the vault; total, open, delayed and average days for Computer Science and Civil equal the application's chairman dashboards. Pipeline tests: 19 passed, ruff clean. Security and code review: no leaks; two high findings (corrected work orders, undone register corrections) and the medium ones fixed with tests. The backend, frontend and browser suites were not run: their code did not change.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

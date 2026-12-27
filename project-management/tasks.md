@@ -70,5 +70,10 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Loaded into the live database (backup taken first).
 - [ ] **Before real use:** run `purge-sample`.
 
-## Phases 12–15 — Warehouse, dashboards, BI explorer, presentation (planned)
+## Phase 12 — Lake, lakehouse and warehouse (approved 2026-12-27)
+- [x] Pipeline in `analytics/`: bronze files, silver Delta tables, data vault, star schema, tested publishing (ADR-017).
+- [x] Separate logins, row-level security, run records.
+- [x] First runs on the live data; totals match the application's dashboards.
+
+## Phases 13–15 — Dashboards, BI explorer, presentation (planned)
 - [ ] See the roadmap. Each phase needs the owner's approval before it starts.

@@ -36,3 +36,9 @@ npm-debug.log*
 
 # Generated sample CSV sources (python -m app.cli export-sample-sources)
 backend/sample_sources/
+
+# Data lake files and dbt output
+analytics/lake/
+analytics/dbt/target/
+analytics/dbt/logs/
+analytics/dbt/.user.yml

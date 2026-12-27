@@ -163,6 +163,7 @@ docker compose exec backend python -m app.cli cleanup-uploads # delete expired, 
 docker compose exec backend python -m app.cli seed-sample           # add 6,000 made-up issues (ADR-018)
 docker compose exec backend python -m app.cli export-sample-sources # write the CSV files that go with them
 docker compose exec backend python -m app.cli purge-sample          # remove the made-up issues again
+docker compose --profile analytics run --rm analytics run           # refresh the data warehouse (analytics/README.md)
 docker compose down                                           # stop the stack and keep its data
 ```
 

@@ -1,0 +1,37 @@
+name: facility_issues
+version: "1.0.0"
+profile: facility_issues
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  run_id: manual
+  load_date: "1970-01-01T00:00:00+00:00"
+  delay_days: 7
+  campus_timezone: Asia/Karachi
+  beginning_of_time: "1900-01-01"
+  end_of_time: "9999-12-31"
+
+models:
+  facility_issues:
+    staging:
+      +schema: staging
+      +materialized: view
+    vault:
+      +schema: vault
+      +materialized: incremental
+      +incremental_strategy: append
+      # The vault is the only place that keeps history: never rebuild it by accident.
+      +full_refresh: false
+      business:
+        +materialized: table
+    mart:
+      # Built and tested here, then swapped in as `mart` by the pipeline.
+      +schema: mart_build
+      +materialized: table

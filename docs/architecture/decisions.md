@@ -189,8 +189,27 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Formats: H.264 in MP4 where the browser can record it, otherwise WebM. Plain `video/mp4` is a last resort, because browsers without H.264 write VP9 into it, which plays without a picture in some players. Older iPhones may not play WebM; there is no server-side conversion.
 - Consequences: the camera needs HTTPS or `localhost`. The server checks type and size but not length. Existing Supabase buckets need `init-storage` once to accept videos.
 
+### ADR-017: Data warehouse: lake, lakehouse, data vault and star schema
+- Status: Accepted (owner, 2026-12-27)
+- Context: this is a data warehousing course project, and dashboards that count rows in the live tables cannot show history or combine sources.
+- Decision: a separate pipeline in `analytics/`, run on demand with one command. Each layer has one job:
+  - Bronze (data lake): each run keeps an unchanged copy of every source as files.
+  - Silver (lakehouse): Delta tables with checked types and rules, and time travel. Written only when the content changed.
+  - Data vault (`vault` schema): joins the application, the room register and the work orders, and keeps every version. Insert-only.
+  - Star schema (`mart` schema): four facts that share dimensions (Kimball bus), with type 2 history for rooms and departments.
+- The warehouse is its own database, `warehouse`, in the local PostgreSQL container. The rule that our Supabase objects stay in `dwbi_project` (ADR-008) is unchanged; Supabase is only read, in a read-only transaction. A deployed application needs a hosted warehouse.
+- Tools: `deltalake`, `duckdb`, `pyarrow` and dbt, in their own image. No Spark or Airflow: the data is small and the machine has under 6 GB of memory.
+- Hub keys: departments, rooms and categories use the application's permanent id, because their names can be edited; issues and work orders use their number, which both sources share. The room register is matched by department code, building and room number.
+- Extraction copies every table in full, except the status history (append-only and most of the volume): only new events are fetched, and all of them again when the total does not match the source.
+- Bad rows in outside CSV files are set aside (`lake/quarantine`) and counted. Bad rows from the application stop the run.
+- Publishing: the star schema is built as `mart_build`, tested, and swapped in as `mart` in one transaction. A failed test leaves the published data as it was. Vault rows loaded by a failed run stay.
+- Privacy: extraction is an allowlist (`analytics/pipeline/app_source.py`). Names, emails, titles, descriptions, comments and reasons are not read; people become a keyed hash.
+- CSV files are complete lists: an order that is no longer in any file stops counting (the vault keeps it). When two files repeat an order or a room version, the last file by name wins.
+- Not covered by row-level security: `audit`, `dim_reporter` and `dim_vendor`. The API must show run records only to administrators and must not list reporters.
+- Access: `warehouse_etl` owns everything; `warehouse_reader` (for the API) can only read `mart` and `audit`. Row-level security shows it no rows until the API sets a scope. That guards against a forgotten filter, not against a stolen login, which could set any scope.
+
 ### ADR-018: Sample data for the analytics demo
-- Status: Accepted (owner, 2026-12-27). ADR-017 (warehouse) and ADR-019 (BI in code) are recorded with their phases.
+- Status: Accepted (owner, 2026-12-27). ADR-019 (BI in code) is recorded with its phase.
 - Context: the data warehouse needs history to analyse, and the live database had no issues.
 - Decision: `python -m app.cli seed-sample` adds about 6,000 made-up issues over 18 months to the configured database, including the live one. Their status histories are checked against `workflow.check_transition` while they are generated. The assumptions (what breaks, when, how long repairs take) are in `backend/app/seed/sample/profiles.py`; they are invented, not measured.
 - Marking: the reporters are "Sample Teacher" accounts at `@sample.invalid`, deactivated and with an unknown password. That is the only thing that identifies a sample issue, so do not rename those accounts. Every description also says "Sample data".

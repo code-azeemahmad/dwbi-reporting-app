@@ -1,0 +1,6 @@
+# Used only by the analytics container; never by the backend image (ADR-017).
+pyarrow==27.0.0
+deltalake==1.7.0
+duckdb==2.0.1
+dbt-core==1.12.8
+dbt-postgres==1.11.0

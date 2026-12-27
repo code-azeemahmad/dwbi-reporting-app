@@ -1,0 +1,318 @@
+version: 2
+models:
+  - name: dim_date
+    description: Dimension. Calendar with season and academic term. Used in several roles (reported, resolved, ...).
+    columns:
+      - name: date_key
+        data_tests:
+          - unique
+          - not_null
+  - name: dim_department
+    description: Dimension. Departments. Type 2 history.
+    columns:
+      - name: department_key
+        data_tests:
+          - unique
+          - not_null
+  - name: dim_room
+    description: Dimension. Rooms with building, floor, type and capacity. Type 2 history.
+    columns:
+      - name: room_key
+        data_tests:
+          - unique
+          - not_null
+  - name: dim_category
+    description: Dimension. Kinds of problem. Type 1.
+    columns:
+      - name: category_key
+        data_tests:
+          - unique
+          - not_null
+  - name: dim_priority
+    description: Dimension. Priorities in order.
+    columns:
+      - name: priority_key
+        data_tests:
+          - unique
+          - not_null
+  - name: dim_status
+    description: Dimension. Workflow statuses in order, and whether they count as open.
+    columns:
+      - name: status_key
+        data_tests:
+          - unique
+          - not_null
+  - name: dim_reporter
+    description: Dimension. Reporters as pseudonyms.
+    columns:
+      - name: reporter_key
+        data_tests:
+          - unique
+          - not_null
+  - name: dim_vendor
+    description: Dimension. Who carries out repairs.
+    columns:
+      - name: vendor_key
+        data_tests:
+          - unique
+          - not_null
+  - name: dim_issue_flags
+    description: Dimension. Junk dimension of yes/no facts.
+    columns:
+      - name: flags_key
+        data_tests:
+          - unique
+          - not_null
+  - name: fct_issue_lifecycle
+    description: Accumulating snapshot fact, one row per issue.
+    columns:
+      - name: issue_number
+        data_tests:
+          - unique
+          - not_null
+      - name: department_id
+        data_tests:
+          - not_null
+      - name: department_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_key
+      - name: room_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_room')
+                field: room_key
+      - name: category_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_category')
+                field: category_key
+      - name: priority_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_priority')
+                field: priority_key
+      - name: status_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_status')
+                field: status_key
+      - name: reporter_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_reporter')
+                field: reporter_key
+      - name: flags_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_issue_flags')
+                field: flags_key
+      - name: reported_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: reviewed_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: approved_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: work_started_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: resolved_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: closed_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+  - name: fct_status_transition
+    description: Transaction fact, one row per status change.
+    columns:
+      - name: event_id
+        data_tests:
+          - unique
+          - not_null
+      - name: department_id
+        data_tests:
+          - not_null
+      - name: department_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_key
+      - name: room_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_room')
+                field: room_key
+      - name: category_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_category')
+                field: category_key
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: from_status_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_status')
+                field: status_key
+      - name: to_status_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_status')
+                field: status_key
+  - name: fct_open_issue_daily
+    description: Periodic snapshot fact, one row per open issue per day.
+    columns:
+      - name: department_id
+        data_tests:
+          - not_null
+      - name: department_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_key
+      - name: room_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_room')
+                field: room_key
+      - name: category_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_category')
+                field: category_key
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: status_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_status')
+                field: status_key
+  - name: fct_work_order
+    description: Transaction fact, one row per repair job.
+    columns:
+      - name: work_order_no
+        data_tests:
+          - unique
+          - not_null
+      - name: department_id
+        data_tests:
+          - not_null
+      - name: department_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_key
+      - name: room_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_room')
+                field: room_key
+      - name: category_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_category')
+                field: category_key
+      - name: vendor_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_vendor')
+                field: vendor_key
+      - name: started_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: completed_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+  - name: meta_refresh
+    description: One row describing the current data.
+    columns:
+      - name: run_id
+        data_tests:
+          - unique
+          - not_null
