@@ -125,5 +125,8 @@
 - Explorer tab: one measure by one or two dimensions, as bars, line, heatmap or pivot table. Drill down, roll up, pivot, cross-filtering, shareable address, CSV, and the SQL for administrators.
 - Monthly report tab: figures with the change from the month before, a written summary and charts, ready to print.
 
+### Added (presentation material, 2026-12-27)
+- `docs/analytics/`: overview, architecture, bus matrix, star schema, data vault, source to target, data dictionary, concepts with likely questions, a ten-minute demo script and six demo queries. README and PRD cover the analytics side.
+
 ### Fixed (2026-12-27)
 - Analytics filters: two quick changes in a row no longer lose the first one.

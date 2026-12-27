@@ -4,6 +4,8 @@ A web application for reporting, reviewing and resolving facility problems acros
 
 Teachers report an issue with photographs. Their department's chairman reviews it, approves it and sees the repair through, and the teacher can follow it until it is closed. Every status change is recorded with who made it, when and why.
 
+For a data warehousing and business intelligence course, the project also includes a complete analytics side: a data lake, lakehouse, data vault and star schema, and dashboards and a self-service explorer built into the application.
+
 The seed data covers 15 departments. Departments, buildings, floors, rooms and issue categories are all configured in the application rather than in code.
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
@@ -17,6 +19,7 @@ The seed data covers 15 departments. Departments, buildings, floors, rooms and i
 - [Roles](#roles)
 - [Issue lifecycle](#issue-lifecycle)
 - [Architecture](#architecture)
+- [Data warehouse and analytics](#data-warehouse-and-analytics)
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
 - [Testing](#testing)
@@ -34,6 +37,7 @@ The seed data covers 15 departments. Departments, buildings, floors, rooms and i
 - **Urgent issues:** the chairman is emailed about financial requests and critical issues. Financial requests can carry cost details and PDF supporting documents.
 - **Discussion:** comments are either visible to the reporter or private notes for the chairman and administrators.
 - **Dashboards:** role-specific views of status, priority, category, room, six-month trend, delayed issues and average resolution time. Every chart also has a table view.
+- **Analytics:** department analytics for each chairman and university analytics for the administrator, read from the data warehouse: trends, room and problem heatmaps, repair costs, a self-service explorer (drill-down, pivot, cross-filtering) and a printable monthly report.
 - **Notifications:** in-app for workflow events, with optional email over SMTP.
 - **Accounts:** teacher sign-up with a verified staff email and a searchable department list, password reset, and a page to review and end active sessions.
 - **Administration:** departments, buildings, floors, rooms, categories, users and roles.
@@ -95,8 +99,26 @@ With local storage, the backend itself serves the signed URLs.
 | Backend | Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2 (async), Alembic |
 | Database | PostgreSQL 17 locally, or Supabase PostgreSQL |
 | File storage | Local filesystem, or a private Supabase Storage bucket |
+| Data warehouse | Delta Lake, DuckDB, dbt, PostgreSQL |
 | Testing | pytest, Vitest, Playwright |
 | Packaging | Docker, Docker Compose, Nginx |
+
+## Data warehouse and analytics
+
+```mermaid
+flowchart LR
+    S["Application database<br/>Room register (CSV)<br/>Work orders (CSV)"] --> B["Data lake<br/>raw files"]
+    B --> L["Lakehouse<br/>Delta tables"]
+    L --> V["Data vault<br/>full history"]
+    V --> M["Star schema<br/>4 facts, 9 dimensions"]
+    M --> A["Dashboards, explorer,<br/>monthly report"]
+```
+
+One command refreshes every layer, tests the result and publishes it only when all tests pass. Chairmen see their own department and the administrator sees the university; the API and the warehouse's row-level security both enforce this.
+
+Start with the [overview](docs/analytics/README.md). It leads to the diagrams, the bus matrix, the data dictionary, the [reasons for each concept](docs/analytics/concepts.md) and a [ten-minute demo script](docs/analytics/demo-script.md). The issues shown in the analytics are generated sample data.
+
+To set it up after the steps below, see [analytics/README.md](analytics/README.md). The rest of the application works without it.
 
 ## Getting started
 
@@ -224,9 +246,11 @@ The smoke test creates an issue in whichever database the running stack uses, so
 
 ```text
 .
+├── analytics/                Data pipeline: lake, lakehouse, data vault, star schema
 ├── backend/
 │   ├── alembic/              Database migrations
 │   ├── app/
+│   │   ├── analytics/        Semantic model and warehouse queries
 │   │   ├── api/v1/           HTTP routes
 │   │   ├── core/             Settings, security, permissions, error handling
 │   │   ├── models/           SQLAlchemy models
@@ -287,6 +311,8 @@ Outstanding work:
 
 - Replace the placeholder rooms and demo chairmen with the real ones.
 - Choose and provision hosting, DNS and TLS certificates.
+- Provide a hosted warehouse; until then the Analytics page works only where the pipeline runs.
+- Remove the sample issues (`purge-sample`) before real use.
 - Configure an SMTP service for email.
 - Add a shared rate-limit store before running more than one backend worker.
 
@@ -298,6 +324,7 @@ The [progress log](project-management/progress.md) and [changelog](project-manag
 |---|---|
 | Product requirements | [PRD](docs/product/PRD.md), [functional requirements](docs/product/requirements.md) |
 | Architecture | [Overview](docs/architecture/architecture.md), [technology stack](docs/architecture/tech-stack.md), [decisions](docs/architecture/decisions.md) |
+| Data warehouse | [Overview](docs/analytics/README.md), [demo script](docs/analytics/demo-script.md), [pipeline](analytics/README.md) |
 | API | [API reference](docs/api/api.md) |
 | Database | [Data model](docs/data/database.md) |
 | Backend and frontend | [Backend](docs/backend/backend.md), [frontend](docs/frontend/frontend.md), [design system](docs/frontend/design.md) |

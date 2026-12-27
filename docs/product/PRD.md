@@ -53,11 +53,18 @@ Categories are database-configured and administratively manageable. Financial is
 - Chairman review workflow, analytics and oversight.
 - Sign-up with a searchable department list, for staff emails only.
 - Administrator configuration screens.
+- Analytics from a data warehouse: dashboards, a self-service explorer and a monthly report, for one department (chairman) or the university (administrator).
 - In-app notifications.
+
+## Analytics and course requirements
+
+The project is also coursework for data warehousing and business intelligence. It has to show a data lake, a lakehouse, a data vault, a star schema and a Kimball bus, each with a real purpose, and offer in code what Power BI would (ADR-019). The analysis uses generated sample data (ADR-018), and every analytics page says so. Details: [docs/analytics](../analytics/README.md).
+
+Teachers have no analytics. Reporters are never named in the warehouse. Real-time data, forecasts and a hosted warehouse are not included.
 
 ## Non-goals for initial release
 
-- Email notifications (later phase).
+- Email notifications (added later as an option, ADR-011).
 - Microservices.
 - Public image hosting.
 - Hardcoded department/building/room configuration.
@@ -69,6 +76,8 @@ Categories are database-configured and administratively manageable. Financial is
 - Chairmen can review, progress, and close their department's issues with auditable transitions.
 - Chairmen can view department-level statistics and unresolved/delayed issues.
 - Administrators can configure organizational locations and categories.
+- Chairmen and the administrator can analyse history, combine issues with rooms and repair costs, and answer new questions without a developer.
+- Every published analytics figure comes from data that passed the pipeline's tests.
 - The application passes agreed automated tests and can be deployed with private S3 storage and HTTPS.
 
 ## Open product decisions

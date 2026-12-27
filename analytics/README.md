@@ -1,7 +1,8 @@
 # Data pipeline
 
 Turns the application's data into a data warehouse. The reasons are in ADR-017
-(`docs/architecture/decisions.md`).
+(`docs/architecture/decisions.md`); the design is explained in
+[docs/analytics](../docs/analytics/README.md).
 
 ```
 app database (read-only) ─┐

@@ -26,6 +26,7 @@ repository/
 │   ├── alembic/
 │   ├── tests/
 │   └── requirements.txt
+├── analytics/          (data pipeline: lake, lakehouse, data vault, star schema)
 ├── docs/
 ├── project-management/
 ├── .claude/

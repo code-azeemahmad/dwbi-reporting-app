@@ -10,7 +10,7 @@ Use a **modular monolith** with a Next.js frontend and a FastAPI backend backed 
 - API: FastAPI versioned REST API (`/api/v1`), authentication, authorization, validation, orchestration.
 - Domain/service layer: issue lifecycle, comments, notifications, dashboards, organization configuration, image workflow.
 - Persistence: PostgreSQL through SQLAlchemy 2.0 async; Alembic migrations.
-- Analytics: a separate pipeline (`analytics/`) copies the data to a data warehouse; the API reads it through a second, optional, read-only connection (ADR-017, ADR-019).
+- Analytics: a separate pipeline (`analytics/`) copies the data to a data warehouse; the API reads it through a second, optional, read-only connection (ADR-017, ADR-019). See [docs/analytics](../analytics/README.md).
 - Object storage: private S3 bucket for image objects; database stores metadata and keys.
 - Deployment: Docker/Compose locally; EC2, Nginx, HTTPS for initial deployment.
 

@@ -46,7 +46,7 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Backend pytest suite (416 tests) and API smoke script (`backend/scripts/smoke_test.py`).
 - [x] Frontend Vitest unit tests (27 tests).
 - [x] Production artifacts: frontend `runner` stage (standalone), `compose.prod.yaml`, Nginx template, `.env.production.example`.
-- [ ] Playwright E2E suite: not added (browser download impractical on current network; API journey covered by the smoke script).
+- [x] Playwright E2E suite (`scripts/e2e.sh`).
 - [ ] **Needs approval:** EC2 provisioning, DNS/TLS certificates, deployment.
 - [ ] **Needs approval:** S3 storage adapter + IAM (ADR-002 vs ADR-005).
 - [ ] Shared rate-limit store before running more than one backend worker/host.
@@ -86,5 +86,8 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Drill-down, roll-up, slice, dice, pivot, cross-filtering, shareable address, SQL for the administrator.
 - [x] Monthly report for a department and for the university.
 
-## Phase 15 — Presentation material (planned)
-- [ ] See the roadmap. Each phase needs the owner's approval before it starts.
+## Phase 15 — Presentation material (approved 2026-12-27)
+- [x] `docs/analytics/`: overview, architecture, bus matrix, star schema, data vault, source to target, data dictionary.
+- [x] Concepts and likely questions; ten-minute demo script with six tested queries.
+- [x] README and PRD describe the analytics side.
+- [ ] **Needs a person:** practise the demo once with real accounts.

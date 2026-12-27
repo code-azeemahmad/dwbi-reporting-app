@@ -223,6 +223,14 @@ Verification: backend 577 passed, ruff and `alembic check` clean; eslint, tsc an
 
 Not verified: a deployed setup, which needs a hosted warehouse.
 
+## Presentation material (2026-12-27)
+
+Phase 15. `docs/analytics/` explains the warehouse for the instructor and holds a ten-minute demo script. No application or pipeline code changed.
+
+Verification: the demo's data flow (refresh, report an issue, change it, refresh again) was run on a throwaway local copy with 6,000 sample issues, never on the live database: the lakehouse got a new version and the vault kept both versions of the issue. The six demo queries run on the real warehouse. The data dictionary lists all 139 columns of the star schema. The month-end backlog from the application's structure equals the star schema's for all 18 months. Links and diagrams checked. The backend, frontend and browser suites were not rerun, because their code did not change.
+
+Not verified: the spoken timing, and signing in as the demo accounts on the live system. One practice run by the owner is needed.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
