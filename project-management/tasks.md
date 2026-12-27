@@ -56,5 +56,5 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Seed of 15 departments, with Computer Science lecture theatres and labs.
 - [x] Searchable department field on sign-up and in the user dialog.
 - [x] Documentation.
-- [ ] Live Supabase database: backup, migration, seed, Computer Science layout, removal of the student email domain.
+- [x] Live Supabase database: backup, migration, seed, Computer Science layout, removal of the student email domain.
 - [ ] **Needs owner:** real chairmen, real room lists, confirmed department codes.
