@@ -14,11 +14,10 @@ import {
   YAxis,
 } from "recharts";
 
-import { formatDate, formatMonth } from "@/lib/labels";
 import type { MeasureInfo, ReportTable } from "@/types/analytics";
 
 import { ChartCard, NothingMatches } from "./chart-card";
-import { formatValue } from "./format";
+import { formatValue, periodLabel } from "./format";
 
 /* Same validated pair and chrome as the dashboards (features/dashboard/charts.tsx). */
 const SERIES = ["#257de0", "#f47230"] as const;
@@ -27,10 +26,6 @@ const TEXT_SECONDARY = "#5f6673";
 const AXIS_TICK = { fill: TEXT_SECONDARY, fontSize: 12 };
 const LEGEND_STYLE = { fontSize: 12, color: TEXT_SECONDARY };
 const HEIGHT = 260;
-const MONTH_LENGTH = 7;
-
-const periodLabel = (key: string) =>
-  key.length === MONTH_LENGTH ? formatMonth(key) : formatDate(key);
 
 function withLabels(
   table: ReportTable,
@@ -56,7 +51,20 @@ interface TimeChartProps {
   labels?: Record<string, string>;
   kind?: "line" | "stacked";
   exportName?: string;
+  /** Called with the period under the pointer. Give another way to choose it as well. */
+  onSelect?: (key: string) => void;
   className?: string;
+}
+
+/** The point nearest to a click, for points spread evenly over the plot. */
+export function nearestIndex(
+  x: number,
+  plot: { left: number; width: number },
+  count: number,
+): number {
+  if (plot.width <= 0 || count < 2) return 0;
+  const position = Math.round(((x - plot.left) / plot.width) * (count - 1));
+  return Math.min(Math.max(position, 0), count - 1);
 }
 
 /** A value with no neighbour on either side: a line alone would not show it. */
@@ -145,6 +153,7 @@ export function TimeChart({
   labels = {},
   kind = "line",
   exportName,
+  onSelect,
   className,
 }: TimeChartProps) {
   const frame = useRef<HTMLDivElement>(null);
@@ -160,6 +169,17 @@ export function TimeChart({
       .map((m) => `${m.label} ${formatValue(last.values[m.name], m.unit)}`)
       .join(", ")}. The table view has every value.`;
   const margin = { top: 8, right: 16, bottom: 0, left: 0 };
+  // Not from the chart's hover state: that is one frame behind, so a tap would miss it.
+  const select = (event: { clientX: number }) => {
+    const plot = frame.current
+      ?.querySelector(".recharts-cartesian-grid")
+      ?.getBoundingClientRect();
+    if (!plot) return;
+    const key =
+      table.rows[nearestIndex(event.clientX, plot, table.rows.length)]?.key;
+    if (key) onSelect?.(key);
+  };
+  const pointer = onSelect ? "[&_.recharts-surface]:cursor-pointer" : undefined;
   return (
     <ChartCard
       title={title}
@@ -171,7 +191,7 @@ export function TimeChart({
       {data.length === 0 || measures.length === 0 ? (
         <NothingMatches />
       ) : (
-        <div ref={frame} role="img" aria-label={spoken}>
+        <div ref={frame} role="img" aria-label={spoken} className={pointer}>
           <ResponsiveContainer
             width="100%"
             height={HEIGHT}
@@ -180,7 +200,11 @@ export function TimeChart({
             }
           >
             {kind === "line" ? (
-              <LineChart data={data} margin={margin}>
+              <LineChart
+                data={data}
+                margin={margin}
+                onClick={(_, event) => select(event)}
+              >
                 {chartParts(measures)}
                 {measures.map((m, i) => (
                   <Line

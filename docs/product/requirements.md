@@ -52,7 +52,7 @@
 - Chairman, issue queue: totals, new, review, approved, in-progress, critical, delayed, recent.
 - Chairman, analytics: department statistics, category/room/priority/status charts, critical unresolved, recent, delayed.
 - Admin: departments without a chairman, users, roles, departments, buildings, floors, rooms, categories.
-- Analytics page (chairman: own department; administrator: whole university): overview, classrooms, problems, performance, costs, and for the administrator departments and pipeline status. Filters, table view, CSV download and print layout (ADR-019).
+- Analytics page (chairman: own department; administrator: whole university): overview, classrooms, problems, performance, costs, and for the administrator departments and pipeline status. Filters, table view, CSV download and print layout (ADR-019). An explorer answers the reader's own questions (drill-down, roll-up, slice, dice, pivot), and a monthly report can be printed.
 - Issue listings support pagination, search/filter, sorting.
 
 ### Comments and notifications

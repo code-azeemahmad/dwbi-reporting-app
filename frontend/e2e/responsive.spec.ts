@@ -40,6 +40,7 @@ const PAGES: Record<Audience, () => string[]> = {
     "/analytics",
     "/analytics?tab=classrooms",
     "/analytics?tab=problems",
+    "/analytics?tab=monthly",
   ],
   admin: () => [
     "/dashboard",
@@ -50,6 +51,8 @@ const PAGES: Record<Audience, () => string[]> = {
     "/analytics?tab=performance",
     "/analytics?tab=costs",
     "/analytics?tab=pipeline",
+    "/analytics?tab=explorer&rows=building&columns=category",
+    "/analytics?tab=explorer&rows=room&columns=month&view=table",
   ],
 };
 

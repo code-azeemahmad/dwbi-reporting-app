@@ -13,7 +13,7 @@ def _table(name: str, columns: str, schema: str = MART) -> TableClause:
     return table(name, *(column(c) for c in columns.split()), schema=schema)
 
 
-dim_date = _table("dim_date", "date_key full_date year_month day_of_week")
+dim_date = _table("dim_date", "date_key full_date year year_month day_of_week season")
 dim_department = _table("dim_department", "department_id department_name is_current")
 dim_category = _table("dim_category", "category_key category_id category_name")
 dim_priority = _table("dim_priority", "priority_key priority priority_name")

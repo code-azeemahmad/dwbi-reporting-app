@@ -32,6 +32,8 @@ describe("tabsFor", () => {
       "problems",
       "performance",
       "costs",
+      "explorer",
+      "monthly",
     ]);
   });
 
@@ -113,6 +115,28 @@ describe("periods", () => {
         "2026-12-20",
       ),
     ).toBe("custom");
+  });
+});
+
+describe("changing the department", () => {
+  it("returns to its latest report, as its data may start later", () => {
+    const params = new URLSearchParams("tab=monthly&month=2025-06");
+    expect(
+      patchParams(params, { department_id: "d2" }).get("month"),
+    ).toBeNull();
+  });
+});
+
+describe("a filter on one room", () => {
+  it("ends when its building or department changes", () => {
+    const params = new URLSearchParams("tab=explorer&room_id=r1&building=Main");
+    expect(
+      patchParams(params, { building: "Annex" }).get("room_id"),
+    ).toBeNull();
+    expect(
+      patchParams(params, { department_id: "d2" }).get("room_id"),
+    ).toBeNull();
+    expect(patchParams(params, { priority: "high" }).get("room_id")).toBe("r1");
   });
 });
 

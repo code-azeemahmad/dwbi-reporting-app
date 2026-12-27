@@ -120,3 +120,10 @@
 ### Added (analytics dashboards, 2026-12-27)
 - Analytics page: department reports for each chairman, university reports for the administrator, from the data warehouse (ADR-019). Filters, table view for each chart, CSV download, print layout and pipeline status.
 - `/api/v1/analytics` routes and the optional `WAREHOUSE_DATABASE_URL`.
+
+### Added (BI explorer and monthly report, 2026-12-27)
+- Explorer tab: one measure by one or two dimensions, as bars, line, heatmap or pivot table. Drill down, roll up, pivot, cross-filtering, shareable address, CSV, and the SQL for administrators.
+- Monthly report tab: figures with the change from the month before, a written summary and charts, ready to print.
+
+### Fixed (2026-12-27)
+- Analytics filters: two quick changes in a row no longer lose the first one.

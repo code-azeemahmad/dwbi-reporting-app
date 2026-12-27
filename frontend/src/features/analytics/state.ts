@@ -10,6 +10,8 @@ export type TabId =
   | "problems"
   | "performance"
   | "costs"
+  | "explorer"
+  | "monthly"
   | "pipeline";
 
 export interface Tab {
@@ -22,6 +24,8 @@ const SHARED_TABS: Tab[] = [
   { id: "problems", label: "Problems" },
   { id: "performance", label: "Performance" },
   { id: "costs", label: "Costs" },
+  { id: "explorer", label: "Explorer" },
+  { id: "monthly", label: "Monthly report" },
 ];
 const OVERVIEW: Tab = { id: "overview", label: "Overview" };
 
@@ -45,10 +49,20 @@ const FILTER_KEYS = [
   "building",
   "category_id",
   "priority",
+  // Only the explorer can go down to one room.
+  "room_id",
 ] as const;
 
 export type Filters = Partial<Record<(typeof FILTER_KEYS)[number], string>>;
-export type StatePatch = Filters & { tab?: TabId };
+export type StatePatch = Filters & {
+  tab?: TabId;
+  // The explorer's question, and the month of the report.
+  measure?: string;
+  rows?: string;
+  columns?: string;
+  view?: string;
+  month?: string;
+};
 
 /** The page's whole state lives in the address, so a view can be bookmarked or sent. */
 export function parseState(
@@ -87,6 +101,9 @@ export function patchParams(
   const next = new URLSearchParams(params.toString());
   // Buildings belong to a department: an old choice would match nothing.
   if ("department_id" in patch) next.delete("building");
+  // Its data may start later than the month that was open.
+  if ("department_id" in patch) next.delete("month");
+  if ("department_id" in patch || "building" in patch) next.delete("room_id");
   for (const [key, value] of Object.entries(patch)) {
     if (value) next.set(key, value);
     else next.delete(key);
@@ -139,6 +156,7 @@ function labelOf(members: Member[], key: string): string {
 export function describeFilters(
   filters: Filters,
   choices: Pick<FilterChoices, "categories" | "departments">,
+  roomLabel?: string | null,
 ): string {
   const { date_from, date_to, building, category_id, priority } = filters;
   return [
@@ -147,6 +165,7 @@ export function describeFilters(
     date_from && `From: ${date_from}`,
     date_to && `To: ${date_to}`,
     building && `Building: ${building}`,
+    filters.room_id && `Room: ${roomLabel ?? "Selected"}`,
     category_id && `Problem: ${labelOf(choices.categories, category_id)}`,
     priority &&
       `Priority: ${PRIORITY_LABELS[priority as IssuePriority] ?? priority}`,

@@ -32,7 +32,7 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Implement RBAC in FastAPI.
 - Scope roles to departments where applicable.
 - Enforce department isolation in every issue, comment, image, notification, and dashboard query.
-- Analytics (ADR-019): the service checks the department, then row-level security in the warehouse applies the same scope. The API signs in as `warehouse_reader`, which can only read `mart` and `audit`. Table, measure and filter names come from fixed lists; values are bound parameters. CSV cells that a spreadsheet could run as a formula are neutralised.
+- Analytics (ADR-019): the service checks the department, then row-level security in the warehouse applies the same scope. The API signs in as `warehouse_reader`, which can only read `mart` and `audit`. Table, measure and filter names come from fixed lists; values are bound parameters. The explorer refuses unknown names and extra fields, and limits rows, cells and time. CSV cells that a spreadsheet could run as a formula are neutralised.
 - Teacher/reporters see their own reports by default.
 - Do not trust frontend route guards or client-provided role/department identifiers.
 - Prevent IDOR and privilege escalation.

@@ -40,6 +40,7 @@ Critical journeys:
 6. Chairman views department analytics and filters.
 7. Admin manages organization structure and categories.
 8. Chairman and administrator use the Analytics page: tabs, filters, CSV, print, and no access for teachers.
+9. Explorer: drill down and roll up, pivot, cross-filter, SQL for the administrator only; monthly report.
 8. Cross-department access attempts are denied.
 9. Teacher takes a photo and a video with the in-app camera; the chairman plays the video.
 10. A new teacher finds their department by searching; a student email is offered none.

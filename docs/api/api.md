@@ -41,6 +41,8 @@ A `Bearer` access token in the `Authorization` header is also accepted, for API 
 | Dashboards | `GET /dashboard/{teacher,management,chairman,admin}` | Matching role (`management` is the chairman's issue queue, `chairman` the analytics); data scoped to the caller's departments |
 | Analytics | `GET /analytics/{overview,classrooms,problems,performance,costs}` with filters `department_id`, `date_from`, `date_to`, `building`, `category_id`, `priority` | Chairman: own department only (403 for another). System admin: all. Teacher: 403 |
 | Analytics | `GET /analytics/filters` (choices for the filters), `GET /analytics/export/{table}` (CSV, same filters) | As above; tables that compare departments are for the system admin |
+| Analytics | `GET /analytics/model` (what can be asked), `POST /analytics/query` and `/query/csv` (`{"measure", "rows", "columns"?, "filters"?}`, names from the model only; anything else 422) | As above; the `department` dimension and the `sql` in the answer are for the system admin |
+| Analytics | `GET /analytics/monthly` with `month` (`YYYY-MM`, default the last complete month) and `department_id` | As above |
 | Analytics | `GET /analytics/departments`, `GET /analytics/pipeline` | System admin |
 
 Analytics read the data warehouse, not the live tables (ADR-019). `meta` in each report gives the date of the data and whether it includes sample data. Without a warehouse these routes answer 503 with code `analytics_unavailable`.

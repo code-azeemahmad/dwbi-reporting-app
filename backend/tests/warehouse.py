@@ -39,7 +39,9 @@ INSERT INTO mart.dim_date
 SELECT to_char(d, 'YYYYMMDD')::int, d::date, extract(year FROM d)::int,
     extract(quarter FROM d)::int, extract(month FROM d)::int, to_char(d, 'FMMonth'),
     to_char(d, 'YYYY-MM'), extract(week FROM d)::int, extract(isodow FROM d)::int,
-    to_char(d, 'FMDay'), extract(isodow FROM d) >= 6, 'Season', 'Term'
+    to_char(d, 'FMDay'), extract(isodow FROM d) >= 6,
+    CASE WHEN extract(month FROM d) IN (7, 8, 9) THEN 'Monsoon'
+        WHEN extract(month FROM d) IN (10, 11) THEN 'Autumn' ELSE 'Winter' END, 'Term'
 FROM generate_series('2025-01-01'::timestamp, '2027-12-31', interval '1 day') d;
 INSERT INTO mart.dim_date (date_key, month_name) VALUES (-1, 'Not yet');
 INSERT INTO mart.dim_priority VALUES

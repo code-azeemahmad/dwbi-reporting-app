@@ -223,6 +223,14 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Decision: an Analytics page in the application, drawn with the libraries already installed (Recharts, TanStack Query). No new dependency.
   - Every measure and dimension is defined once in `backend/app/analytics/semantic_model.py`. Reports name them; `query_builder.py` turns the names into star-join SQL. No SQL comes from the browser.
   - A chart that needs two facts queries each one and joins the results on shared dimensions (drill-across), so rows are never counted twice.
+- The explorer (`POST /analytics/query`) takes one measure, one or two dimensions and filters, all by name.
+  - `splits_by` in the semantic model decides which splits have a meaning. A repair has no status, so that split is refused.
+  - The backlog is semi-additive: it needs weeks or days, and has no total over time. Adding days up would count an issue repeatedly.
+  - Totals are queried from the data, not added up from the cells, so an average of averages never appears.
+  - Limits: 400 rows and 40 columns on screen, 20,000 cells per question, 15 s per query.
+  - A view lives in the page address. Access is checked for whoever opens the link.
+  - The SQL behind an answer is returned to administrators only. It is for reading; the query that runs has its values bound.
+- The monthly report compares a month with the one before. The backlog is taken on the month's last day. A month that is still running shows the earlier figures without a rate of change.
 - The warehouse is a second, optional connection (`WAREHOUSE_DATABASE_URL`). When it is empty or unreachable, only the analytics routes answer 503 (`analytics_unavailable`); everything else keeps using live data.
 - Access is checked twice: the service refuses a chairman any other department (403), and the warehouse's row-level security limits the query to the scope set for that request.
 - Nested-loop joins are switched off for these queries. Row-level security hides row estimates from the planner, which then chose nested loops: 2.4 s for the classroom report instead of 0.09 s.

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/table";
 import type { ReportTable } from "@/types/analytics";
 
-import { formatValue } from "./format";
+import { formatValue, PRINT_ZOOM, printZoom } from "./format";
 
 /** Starts a CSV download of a table by its name; set once by the page. */
 export const CsvContext = createContext<((table: string) => void) | null>(null);
@@ -28,7 +28,7 @@ export function DataTable({
   table: ReportTable;
 }) {
   return (
-    <Table>
+    <Table className={PRINT_ZOOM} style={printZoom(table.measures.length)}>
       <caption className="sr-only">{caption}</caption>
       <TableHeader>
         <TableRow>

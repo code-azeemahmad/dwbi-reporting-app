@@ -6,7 +6,10 @@ import { toast } from "sonner";
 import { api, ApiError, apiDownload, errorMessage } from "@/lib/api-client";
 import type {
   AnalyticsReport,
+  ExplorerModel,
+  ExploreResult,
   FilterChoices,
+  MonthlyReport,
   PipelineStatus,
 } from "@/types/analytics";
 
@@ -14,7 +17,7 @@ import type { Filters, TabId } from "./state";
 
 // The warehouse changes only when the pipeline runs.
 const STALE_TIME = 5 * 60_000;
-export type ReportName = Exclude<TabId, "pipeline">;
+export type ReportName = Exclude<TabId, "pipeline" | "explorer" | "monthly">;
 
 export function isUnavailable(error: unknown): boolean {
   return error instanceof ApiError && error.code === "analytics_unavailable";
@@ -76,5 +79,61 @@ export function useCsvDownload(filters: Filters) {
       apiDownload(`/analytics/export/${table}`, filters),
     onSuccess: ({ blob, filename }) => save(blob, filename),
     onError: (error) => toast.error(errorMessage(error)),
+  });
+}
+
+/** A question for the explorer: names from the model, never SQL. */
+export interface ExploreQuestion {
+  measure: string;
+  rows: string;
+  columns?: string;
+  filters: Filters;
+}
+
+export function useExplorerModel() {
+  return useQuery({
+    ...shared,
+    queryKey: ["analytics", "model"],
+    queryFn: () => api.get<ExplorerModel>("/analytics/model"),
+  });
+}
+
+export function useExplore(question: ExploreQuestion) {
+  return useQuery({
+    ...shared,
+    queryKey: ["analytics", "explore", question],
+    queryFn: () => api.post<ExploreResult>("/analytics/query", question),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useExploreCsv() {
+  return useMutation({
+    mutationFn: (question: ExploreQuestion) =>
+      apiDownload("/analytics/query/csv", undefined, question),
+    onSuccess: ({ blob, filename }) => save(blob, filename),
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+}
+
+export function useMonthlyReport(
+  month: string | undefined,
+  departmentId: string | undefined,
+) {
+  return useQuery({
+    ...shared,
+    queryKey: [
+      "analytics",
+      "monthly",
+      month ?? "latest",
+      departmentId ?? "all",
+    ],
+    queryFn: ({ signal }) =>
+      api.get<MonthlyReport>(
+        "/analytics/monthly",
+        { month, department_id: departmentId },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
   });
 }

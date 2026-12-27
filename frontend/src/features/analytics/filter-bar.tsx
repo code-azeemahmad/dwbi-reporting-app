@@ -19,7 +19,7 @@ import {
   type StatePatch,
 } from "./state";
 
-function Field({
+export function Field({
   id,
   label,
   children,
@@ -43,7 +43,7 @@ interface Option {
   label: string;
 }
 
-function SelectField({
+export function SelectField({
   id,
   label,
   all,
@@ -133,6 +133,7 @@ const CLEAR: StatePatch = {
   building: undefined,
   category_id: undefined,
   priority: undefined,
+  room_id: undefined,
 };
 
 /** One row of filters above the charts; they apply to every chart on the page. */

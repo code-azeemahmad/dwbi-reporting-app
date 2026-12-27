@@ -21,6 +21,7 @@ class Filters:
     building: str | None = None
     category_id: uuid.UUID | None = None
     priority: str | None = None
+    room_id: uuid.UUID | None = None
 
 
 def date_key(day: date) -> int:
@@ -65,6 +66,15 @@ def _in_building(fact: Fact, building: str) -> ColumnElement[bool]:
     return fact.source.c.room_key.in_(rooms)
 
 
+def _in_room(fact: Fact, room_id: uuid.UUID) -> ColumnElement[bool]:
+    if "room" in fact.contains:
+        return fact.source.c.room_id == str(room_id)
+    # Every version of the room, so that its history stays with it.
+    versions = s.room_then.alias("then_r")
+    keys = select(versions.c.room_key).where(versions.c.room_id == str(room_id))
+    return fact.source.c.room_key.in_(keys)
+
+
 def _has_priority(fact: Fact, priority: str) -> ColumnElement[bool]:
     keys = select(s.dim_priority.c.priority_key).where(s.dim_priority.c.priority == priority)
     if fact.has("priority_key"):
@@ -91,6 +101,8 @@ def conditions(fact: Fact, filters: Filters, role: str | None) -> list[ColumnEle
             found.append(day <= date_key(filters.date_to))
     if filters.building is not None:
         found.append(_in_building(fact, filters.building))
+    if filters.room_id is not None:
+        found.append(_in_room(fact, filters.room_id))
     if filters.category_id is not None and fact.has("category_key"):
         keys = select(s.dim_category.c.category_key).where(
             s.dim_category.c.category_id == str(filters.category_id)

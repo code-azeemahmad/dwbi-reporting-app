@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 TOP_ROOMS = 15
+MONTHLY_ROOMS = 10
 
 
 @dataclass(frozen=True)
@@ -114,4 +115,34 @@ REPORTS = {
         ("cost_trend", "cost_by_category", "cost_by_room", "by_vendor", "cost_by_department"),
     ),
     "departments": ReportSpec((), ("by_department",), ("department_by_category",)),
+}
+
+# The monthly report: what happened in the month, and how things stood at its end.
+MONTHLY_FLOW = (
+    "issues",
+    "resolved_in_period",
+    "on_time_pct_in_period",
+    "resolution_days_in_period",
+    "repair_jobs",
+    "repair_cost",
+)
+MONTHLY_LEVEL = ("open_at_date", "delayed_at_date")
+MONTHLY_TREND = TableSpec("month", ("issues", "resolved_in_period"))
+MONTHLY_TABLES = {
+    "by_category": TableSpec("category", ("issues", "resolved_in_period", "repair_cost"), "issues"),
+    "by_room": TableSpec(
+        "room", ("issues", "resolved_in_period", "repair_cost"), "issues", MONTHLY_ROOMS, True
+    ),
+    "by_department": TableSpec(
+        "department",
+        (
+            "issues",
+            "resolved_in_period",
+            "on_time_pct_in_period",
+            "resolution_days_in_period",
+            "repair_cost",
+        ),
+        "issues",
+        admin_only=True,
+    ),
 }

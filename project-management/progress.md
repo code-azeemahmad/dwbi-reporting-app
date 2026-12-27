@@ -215,6 +215,14 @@ Verification: backend 518 passed, then the 71 analytics tests again after the la
 
 Not verified: a deployed setup, which needs a hosted warehouse.
 
+## BI explorer and monthly report (2026-12-27)
+
+Phase 14 (ADR-019). Analytics has two more tabs. Explorer answers a question chosen by measure, rows, columns and chart type, with drill-down, roll-up, slice, dice, pivot, cross-filtering and a shareable address; the administrator can also read the SQL. Monthly report compares a month with the one before, for a department or the university, and prints. On the real warehouse the explorer's totals equal the Overview page (6,000 issues, 124 open, 45 delayed), and its queries took 0.01–0.6 s.
+
+Verification: backend 577 passed, ruff and `alembic check` clean; eslint, tsc and Prettier clean. Vitest: 12 of 240 failed in a run on the overloaded machine (those inspected were 5-second timeouts); all 240 passed when rerun with `--testTimeout=30000`. Browser suite: all 59 passed in one run; after the last layout changes the analytics and explorer tests passed twice each (26 of 26) and the responsive tests were rerun. One earlier rerun had a failure while the first page was still loading after 10 seconds; it did not recur. Printed report and phone screens checked by eye. Review: no critical or high findings; four medium and four of five low ones fixed. Left as is: selecting a month on the line chart needs a pointer; the Bars view and the period filter do the same from the keyboard.
+
+Not verified: a deployed setup, which needs a hosted warehouse.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

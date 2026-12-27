@@ -1,13 +1,13 @@
 """The semantic model: every measure and dimension, defined once.
 
-Dashboards, exports and (later) the explorer name these; none of them writes its own
+Dashboards, exports, the explorer and the monthly report name these; none of them writes its own
 formula, so "delayed" or "on time" means the same thing on every page.
 """
 
 from dataclasses import dataclass, field
 from typing import Literal
 
-from sqlalchemy import ColumnElement, FromClause, and_, case, func
+from sqlalchemy import ColumnElement, FromClause, String, and_, case, cast, func
 
 from app.analytics import star_schema as s
 
@@ -15,6 +15,8 @@ Unit = Literal["count", "days", "percent", "currency", "ratio"]
 Join = Literal["date", "department", "room", "category", "priority", "status", "vendor"]
 HOURS_PER_DAY = 24
 SUNDAY = 7
+# The backlog has one value per day; these periods stand for exactly one day.
+SNAPSHOT_PERIODS = ("week", "day")
 
 
 @dataclass(frozen=True)
@@ -63,6 +65,8 @@ class Measure:
     date_role: str | None = None
     # Additive measures are 0 where nothing happened; averages have no value there.
     additive: bool = False
+    # A level read on one day (the backlog): adding days up would count an issue repeatedly.
+    snapshot: bool = False
 
     @property
     def role(self) -> str | None:
@@ -181,13 +185,21 @@ _MEASURES: tuple[Measure | DerivedMeasure, ...] = (
     _stage("repair", "Repair", _i.hours_repair, "Work in progress"),
     _stage("closing", "Waiting to close", _i.hours_closing, "Resolved, not yet closed"),
     # Counted on one day: adding up several days would count the same issue again.
-    _count("open_at_date", "Open", _d.open_count, "Open at the end of the day", fact=OPEN_DAILY),
+    _count(
+        "open_at_date",
+        "Open",
+        _d.open_count,
+        "Open at the end of the day",
+        fact=OPEN_DAILY,
+        snapshot=True,
+    ),
     _count(
         "delayed_at_date",
         "Delayed",
         _d.delayed_count,
         "Past the target at the end of the day",
         fact=OPEN_DAILY,
+        snapshot=True,
     ),
     _count("repair_jobs", "Repair jobs", _w.work_order_count, "Work orders", fact=REPAIRS),
     _cost("repair_cost", "Repair cost", _w.total_cost, "Labour and material, in rupees"),
@@ -230,6 +242,8 @@ class Dimension:
     # Natural order, where a dimension has one (time, priority, status).
     order: ColumnElement | None = None
     condition: ColumnElement[bool] | None = None
+    # A run of periods, in which quiet ones are shown as well.
+    sequence: bool = False
 
     @property
     def is_time(self) -> bool:
@@ -237,11 +251,15 @@ class Dimension:
 
 
 _day = func.to_char(s.dim_date.c.full_date, "YYYY-MM-DD")
+_year = cast(s.dim_date.c.year, String)
 _NO_ROOM = "No room"
+# The order of the year on campus, not of the alphabet.
+_SEASONS = {"Winter": 1, "Spring": 2, "Summer": 3, "Monsoon": 4, "Autumn": 5}
 
 DIMENSIONS = {
     d.name: d
     for d in (
+        Dimension("year", "Year", "date", _year, _year, _year, sequence=True),
         Dimension(
             "month",
             "Month",
@@ -249,6 +267,7 @@ DIMENSIONS = {
             s.dim_date.c.year_month,
             s.dim_date.c.year_month,
             s.dim_date.c.year_month,
+            sequence=True,
         ),
         Dimension(
             "week",
@@ -258,6 +277,16 @@ DIMENSIONS = {
             _day,
             _day,
             condition=s.dim_date.c.day_of_week == SUNDAY,
+            sequence=True,
+        ),
+        Dimension("day", "Day", "date", _day, _day, _day, sequence=True),
+        Dimension(
+            "season",
+            "Season",
+            "date",
+            s.dim_date.c.season,
+            s.dim_date.c.season,
+            case(_SEASONS, value=s.dim_date.c.season),
         ),
         Dimension(
             "department",
@@ -319,3 +348,46 @@ DIMENSIONS = {
         ),
     )
 }
+
+
+# Which measures can be split by which dimensions --------------------------------------
+
+_KEY_COLUMNS: dict[Join, str] = {
+    "department": "department_id",
+    "room": "room_key",
+    "category": "category_key",
+    "priority": "priority_key",
+    "status": "status_key",
+    "vendor": "vendor_key",
+}
+
+
+def _fact_splits_by(fact: Fact, dimension: Dimension) -> bool:
+    if dimension.join in fact.contains:
+        return True
+    if dimension.is_time:
+        return bool(fact.dates)
+    return fact.has(_KEY_COLUMNS[dimension.join])
+
+
+def stored_measures(name: str) -> tuple[Measure, ...]:
+    """The measure itself, or both sides of a ratio."""
+    measure = MEASURES[name]
+    if isinstance(measure, DerivedMeasure):
+        return (*stored_measures(measure.numerator), *stored_measures(measure.denominator))
+    return (measure,)
+
+
+def is_snapshot(name: str) -> bool:
+    return any(m.snapshot for m in stored_measures(name))
+
+
+def splits_by(measure: str, dimension: str) -> bool:
+    """Whether the split has a meaning; the bus matrix, applied to one question."""
+    d = DIMENSIONS[dimension]
+    if is_snapshot(measure):
+        if d.is_time and d.name not in SNAPSHOT_PERIODS:
+            return False
+    elif d.condition is not None:
+        return False  # "week" stands for its Sunday, which only suits a snapshot
+    return all(_fact_splits_by(m.fact, d) for m in stored_measures(measure))

@@ -10,7 +10,7 @@ import { DataNotice } from "./data-notice";
 import { Heatmap } from "./heatmap";
 import { byLayer, runOutcome } from "./pipeline-tab";
 import { ReportError } from "./report-error";
-import { isIsolated } from "./time-charts";
+import { isIsolated, nearestIndex } from "./time-charts";
 
 const count = (name: string, label: string) => ({
   name,
@@ -200,5 +200,21 @@ describe("isIsolated", () => {
       false,
       false,
     ]);
+  });
+});
+
+describe("nearestIndex", () => {
+  const plot = { left: 100, width: 300 };
+
+  it("finds the point under a click or tap", () => {
+    expect(nearestIndex(100, plot, 4)).toBe(0);
+    expect(nearestIndex(290, plot, 4)).toBe(2);
+    expect(nearestIndex(400, plot, 4)).toBe(3);
+  });
+
+  it("stays on the chart, however short it is", () => {
+    expect(nearestIndex(20, plot, 4)).toBe(0);
+    expect(nearestIndex(900, plot, 4)).toBe(3);
+    expect(nearestIndex(250, plot, 1)).toBe(0);
   });
 });

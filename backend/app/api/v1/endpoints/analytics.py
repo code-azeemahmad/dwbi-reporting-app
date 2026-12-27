@@ -10,8 +10,17 @@ from app.analytics.query_builder import Filters
 from app.db.warehouse import Warehouse
 from app.dependencies.auth import AdminPrincipal, CurrentPrincipal
 from app.models.enums import IssuePriority
-from app.schemas.analytics import AnalyticsReport, FilterChoices, PipelineStatus
+from app.schemas.analytics import (
+    AnalyticsReport,
+    ExploreQuery,
+    ExploreResult,
+    ExplorerModel,
+    FilterChoices,
+    MonthlyReport,
+    PipelineStatus,
+)
 from app.services import analytics_service as svc
+from app.services import explorer_service, monthly_report_service
 from app.services.csv_export import to_csv
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -41,6 +50,15 @@ def get_filters(
 
 WarehouseDep = Annotated[Warehouse, Depends(get_warehouse)]
 FiltersDep = Annotated[Filters, Depends(get_filters)]
+
+
+def _csv_file(result: svc.Export, name: str) -> Response:
+    filename = svc.export_filename(name, result.meta)
+    return Response(
+        to_csv(result.table),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get("/overview", response_model=AnalyticsReport)
@@ -92,9 +110,30 @@ async def export(
     table: str, principal: CurrentPrincipal, warehouse: WarehouseDep, filters: FiltersDep
 ):
     result = await svc.export(warehouse, principal, table, filters)
-    filename = svc.export_filename(table, result.meta)
-    return Response(
-        to_csv(result.table),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return _csv_file(result, table)
+
+
+@router.get("/monthly", response_model=MonthlyReport)
+async def monthly(
+    principal: CurrentPrincipal,
+    warehouse: WarehouseDep,
+    month: Annotated[str | None, Query(pattern=r"^20\d{2}-(0[1-9]|1[0-2])$")] = None,
+    department_id: uuid.UUID | None = None,
+):
+    return await monthly_report_service.monthly_report(warehouse, principal, month, department_id)
+
+
+@router.get("/model", response_model=ExplorerModel)
+async def model(principal: CurrentPrincipal):
+    return explorer_service.model(principal)
+
+
+@router.post("/query", response_model=ExploreResult)
+async def query(principal: CurrentPrincipal, warehouse: WarehouseDep, question: ExploreQuery):
+    return await explorer_service.explore(warehouse, principal, question)
+
+
+@router.post("/query/csv", response_class=Response)
+async def query_csv(principal: CurrentPrincipal, warehouse: WarehouseDep, question: ExploreQuery):
+    result = await explorer_service.export(warehouse, principal, question)
+    return _csv_file(result, explorer_service.export_name(question))

@@ -1,7 +1,7 @@
 "use client";
 
 import { formatMonth } from "@/lib/labels";
-import type { ReportMatrix } from "@/types/analytics";
+import type { MeasureInfo, ReportMatrix } from "@/types/analytics";
 
 import { ChartCard, NothingMatches } from "./chart-card";
 import { formatValue, HEAT_STEPS, heatStep } from "./format";
@@ -12,13 +12,16 @@ const PRINT_WIDTH = 640;
 const ROW_WIDTH = 130;
 const COLUMN_WIDTH = 48;
 
-function ScaleLegend({ max, label }: { max: number; label: string }) {
+function ScaleLegend({ max, measure }: { max: number; measure: MeasureInfo }) {
+  const least = measure.unit === "count" ? 1 : 0;
   return (
     <div
       aria-hidden
       className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"
     >
-      <span>{label}: 1</span>
+      <span>
+        {measure.label}: {formatValue(least, measure.unit)}
+      </span>
       <span className="flex gap-0.5">
         {HEAT_STEPS.map((s) => (
           <span
@@ -28,7 +31,7 @@ function ScaleLegend({ max, label }: { max: number; label: string }) {
           />
         ))}
       </span>
-      <span>{max.toLocaleString("en")}</span>
+      <span>{formatValue(max, measure.unit, { short: true })}</span>
     </div>
   );
 }
@@ -156,7 +159,7 @@ export function Heatmap({
               </tbody>
             </table>
           </div>
-          {max > 1 && <ScaleLegend max={max} label={measure.label} />}
+          {max > 1 && <ScaleLegend max={max} measure={measure} />}
         </>
       )}
     </ChartCard>

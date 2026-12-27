@@ -192,8 +192,13 @@ const DEFAULT_FILENAME = "download.csv";
 export async function apiDownload(
   path: string,
   query?: RequestOptions["query"],
+  /** Sent as a POST when given. */
+  body?: unknown,
 ): Promise<{ blob: Blob; filename: string }> {
-  const response = await send(path, { query });
+  const response = await send(
+    path,
+    body === undefined ? { query } : { query, method: "POST", body },
+  );
   const disposition = response.headers.get("Content-Disposition") ?? "";
   const filename = /filename="([^"]+)"/.exec(disposition)?.[1];
   return {

@@ -85,3 +85,57 @@ export interface PipelineStatus {
   tests_failed: number;
   failed_tests: string[];
 }
+
+export interface DimensionInfo {
+  name: string;
+  label: string;
+  is_time: boolean;
+  /** The next level of detail, e.g. month after year. */
+  drill_to: string | null;
+}
+
+export interface ExplorerMeasure extends MeasureInfo {
+  dimensions: string[];
+  /** One of these must be among the rows and columns. */
+  needs: string[];
+}
+
+export interface ExplorerModel {
+  measures: ExplorerMeasure[];
+  dimensions: DimensionInfo[];
+}
+
+export interface ExploreMember extends Member {
+  total: number | null;
+}
+
+export interface ExploreResult {
+  meta: ReportMeta;
+  measure: MeasureInfo;
+  row_dimension: DimensionInfo;
+  column_dimension: DimensionInfo | null;
+  columns: ExploreMember[];
+  rows: (ExploreMember & { values: (number | null)[] })[];
+  total: number | null;
+  row_count: number;
+  column_count: number;
+  room_label: string | null;
+  /** Only for administrators. */
+  sql: string[] | null;
+}
+
+export interface MonthlyFigure {
+  measure: MeasureInfo;
+  value: number | null;
+  previous: number | null;
+}
+
+export interface MonthlyReport {
+  meta: ReportMeta;
+  month: string;
+  previous_month: string | null;
+  is_complete: boolean;
+  months: string[];
+  figures: MonthlyFigure[];
+  tables: Record<string, ReportTable | undefined>;
+}

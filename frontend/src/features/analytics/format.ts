@@ -1,3 +1,4 @@
+import { formatDate, formatMonth } from "@/lib/labels";
 import type { Unit } from "@/types/analytics";
 
 const NO_VALUE = "–";
@@ -51,3 +52,37 @@ export function heatStep(value: number | null, max: number): number | null {
   const step = Math.ceil((value / max) * HEAT_STEPS.length) - 1;
   return Math.min(Math.max(step, 0), HEAT_STEPS.length - 1);
 }
+
+const YEAR_LENGTH = 4;
+const MONTH_LENGTH = 7;
+
+/** A year, month or day as the API names it, in words. */
+export function periodLabel(key: string): string {
+  if (key.length === YEAR_LENGTH) return key;
+  return key.length === MONTH_LENGTH ? formatMonth(key) : formatDate(key);
+}
+
+/** First and last day of a month such as "2026-02". */
+export function monthBounds(month: string): {
+  date_from: string;
+  date_to: string;
+} {
+  const [year, number] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return { date_from: `${month}-01`, date_to: `${month}-${last}` };
+}
+
+// Pixels: the width inside a card on portrait A4.
+const PRINT_WIDTH = 600;
+
+/** Style that shrinks a wide table to the printed page; use with PRINT_ZOOM. */
+export function printZoom(
+  columns: number,
+  { row = 150, column = 125 }: { row?: number; column?: number } = {},
+): React.CSSProperties {
+  const zoom = Math.min(1, PRINT_WIDTH / (row + columns * column));
+  return { "--print-zoom": zoom } as React.CSSProperties;
+}
+
+export const PRINT_ZOOM =
+  "print:[zoom:var(--print-zoom)] print:[&_th]:whitespace-normal";

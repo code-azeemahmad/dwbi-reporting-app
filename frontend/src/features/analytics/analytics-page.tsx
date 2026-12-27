@@ -1,7 +1,7 @@
 "use client";
 
 import { Printer } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { ComponentType } from "react";
 
 import { PageHeader } from "@/components/shared/page-header";
@@ -23,7 +23,9 @@ import {
 } from "./api";
 import { CsvContext } from "./chart-card";
 import { DataNotice } from "./data-notice";
+import { ExplorerTab } from "./explorer-tab";
 import { FilterBar } from "./filter-bar";
+import { MonthlyTab } from "./monthly-tab";
 import { PipelineTab } from "./pipeline-tab";
 import { ReportError } from "./report-error";
 import {
@@ -43,6 +45,7 @@ import {
   tabsFor,
   type Filters,
   type StatePatch,
+  type TabId,
 } from "./state";
 
 const VIEWS: Record<ReportName, ComponentType<ReportTabProps>> = {
@@ -130,27 +133,34 @@ function departmentChoice(me: Me | undefined, choices: FilterChoices) {
 }
 
 function useAnalyticsState(me: Me | undefined) {
-  const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
+  const params = new URLSearchParams(useSearchParams());
   const tabs = tabsFor(me);
-  const { tab, filters: asked } = parseState(new URLSearchParams(params), tabs);
+  const { tab, filters: asked } = parseState(params, tabs);
   const filters = withOwnDepartment(asked, me);
   const update = (patch: StatePatch) => {
-    const next = patchParams(new URLSearchParams(params), patch);
-    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    // From the address itself, which already has a change made a moment ago.
+    const next = patchParams(
+      new URLSearchParams(window.location.search),
+      patch,
+    );
+    window.history.replaceState(null, "", `?${next.toString()}`);
   };
-  return { tabs, tab, filters, update };
+  return { tabs, tab, filters, params, update };
 }
 
 export function AnalyticsPage() {
   const { data: me } = useMe();
-  const { tabs, tab, filters, update } = useAnalyticsState(me);
+  const { tabs, tab, filters, params, update } = useAnalyticsState(me);
   const allowed = tabs.length > 0;
   // Comparing departments always covers all of them.
   const compares = tab === "departments";
   const departmentId = compares ? undefined : filters.department_id;
-  const active: Filters = { ...filters, department_id: departmentId };
+  const active: Filters = {
+    ...filters,
+    department_id: departmentId,
+    // The other pages cannot show, or clear, a filter on one room.
+    room_id: tab === "explorer" ? filters.room_id : undefined,
+  };
   const isAdmin = hasRole(me, "system_admin");
 
   if (!allowed) {
@@ -204,6 +214,7 @@ export function AnalyticsPage() {
           ) : (
             <FilteredReport
               me={me}
+              params={params}
               name={tab}
               filters={active}
               update={update}
@@ -223,6 +234,7 @@ export function AnalyticsPage() {
 
 function FilteredReport({
   me,
+  params,
   name,
   filters,
   update,
@@ -230,7 +242,8 @@ function FilteredReport({
   onOpenDepartment,
 }: {
   me: Me | undefined;
-  name: ReportName;
+  params: URLSearchParams;
+  name: Exclude<TabId, "pipeline">;
   filters: Filters;
   update: (patch: StatePatch) => void;
   showDepartments: boolean;
@@ -238,6 +251,16 @@ function FilteredReport({
 }) {
   const { data: choices } = useFilterChoices(filters.department_id);
   const department = choices && departmentChoice(me, choices);
+  if (name === "monthly")
+    return (
+      <MonthlyTab
+        month={params.get("month") ?? undefined}
+        departmentId={filters.department_id}
+        departments={department?.options ?? []}
+        departmentRequired={department?.required ?? true}
+        update={update}
+      />
+    );
   return (
     <>
       {choices && department && (
@@ -257,14 +280,23 @@ function FilteredReport({
           update={update}
         />
       )}
-      <ReportView
-        // Another page starts afresh: only a changed filter keeps the old charts up.
-        key={name}
-        name={name}
-        filters={filters}
-        choices={choices}
-        onOpenDepartment={onOpenDepartment}
-      />
+      {name === "explorer" ? (
+        <ExplorerTab
+          params={params}
+          filters={filters}
+          choices={choices}
+          update={update}
+        />
+      ) : (
+        <ReportView
+          // Another page starts afresh: only a changed filter keeps the old charts up.
+          key={name}
+          name={name}
+          filters={filters}
+          choices={choices}
+          onOpenDepartment={onOpenDepartment}
+        />
+      )}
     </>
   );
 }

@@ -81,5 +81,10 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Figures reconciled with the live dashboards for all 15 departments.
 - [ ] **Deployment:** the page needs a hosted warehouse.
 
-## Phases 14–15 — BI explorer, presentation (planned)
+## Phase 14 — BI explorer and monthly report (approved 2026-12-27)
+- [x] Explorer over the semantic model, with limits and refusals of misleading splits (ADR-019).
+- [x] Drill-down, roll-up, slice, dice, pivot, cross-filtering, shareable address, SQL for the administrator.
+- [x] Monthly report for a department and for the university.
+
+## Phase 15 — Presentation material (planned)
 - [ ] See the roadmap. Each phase needs the owner's approval before it starts.
