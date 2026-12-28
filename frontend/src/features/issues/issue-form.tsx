@@ -307,9 +307,12 @@ export function IssueForm() {
           <AlertDescription>{errorMessage(create.error)}</AlertDescription>
         </Alert>
       )}
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         {blocker && (
-          <p role="status" className="text-sm text-muted-foreground sm:mr-auto">
+          <p
+            role="status"
+            className="text-sm text-muted-foreground max-sm:w-full sm:mr-auto"
+          >
             {blocker}
           </p>
         )}
@@ -321,7 +324,11 @@ export function IssueForm() {
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={create.isPending || !!blocker}>
+        <Button
+          type="submit"
+          className="max-sm:flex-1"
+          disabled={create.isPending || !!blocker}
+        >
           {create.isPending && <Loader2 className="animate-spin" aria-hidden />}
           Submit issue
         </Button>

@@ -31,7 +31,7 @@ export function PageHeader({
                 {crumb.href ? (
                   <Link
                     href={crumb.href}
-                    className="hover:text-foreground hover:underline"
+                    className="tap-area hover:text-foreground hover:underline"
                   >
                     {crumb.label}
                   </Link>

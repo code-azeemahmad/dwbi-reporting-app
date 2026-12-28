@@ -90,7 +90,7 @@ function SidebarNav({ me, onNavigate }: { me: Me; onNavigate?: () => void }) {
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors duration-150 ease-standard hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none",
+                      "relative flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground/80 mouse:min-h-10 transition-colors duration-150 ease-standard hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none",
                       active &&
                         "bg-sidebar-accent text-sidebar-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary",
                     )}
@@ -228,7 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       <a
         href="#main"
         className="sr-only z-50 rounded bg-background px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
@@ -236,7 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <IdleSessionGuard />
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar lg:flex print:hidden">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-sidebar lg:flex print:hidden">
         <Brand />
         <div className="flex flex-1 flex-col overflow-y-auto">
           <SidebarNav me={me} />
@@ -256,7 +256,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Menu aria-hidden />
               </Button>
             </SheetTrigger>
-            <SheetContent className="flex flex-col bg-sidebar text-sidebar-foreground">
+            <SheetContent className="flex flex-col bg-sidebar pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sidebar-foreground">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <Brand />
               <div className="flex flex-1 flex-col overflow-y-auto">

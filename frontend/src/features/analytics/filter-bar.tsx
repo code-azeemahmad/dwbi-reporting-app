@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PRIORITIES, PRIORITY_LABELS } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 import type { FilterChoices } from "@/types/analytics";
 
 import {
@@ -22,14 +23,16 @@ import {
 export function Field({
   id,
   label,
+  className,
   children,
 }: {
   id: string;
   label: string;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div className={cn("min-w-0 space-y-1.5", className)}>
       <Label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </Label>
@@ -50,6 +53,7 @@ export function SelectField({
   value,
   options,
   onChange,
+  className,
 }: {
   id: string;
   label: string;
@@ -58,9 +62,10 @@ export function SelectField({
   value: string | undefined;
   options: Option[];
   onChange: (value: string | undefined) => void;
+  className?: string;
 }) {
   return (
-    <Field id={id} label={label}>
+    <Field id={id} label={label} className={className}>
       <NativeSelect
         id={id}
         value={value ?? ""}
@@ -167,6 +172,7 @@ export function FilterBar({
           value={filters.department_id}
           options={departments}
           onChange={(department_id) => update({ department_id })}
+          className="max-sm:col-span-2"
         />
       )}
       <PeriodFields filters={filters} choices={choices} update={update} />

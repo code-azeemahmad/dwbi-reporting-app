@@ -110,7 +110,10 @@ function EntityForm({
     >
       {fields.map((f) =>
         f.type === "checkbox" ? (
-          <label key={f.name} className="flex items-center gap-2 text-sm">
+          <label
+            key={f.name}
+            className="flex min-h-10 items-center gap-2 text-sm mouse:min-h-0"
+          >
             <input
               type="checkbox"
               className="size-4 accent-primary"
@@ -328,7 +331,7 @@ export function EntityColumn({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-9 shrink-0"
+                        className="shrink-0 mouse:size-9"
                         aria-label={`Actions for ${item.label}`}
                       >
                         <MoreHorizontal aria-hidden />

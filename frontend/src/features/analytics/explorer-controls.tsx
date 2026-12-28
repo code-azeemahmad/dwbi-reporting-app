@@ -57,7 +57,7 @@ export function Examples({ update }: Pick<ControlProps, "update">) {
           key={text}
           variant="outline"
           size="sm"
-          className="h-auto min-h-8 whitespace-normal"
+          className="h-auto min-h-10 whitespace-normal mouse:h-auto mouse:min-h-8"
           onClick={() =>
             update({ columns: undefined, view: undefined, ...patch })
           }

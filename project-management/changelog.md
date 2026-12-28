@@ -128,5 +128,14 @@
 ### Added (presentation material, 2026-12-27)
 - `docs/analytics/`: overview, architecture, bus matrix, star schema, data vault, source to target, data dictionary, concepts with likely questions, a ten-minute demo script and six demo queries. README and PRD cover the analytics side.
 
+### Changed (phones and tablets, 2026-12-28)
+- Finger-sized controls on every touch screen, including tablets and phones held sideways; mouse users keep the compact ones. Fields no longer make iPhones zoom in.
+- Analytics tabs stay in one row that swipes; wide tables and heatmaps show a shadow where there is more.
+- The report form's buttons share one low bar, dialogs have a larger close button, and roles in the user dialog have room for the department name.
+- Organization: picking a department, building or floor scrolls to what is inside it.
+
+### Fixed (2026-12-28)
+- Analytics called a department without data "Whole university"; the figures were right, the name was not.
+
 ### Fixed (2026-12-27)
 - Analytics filters: two quick changes in a row no longer lose the first one.

@@ -233,6 +233,14 @@ Final check of the whole project on the finished code: backend 577 passed; pipel
 
 Not verified: the spoken timing, and signing in as the demo accounts on the live system. One practice run by the owner is needed.
 
+## Mobile friendliness (2026-12-28)
+
+Requested by the owner. Every page was looked at on an emulated 360 px touch phone, the same phone held sideways and a tablet, then fixed: finger-sized controls, 16 px field text, one swiping row of analytics tabs, shadows where tables continue, low button bars and room for the home indicator. Mouse users keep the compact layout. No backend change.
+
+Verification: Vitest 247 passed; eslint, tsc and Prettier clean. Browser suite: 71 of 73 passed in two halves; one missed a 10-second limit and one page load was aborted on the busy machine, and both passed when rerun. After a last small change to the heatmap, the 13 touch tests were run again: 12 passed, and the 13th passed once the test itself was corrected.
+
+Not verified: a real iPhone or Android phone.
+
 ## Awaiting owner decision
 
 1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.

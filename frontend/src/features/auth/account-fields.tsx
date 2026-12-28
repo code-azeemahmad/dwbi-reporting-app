@@ -93,7 +93,7 @@ export function CodeInput({ onChange, className, ...props }: InputProps) {
       inputMode="numeric"
       autoComplete="one-time-code"
       className={cn(
-        "h-12 text-center font-mono text-2xl tracking-[0.5em] tabular-nums sm:h-12 sm:text-2xl",
+        "h-12 text-center font-mono text-2xl tracking-[0.5em] tabular-nums mouse:h-12 mouse:text-2xl",
         className,
       )}
       onChange={(event) => {
@@ -164,7 +164,7 @@ export function ResendCodeButton({
     <Button
       type="button"
       variant="link"
-      className="h-auto px-0"
+      className="px-0"
       disabled={remaining > 0 || pending}
       onClick={resend}
     >

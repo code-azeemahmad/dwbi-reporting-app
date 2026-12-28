@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   description:
     "University facility and classroom issue reporting and management",
 };
+
+// "cover" makes the safe-area insets available, so bars at the bottom edge can stay clear
+// of the home indicator. Zooming stays allowed.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

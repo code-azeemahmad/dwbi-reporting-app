@@ -64,7 +64,7 @@ export function Combobox({
             setOpen(true);
           }}
           className={cn(
-            "flex h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-left text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive sm:h-10 sm:text-sm",
+            "flex h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-left text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive mouse:h-10 mouse:text-sm",
             className,
           )}
         >
@@ -101,7 +101,7 @@ export function Combobox({
               />
               <Command.Input
                 placeholder={searchPlaceholder}
-                className="h-11 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground sm:h-10 sm:text-sm"
+                className="h-11 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground mouse:h-10 mouse:text-sm"
               />
             </div>
             <Command.List className="max-h-[min(16rem,calc(var(--radix-popover-content-available-height)-3rem))] overflow-y-auto overscroll-contain p-1">
@@ -117,7 +117,7 @@ export function Combobox({
                     onChange(option.value);
                     setOpen(false);
                   }}
-                  className="flex min-h-10 cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground sm:min-h-9"
+                  className="flex min-h-11 cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground mouse:min-h-9"
                 >
                   <Check
                     aria-hidden

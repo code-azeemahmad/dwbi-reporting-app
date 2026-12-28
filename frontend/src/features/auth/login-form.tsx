@@ -113,7 +113,7 @@ export function LoginForm() {
           <Label htmlFor={fieldId("password")}>Password</Label>
           <Link
             href="/forgot-password"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            className="tap-area text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
             Forgot password?
           </Link>

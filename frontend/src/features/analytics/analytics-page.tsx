@@ -200,7 +200,7 @@ export function AnalyticsPage() {
         onValueChange={(id) => update({ tab: id as typeof tab })}
         className="space-y-4 sm:space-y-6"
       >
-        <TabsList className="w-full justify-start sm:w-fit print:hidden">
+        <TabsList className="w-full sm:w-fit print:hidden">
           {tabs.map((t) => (
             <TabsTrigger key={t.id} value={t.id}>
               {t.label}

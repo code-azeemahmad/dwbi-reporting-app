@@ -113,8 +113,20 @@ describe("DataNotice", () => {
   it("names whose figures these are, on paper too", () => {
     const { rerender } = render(<DataNotice meta={meta} />);
     expect(screen.getByText("Physics")).toBeInTheDocument();
-    rerender(<DataNotice meta={{ ...meta, department_name: null }} />);
+    rerender(
+      <DataNotice
+        meta={{ ...meta, scope: "university", department_name: null }}
+      />,
+    );
     expect(screen.getByText("Whole university")).toBeInTheDocument();
+  });
+
+  it("never calls a department without data the whole university", () => {
+    render(<DataNotice meta={{ ...meta, department_name: null }} />);
+    expect(screen.queryByText("Whole university")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("This department (no data yet)"),
+    ).toBeInTheDocument();
   });
 
   it("does not mention sample data once it is gone", () => {

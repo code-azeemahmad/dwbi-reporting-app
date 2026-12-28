@@ -60,6 +60,10 @@ It never uses Supabase or the dev/test databases, and the dev stack on :3000/:80
 running. Failure traces and screenshots go to `frontend/test-results/`, the HTML report to
 `frontend/playwright-report/` (both git-ignored). Example: `scripts/e2e.sh -g "Teacher"`.
 
+`responsive.spec.ts` checks that every page fits at 320 to 1920 px. `mobile.spec.ts` emulates a touch phone, the same
+phone held sideways and a tablet, and checks field text (16 px), control height (40 px), the report form's button bar,
+the analytics tabs, the organization page and dialogs. It uses Chromium; it does not replace a try on a real iPhone.
+
 ## Test discipline
 
 - Use isolated test databases and fake/local object storage where possible.

@@ -176,7 +176,7 @@ export function ImageGallery({
                   <Button
                     variant="secondary"
                     size="icon"
-                    className="absolute top-2 right-2 size-8"
+                    className="absolute top-2 right-2 mouse:size-8"
                     aria-label={`Remove ${image.original_filename}`}
                     onClick={() => setDeleting(image)}
                   >

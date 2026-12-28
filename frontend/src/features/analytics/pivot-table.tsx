@@ -69,7 +69,7 @@ export function PivotTable({
                 <button
                   type="button"
                   onClick={() => row.key && onSelectRow(row.key)}
-                  className="rounded-sm text-left text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="flex min-h-10 w-full items-center rounded-sm text-left text-primary mouse:min-h-0 underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   {row.label}
                 </button>

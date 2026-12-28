@@ -70,8 +70,8 @@ function CameraScreen({
   useBackGesture(onClose);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 p-3">
+    <div className="flex h-full flex-col px-[env(safe-area-inset-left)]">
+      <div className="flex items-center justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button
           type="button"
           aria-label="Close camera"

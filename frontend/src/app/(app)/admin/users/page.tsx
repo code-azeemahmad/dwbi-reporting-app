@@ -85,7 +85,7 @@ function UserActions({
         <Button
           variant="ghost"
           size="icon"
-          className="size-9 shrink-0"
+          className="shrink-0 mouse:size-9"
           aria-label={`Actions for ${user.full_name}`}
         >
           <MoreHorizontal aria-hidden />

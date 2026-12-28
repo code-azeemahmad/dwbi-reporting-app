@@ -152,8 +152,8 @@ function Companion({
 
 function SqlPanel({ sql }: { sql: string[] }) {
   return (
-    <details className="rounded-xl border bg-card p-4 shadow-xs print:hidden">
-      <summary className="cursor-pointer rounded-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+    <details className="rounded-xl border bg-card px-4 py-2 shadow-xs print:hidden">
+      <summary className="cursor-pointer py-2 rounded-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
         Show SQL
       </summary>
       <p className="mt-2 text-sm text-muted-foreground">

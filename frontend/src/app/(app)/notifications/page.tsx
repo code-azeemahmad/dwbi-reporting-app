@@ -60,7 +60,7 @@ export default function NotificationsPage() {
             <label
               key={label}
               className={cn(
-                "flex h-9 cursor-pointer items-center rounded-md px-4 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-standard has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:h-8",
+                "flex h-10 cursor-pointer items-center rounded-md px-4 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-standard has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 mouse:h-8",
                 unreadOnly === value && "bg-card text-foreground shadow-xs",
               )}
             >
@@ -158,7 +158,7 @@ export default function NotificationsPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="self-start max-sm:ml-5"
+                          className="self-start max-sm:ml-2"
                           onClick={() => markRead.mutate(n.id)}
                         >
                           Mark read

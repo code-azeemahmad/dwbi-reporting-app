@@ -64,13 +64,17 @@ Visual reference: Design canvas "Facility Issues — UI/UX Redesign" (https://cl
 - **Type scale:** `type-title` (page h1), `type-heading` (section h2), `type-metric` (stat numbers, tabular), `type-overline` (group labels and table headers).
 - **Sidebar:** navy `--sidebar` with `--sidebar-primary` for the active-item accent bar (6.4:1).
 - **Radius:** `--radius` 10px, with sm/md/lg/xl derived from it. **Motion:** `ease-standard` with 150–200 ms colour and opacity transitions only, all disabled under `prefers-reduced-motion`.
-- **Touch targets:** default buttons are 44 px tall on phones and 40 px from `sm`. Row-action menu triggers are 36 px.
+- **Touch targets:** controls are finger-sized by default: at least 40 px high, 44 px for fields and main buttons. The `mouse:` variant (a mouse and a window of at least 640 px) makes them denser, so tablets and phones held sideways keep the large ones. Never use `sm:` to shrink a control. Small links get `tap-area`, which takes taps around them without looking larger.
+- **Field text:** 16 px unless `mouse:`; iPhones zoom into fields with smaller text.
 
 ### Breakpoints and layout
 
 - Below `lg` (1024 px), the app uses a top bar with a menu sheet. From `lg`, it uses a persistent sidebar grouped into Work and Administration.
 - Issue lists are cards below `md` and tables from `md`. The admin Users page follows the same rule.
 - Primary actions are sticky at the bottom on phones: issue workflow actions and the report form's submit button.
+- Wide content (tables, heatmaps, tab rows) scrolls inside `ScrollArea`, which shows a shadow on each side that has more. Tabs stay in one row under a finger and wrap with a mouse.
+- Heights use `dvh`, and bars at the bottom edge add `env(safe-area-inset-bottom)`, so browser bars and the home indicator never cover a button.
+- Organization columns are stacked on phones; picking an entry scrolls to the column it fills.
 - Stat grids are 2-up on small screens, and an odd last card spans the full row.
 
 ### Shared components

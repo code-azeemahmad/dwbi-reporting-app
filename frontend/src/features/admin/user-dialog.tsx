@@ -20,6 +20,7 @@ import { useDepartments } from "@/features/organization/api";
 import { useSaveUser, type RoleGrantInput } from "@/features/users/api";
 import { errorMessage } from "@/lib/api-client";
 import { ROLE_LABELS } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 import type { RoleName, UserRecord } from "@/types/api";
 
 const ROLES = Object.keys(ROLE_LABELS) as RoleName[];
@@ -130,7 +131,15 @@ export function UserDialog({
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Roles</legend>
             {roles.map((r, i) => (
-              <div key={i} className="flex gap-2">
+              <div
+                key={i}
+                // Phones: the department goes below the role, where its name fits.
+                className={cn(
+                  "flex gap-2",
+                  r.role !== "system_admin" &&
+                    "max-sm:flex-wrap max-sm:*:first:basis-full",
+                )}
+              >
                 <NativeSelect
                   aria-label={`Role ${i + 1}`}
                   value={r.role}
@@ -158,7 +167,7 @@ export function UserDialog({
                     placeholder="Select department"
                     searchPlaceholder="Search departments"
                     emptyText="No department found"
-                    className="min-w-0"
+                    className="min-w-0 max-sm:w-auto max-sm:flex-1"
                   />
                 )}
                 <Button

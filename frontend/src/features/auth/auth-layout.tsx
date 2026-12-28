@@ -30,7 +30,7 @@ export function AuthLayout({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       <Suspense fallback={null}>
         <RedirectIfSignedIn />
       </Suspense>

@@ -91,3 +91,7 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Concepts and likely questions; ten-minute demo script with six tested queries.
 - [x] README and PRD describe the analytics side.
 - [ ] **Needs a person:** practise the demo once with real accounts.
+
+## Mobile friendliness (requested 2026-12-28)
+- [x] Every page checked and fixed for phones, phones held sideways and tablets, with browser tests.
+- [ ] **Needs a person:** try it on a real iPhone and a real Android phone.

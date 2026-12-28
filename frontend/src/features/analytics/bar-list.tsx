@@ -32,10 +32,10 @@ function Bar({
     <>
       <span className="flex items-baseline justify-between gap-3 text-sm">
         <span className="min-w-0 break-words">{row.label}</span>
-        <span className="shrink-0 font-medium tabular-nums">
+        <span className="shrink-0 text-right font-medium tabular-nums">
           {formatValue(value, measure.unit, { short: true })}
           {detail && (
-            <span className="ml-1.5 font-normal text-muted-foreground">
+            <span className="ml-1.5 font-normal text-muted-foreground max-sm:ml-0 max-sm:block max-sm:text-xs">
               {detail}
             </span>
           )}

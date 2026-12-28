@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatMonth } from "@/lib/labels";
 import type { MeasureInfo, ReportMatrix } from "@/types/analytics";
 
@@ -49,7 +50,7 @@ function RowHeading({
     <button
       type="button"
       onClick={() => onSelect(key)}
-      className="rounded-sm text-left text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="flex min-h-10 w-full items-center rounded-sm text-left text-primary mouse:min-h-0 underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       {label}
     </button>
@@ -87,11 +88,12 @@ export function Heatmap({
         <NothingMatches />
       ) : (
         <>
-          <div
+          <ScrollArea
+            leftShadow={false}
             role="region"
             aria-label={`${title}, scrollable table`}
             tabIndex={0}
-            className="overflow-x-auto rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 print:overflow-visible"
+            className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <table
               // Shrinks many columns (months) to the width of a printed page.
@@ -158,7 +160,7 @@ export function Heatmap({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollArea>
           {max > 1 && <ScaleLegend max={max} measure={measure} />}
         </>
       )}

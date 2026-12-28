@@ -12,9 +12,9 @@ const SheetClose = SheetPrimitive.Close;
 const SheetTitle = SheetPrimitive.Title;
 
 const SIDE_CLASSES = {
-  left: "inset-y-0 left-0 h-full w-72 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+  left: "inset-y-0 left-0 h-full w-72 max-w-[85vw] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
   bottom:
-    "inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-background data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+    "inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-background data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
 } as const;
 
 function SheetContent({

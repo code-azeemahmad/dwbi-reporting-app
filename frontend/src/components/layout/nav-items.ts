@@ -48,12 +48,14 @@ export function pageLabelFor(
   me: Me | undefined,
   pathname: string,
 ): string | undefined {
+  if (pathname === "/account") return "Account";
   const match = navItemsFor(me)
     .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0];
-  if (!match) return undefined;
-  if (match.href === "/issues" && pathname !== "/issues") return "Issue";
-  return match.label;
+  // An issue's own page: under "All issues" for some roles, in no menu for teachers.
+  const isIssuePage =
+    pathname.startsWith("/issues/") && match?.href !== "/issues/new";
+  return isIssuePage ? "Issue" : match?.label;
 }
 
 /** Navigation is presentation only; the API enforces every permission. */

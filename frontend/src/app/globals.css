@@ -2,6 +2,15 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/*
+ * Dense sizes, only for a mouse in a window that is not narrow. Controls are finger-sized
+ * by default, so phones, phones held sideways and tablets all get the larger ones.
+ */
+@custom-variant mouse {
+  @media (width >= 40rem) and (pointer: fine) {
+    @slot;
+  }
+}
 
 :root {
   --radius: 0.625rem;
@@ -131,7 +140,8 @@
   letter-spacing: -0.005em;
 }
 @utility type-metric {
-  font-size: 1.75rem;
+  /* Narrow phones: "Rs 10,569" fits on one line in half the width. */
+  font-size: clamp(1.25rem, 6vw, 1.75rem);
   line-height: 2rem;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -144,6 +154,17 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted-foreground);
+}
+
+/* A small link takes taps around it as well, without looking or measuring larger. */
+@utility tap-area {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    /* Less below: a form field often follows closely and must keep its own taps. */
+    inset: -0.75rem -0.375rem -0.5rem;
+  }
 }
 
 /* State tone: sets text, background and border from one semantic name (e.g. tone-warning). */
@@ -207,6 +228,8 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    /* Phones held sideways: keep clear of the camera notch (viewport-fit=cover). */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 }
 

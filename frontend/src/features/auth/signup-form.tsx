@@ -351,12 +351,7 @@ function VerifyStep({ sent, onBack }: { sent: CodeSent; onBack: () => void }) {
           initialWait={sent.resend_after_seconds}
           onResend={() => resend.mutateAsync(sent.email)}
         />
-        <Button
-          type="button"
-          variant="link"
-          className="h-auto px-0"
-          onClick={onBack}
-        >
+        <Button type="button" variant="link" className="px-0" onClick={onBack}>
           Change details
         </Button>
       </div>

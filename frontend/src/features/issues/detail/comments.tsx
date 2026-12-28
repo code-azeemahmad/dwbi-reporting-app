@@ -95,17 +95,17 @@ export function Comments({ issue }: { issue: IssueDetail }) {
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             {can_comment_internal && (
-              <fieldset className="flex flex-wrap items-center gap-2">
+              <fieldset className="flex flex-wrap items-center gap-2 max-sm:w-full">
                 <legend className="sr-only">Who can see this comment</legend>
                 <span aria-hidden className="text-sm text-muted-foreground">
                   Visible to
                 </span>
-                <span className="inline-flex rounded-lg bg-muted p-1">
+                <span className="inline-flex rounded-lg bg-muted p-1 max-sm:w-full">
                   {VISIBILITY_OPTIONS.map((option) => (
                     <label
                       key={option.value}
                       className={cn(
-                        "flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 ease-standard has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:h-8",
+                        "flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium max-sm:px-2 max-sm:text-xs text-muted-foreground transition-colors duration-150 ease-standard has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 mouse:h-8",
                         visibility === option.value &&
                           "bg-card text-foreground shadow-xs",
                       )}
@@ -125,7 +125,11 @@ export function Comments({ issue }: { issue: IssueDetail }) {
                 </span>
               </fieldset>
             )}
-            <Button type="submit" disabled={!content.trim() || add.isPending}>
+            <Button
+              type="submit"
+              className="max-sm:w-full"
+              disabled={!content.trim() || add.isPending}
+            >
               {add.isPending && (
                 <Loader2 className="animate-spin" aria-hidden />
               )}

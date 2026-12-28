@@ -213,7 +213,7 @@ function FilterFields({
           ))}
         </NativeSelect>
       </div>
-      <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-10">
+      <label className="flex min-h-11 items-center gap-2 text-sm mouse:min-h-10">
         <input
           type="checkbox"
           className="size-4 accent-primary"
@@ -252,7 +252,7 @@ function MobileFilters(
       <SheetContent
         side="bottom"
         closeLabel="Close filters"
-        className="p-4 pb-6"
+        className="px-[max(1rem,env(safe-area-inset-left))] pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
         <SheetTitle className="type-heading">Filters</SheetTitle>
         <div className="grid gap-4">
@@ -298,7 +298,7 @@ function ActiveFilters({
             type="button"
             onClick={() => onRemove(chip)}
             aria-label={`Remove filter: ${chip.label}`}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border py-0 pr-2 pl-3 text-sm font-medium tone-neutral transition-colors duration-150 ease-standard hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full mouse:h-8 border py-0 pr-2 pl-3 text-sm font-medium tone-neutral transition-colors duration-150 ease-standard hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {chip.label}
             <X aria-hidden className="size-3.5" />

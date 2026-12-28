@@ -62,7 +62,18 @@ describe("pageLabelFor", () => {
     expect(pageLabelFor(chairman, "/issues/abc")).toBe("Issue");
   });
 
-  it("returns undefined for pages outside the nav", () => {
-    expect(pageLabelFor(user("teacher"), "/issues/abc")).toBeUndefined();
+  it("names an issue's page for people without the list of all issues", () => {
+    expect(pageLabelFor(user("teacher"), "/issues/abc")).toBe("Issue");
+    expect(pageLabelFor(user("teacher"), "/issues/new")).toBe(
+      "Report an issue",
+    );
+  });
+
+  it("names the account page", () => {
+    expect(pageLabelFor(chairman, "/account")).toBe("Account");
+  });
+
+  it("returns undefined for unknown pages", () => {
+    expect(pageLabelFor(chairman, "/somewhere")).toBeUndefined();
   });
 });
