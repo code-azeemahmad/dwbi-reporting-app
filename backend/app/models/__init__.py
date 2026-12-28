@@ -2,6 +2,7 @@
 
 from app.models.issue import (
     Issue,
+    IssueChange,
     IssueComment,
     IssueCounter,
     IssueDocument,
@@ -11,6 +12,7 @@ from app.models.issue import (
 )
 from app.models.notification import Notification
 from app.models.organization import Building, Department, Floor, IssueCategory, Room
+from app.models.rate_limit import RateLimitHit
 from app.models.user import RefreshToken, Role, User, UserRole
 from app.models.verification import PasswordResetCode, PendingSignup
 
@@ -20,6 +22,7 @@ __all__ = [
     "Floor",
     "Issue",
     "IssueCategory",
+    "IssueChange",
     "IssueComment",
     "IssueCounter",
     "IssueDocument",
@@ -28,6 +31,7 @@ __all__ = [
     "Notification",
     "PasswordResetCode",
     "PendingSignup",
+    "RateLimitHit",
     "RefreshToken",
     "Role",
     "Room",

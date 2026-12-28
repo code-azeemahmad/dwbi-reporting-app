@@ -14,6 +14,7 @@ from app.schemas.issue import (
     CommentOut,
     DocumentOut,
     ImageOut,
+    IssueChangeOut,
     IssueCreate,
     IssueDetail,
     IssueListItem,
@@ -114,6 +115,11 @@ async def change_status(
 @router.get("/{issue_id}/history", response_model=list[StatusHistoryOut])
 async def list_history(issue_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession):
     return await issue_service.list_history(db, principal, issue_id)
+
+
+@router.get("/{issue_id}/changes", response_model=list[IssueChangeOut])
+async def list_changes(issue_id: uuid.UUID, principal: CurrentPrincipal, db: DbSession):
+    return await issue_service.list_changes(db, principal, issue_id)
 
 
 @router.get("/{issue_id}/images", response_model=list[ImageOut])

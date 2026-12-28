@@ -13,11 +13,11 @@ from app.core.config import Settings, get_settings
 from app.core.csrf import OriginCheckMiddleware
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
-from app.core.rate_limit import ACCOUNT_LIMIT_FACTOR, SlidingWindowRateLimiter
 from app.db.session import build_engine, build_sessionmaker, warm_pool
 from app.db.warehouse import Warehouse
 from app.services.email_service import build_mailer
 from app.services.email_service import drain as drain_email
+from app.services.rate_limit import ACCOUNT_LIMIT_FACTOR, RateLimit
 from app.services.storage import build_storage
 
 API_V1_PREFIX = "/api/v1"
@@ -63,25 +63,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.storage = build_storage(settings)
     app.state.mailer = build_mailer(settings)
-    app.state.login_limiter = SlidingWindowRateLimiter(
-        settings.login_rate_limit_attempts, settings.login_rate_limit_window_seconds
+    app.state.login_limiter = RateLimit(
+        "login", settings.login_rate_limit_attempts, settings.login_rate_limit_window_seconds
     )
     # Per-account ceiling that rotating source IPs cannot bypass; looser so that one
     # attacker cannot easily lock a legitimate user out from every network.
-    app.state.account_login_limiter = SlidingWindowRateLimiter(
+    app.state.account_login_limiter = RateLimit(
+        "account-login",
         settings.login_rate_limit_attempts * ACCOUNT_LIMIT_FACTOR,
         settings.login_rate_limit_window_seconds,
     )
     # One-time email codes, per client IP (requests are cheap to abuse for email spam).
-    app.state.otp_request_limiter = SlidingWindowRateLimiter(
-        settings.otp_request_rate_limit, settings.login_rate_limit_window_seconds
+    app.state.otp_request_limiter = RateLimit(
+        "otp-request", settings.otp_request_rate_limit, settings.login_rate_limit_window_seconds
     )
-    app.state.otp_verify_limiter = SlidingWindowRateLimiter(
-        settings.otp_verify_rate_limit, settings.login_rate_limit_window_seconds
+    app.state.otp_verify_limiter = RateLimit(
+        "otp-verify", settings.otp_verify_rate_limit, settings.login_rate_limit_window_seconds
     )
     # Per recipient, so no one can flood an inbox (or an account owner with warnings).
-    app.state.otp_email_limiter = SlidingWindowRateLimiter(
-        settings.otp_email_rate_limit, settings.login_rate_limit_window_seconds
+    app.state.otp_email_limiter = RateLimit(
+        "otp-email", settings.otp_email_rate_limit, settings.login_rate_limit_window_seconds
     )
 
     register_exception_handlers(app)

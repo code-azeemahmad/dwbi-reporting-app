@@ -29,12 +29,12 @@ Fixed, each with a regression test (`backend/tests/test_security_regressions.py`
 - MEDIUM: open redirect via backslash/tab variants of the login `next` parameter.
 - LOW: non-ASCII file token caused a 500; limiter kept idle keys forever.
 
-Accepted / open (LOW):
-- Pending-upload quota check is not atomic under parallel uploads (can slightly exceed 20).
-- Two tabs refreshing at the same instant can trigger reuse detection and log the user out.
-- Access JWTs remain valid up to 15 minutes after logout or password change.
-- Rate limiter is per process: keep `BACKEND_WORKERS=1` until a shared store exists.
-- Priority/category edits are not recorded in an audit trail (status changes are).
+Accepted at the time (LOW), all fixed since. The session one was fixed with session management (ADR-012); the others on 2026-12-28 (ADR-020):
+- Pending-upload quota check was not atomic under parallel uploads.
+- Two tabs refreshing at the same instant could log the user out.
+- Access JWTs remained valid up to 15 minutes after logout or password change.
+- The rate limiter was per process.
+- Priority/category edits were not recorded in an audit trail.
 
 Also found and fixed during the stack smoke test: the object-storage volume was root-owned, so uploads failed with 500 in Docker (tests use a temp dir and missed it). The backend image now creates `/data/objects` owned by `appuser`.
 
@@ -240,6 +240,14 @@ Requested by the owner. Every page was looked at on an emulated 360 px touch pho
 Verification: Vitest 247 passed; eslint, tsc and Prettier clean. Browser suite: 71 of 73 passed in two halves; one missed a 10-second limit and one page load was aborted on the busy machine, and both passed when rerun. After a last small change to the heatmap, the 13 touch tests were run again: 12 passed, and the 13th passed once the test itself was corrected.
 
 Not verified: a real iPhone or Android phone.
+
+## Known limits and three files per issue (2026-12-28)
+
+Requested by the owner (ADR-020). An issue holds at most 3 files, all kinds together. Priority and category changes appear in the history. Attempt limits are shared through the database. Two tabs no longer sign the user out, and parallel uploads cannot pass the waiting limit. The old note about sessions staying valid for 15 minutes was already out of date.
+
+Verification: backend 592 passed; ruff and `alembic check` clean; the migration was applied, undone and applied again on a local database. Vitest 254 passed; eslint, tsc and Prettier clean. Browser suite: 74 of 75 passed; the chairman workflow ran out of its 60 seconds on the busy machine, then passed three times out of three. Review: no critical or high findings; the medium one (chosen photos lost when another file took the last place) and the low ones about this change were fixed or documented. Left as is: failed sign-ins with many different emails from one address have no limit of their own, as before.
+
+Not done: the live database does not have migration `e81f4c6a2d95` yet. It needs a backup and the owner's approval, and must come before this code is merged and run.
 
 ## Awaiting owner decision
 

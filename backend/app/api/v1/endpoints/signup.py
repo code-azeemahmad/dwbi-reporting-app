@@ -10,8 +10,6 @@ from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import EmailStr
 
 from app.api.v1.endpoints.auth import set_session_cookies
-from app.core.errors import RateLimitedError
-from app.core.rate_limit import SlidingWindowRateLimiter
 from app.dependencies.auth import ClientInfoDep, DbSession, SettingsDep
 from app.schemas.auth import (
     CodeSentResponse,
@@ -22,42 +20,35 @@ from app.schemas.auth import (
     SignupRequest,
     VerifySignupRequest,
 )
-from app.services import auth_service, password_service, signup_service
+from app.services import auth_service, password_service, rate_limit, signup_service
+from app.services.rate_limit import RateLimit
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 TOO_MANY = "Too many requests. Please wait a few minutes and try again."
 
 
-def _throttle(request: Request, limiter: SlidingWindowRateLimiter, *parts: str) -> None:
+def _client(request: Request, limit: RateLimit, action: str) -> rate_limit.Check:
     ip = request.client.host if request.client else "unknown"
-    key = "|".join((ip, *parts))
-    if limiter.is_limited(key):
-        raise RateLimitedError(TOO_MANY)
-    limiter.hit(key)
+    return limit, f"{ip}|{action}"
 
 
-def _throttle_recipient(request: Request, email: str) -> None:
-    limiter: SlidingWindowRateLimiter = request.app.state.otp_email_limiter
-    key = auth_service.normalize_email(email)
-    if limiter.is_limited(key):
-        raise RateLimitedError(TOO_MANY)
-    limiter.hit(key)
-
-
-def _request_limit(request: Request) -> SlidingWindowRateLimiter:
-    return request.app.state.otp_request_limiter
-
-
-def _verify_limit(request: Request) -> SlidingWindowRateLimiter:
-    return request.app.state.otp_verify_limiter
+def _code_checks(request: Request, email: str) -> list[rate_limit.Check]:
+    """A code email counts against the sender's address and against the recipient."""
+    state = request.app.state
+    return [
+        _client(request, state.otp_request_limiter, "code"),
+        (state.otp_email_limiter, auth_service.normalize_email(email)),
+    ]
 
 
 @router.get("/signup/departments", response_model=list[SignupDepartmentOut])
 async def signup_departments(
     request: Request, db: DbSession, email: Annotated[EmailStr, Query()]
 ) -> list[SignupDepartmentOut]:
-    _throttle(request, _verify_limit(request), "departments")
+    await rate_limit.take(
+        db, TOO_MANY, _client(request, request.app.state.otp_verify_limiter, "departments")
+    )
     return await signup_service.departments_for_email(db, email)
 
 
@@ -65,8 +56,7 @@ async def signup_departments(
 async def signup(
     body: SignupRequest, request: Request, db: DbSession, settings: SettingsDep
 ) -> CodeSentResponse:
-    _throttle(request, _request_limit(request), "code")
-    _throttle_recipient(request, body.email)
+    await rate_limit.take(db, TOO_MANY, *_code_checks(request, body.email))
     return await signup_service.start_signup(db, settings, body)
 
 
@@ -76,8 +66,7 @@ async def signup(
 async def resend_signup_code(
     body: EmailRequest, request: Request, db: DbSession, settings: SettingsDep
 ) -> CodeSentResponse:
-    _throttle(request, _request_limit(request), "code")
-    _throttle_recipient(request, body.email)
+    await rate_limit.take(db, TOO_MANY, *_code_checks(request, body.email))
     return await signup_service.resend_signup_code(db, settings, body.email)
 
 
@@ -90,7 +79,9 @@ async def verify_signup(
     settings: SettingsDep,
     client: ClientInfoDep,
 ) -> MeResponse:
-    _throttle(request, _verify_limit(request), "verify")
+    await rate_limit.take(
+        db, TOO_MANY, _client(request, request.app.state.otp_verify_limiter, "verify")
+    )
     user = await signup_service.verify_signup(db, settings, body.email, body.code)
     tokens = await auth_service.start_session(db, user, settings, client)
     set_session_cookies(response, tokens, settings)
@@ -105,8 +96,7 @@ async def verify_signup(
 async def forgot_password(
     body: EmailRequest, request: Request, db: DbSession, settings: SettingsDep
 ) -> CodeSentResponse:
-    _throttle(request, _request_limit(request), "code")
-    _throttle_recipient(request, body.email)
+    await rate_limit.take(db, TOO_MANY, *_code_checks(request, body.email))
     return await password_service.request_reset(db, settings, body.email)
 
 
@@ -114,5 +104,7 @@ async def forgot_password(
 async def reset_password(
     body: ResetPasswordRequest, request: Request, db: DbSession, settings: SettingsDep
 ) -> None:
-    _throttle(request, _verify_limit(request), "verify")
+    await rate_limit.take(
+        db, TOO_MANY, _client(request, request.app.state.otp_verify_limiter, "verify")
+    )
     await password_service.reset_password(db, settings, body.email, body.code, body.new_password)

@@ -58,9 +58,7 @@ async def add_images(
     access = await load_issue_for(db, principal, issue_id, for_update=True)
     if not access.can_add_images:
         raise PermissionDeniedError("You cannot add images to this issue")
-    await upload_service.attach_uploads(
-        db, storage, principal, issue_id, upload_ids, settings.upload_max_images_per_issue
-    )
+    await upload_service.attach_uploads(db, storage, principal, issue_id, upload_ids)
     await db.commit()
     return await list_images(db, storage, principal, issue_id)
 

@@ -34,12 +34,15 @@ INVALID_CREDENTIALS = "Invalid email or password"
 
 USER_AGENT_MAX = 255
 IP_MAX = 45
+# Two tabs can send the same refresh token at once; within this time the later one is
+# taken for a second tab, not for a stolen token.
+REFRESH_REUSE_GRACE = timedelta(seconds=10)
 
 
 @dataclass(frozen=True)
 class SessionTokens:
     access_token: str
-    refresh_token: str
+    refresh_token: str | None  # None: the browser already received the newer one
 
 
 @dataclass(frozen=True)
@@ -170,7 +173,10 @@ async def _revoke_family(db: AsyncSession, family_id: uuid.UUID) -> None:
 async def rotate_session(
     db: AsyncSession, raw_token: str, settings: Settings, client: ClientInfo | None = None
 ) -> SessionTokens:
-    """Exchange a refresh token for a new pair. Reuse of a rotated token revokes the family."""
+    """Exchange a refresh token for a new pair. Reuse of a rotated token revokes the family.
+
+    Right after the rotation it counts as a second tab, which gets an access token only.
+    """
     current = await db.scalar(
         select(RefreshToken)
         .where(RefreshToken.token_hash == hash_token(raw_token))
@@ -181,6 +187,11 @@ async def rotate_session(
     now = datetime.now(UTC)
     if current.revoked_at is not None:
         if current.replaced_by_id is not None:
+            just_rotated = now - current.revoked_at <= REFRESH_REUSE_GRACE
+            if just_rotated and await session_is_live(db, current.user_id, current.family_id):
+                logger.info("refresh token reused right after rotation; access token only")
+                access = create_access_token(current.user_id, current.family_id, settings)
+                return SessionTokens(access, None)
             logger.warning("refresh token reuse detected; revoking token family")
             await _revoke_family(db, current.family_id)
             await db.commit()

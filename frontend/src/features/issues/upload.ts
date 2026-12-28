@@ -14,8 +14,8 @@ export const ACCEPTED_IMAGE_TYPES = [
 /** Recorded by the in-app camera only; the file picker offers images. */
 export const CAPTURED_VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-/** Photos and videos together, per issue. */
-export const MAX_IMAGES = 10;
+/** Photos, videos and documents together, per issue. The API enforces it. */
+export const MAX_FILES = 3;
 
 export const isVideoType = (type: string) => type.startsWith("video/");
 

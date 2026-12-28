@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import UploadFile
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -21,7 +21,7 @@ from app.schemas.issue import DocumentOut, PersonRef
 from app.services.issue_access import load_issue_for
 from app.services.signed_urls import SignedObject
 from app.services.storage import ObjectStorage, require_url
-from app.services.upload_service import read_limited, sanitize_filename
+from app.services.upload_service import read_limited, require_file_room, sanitize_filename
 
 PDF_TYPE = "application/pdf"
 PDF_SIGNATURE = b"%PDF-"
@@ -94,12 +94,7 @@ async def add_document(
         )
     if not access.can_add_documents:
         raise PermissionDeniedError("You cannot add documents to this issue")
-    limit = settings.upload_max_documents_per_issue
-    existing = await db.scalar(select(func.count()).where(IssueDocument.issue_id == issue_id))
-    if (existing or 0) >= limit:
-        raise DomainValidationError(
-            f"An issue can have at most {limit} documents", code="too_many_documents"
-        )
+    await require_file_room(db, issue_id, 1)
     data = await _read_pdf(file, settings)
 
     key = _object_key()

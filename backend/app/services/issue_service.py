@@ -17,17 +17,19 @@ from app.models import (
     Floor,
     Issue,
     IssueCategory,
+    IssueChange,
     IssueCounter,
     IssueImage,
     IssueStatusHistory,
     Room,
     User,
 )
-from app.models.enums import DONE_STATUSES, PRIORITY_RANK, IssuePriority, IssueStatus
+from app.models.enums import DONE_STATUSES, PRIORITY_RANK, IssuePriority, IssueStatus, TrackedField
 from app.schemas.common import Page, PageParams
 from app.schemas.issue import (
     CategoryRef,
     DepartmentRef,
+    IssueChangeOut,
     IssueCreate,
     IssueDetail,
     IssueListItem,
@@ -147,9 +149,7 @@ async def create_issue(
         )
     )
     # Uploads are verified inside this transaction: no issue exists with unverified images.
-    await upload_service.attach_uploads(
-        db, storage, principal, issue.id, data.upload_ids, settings.upload_max_images_per_issue
-    )
+    await upload_service.attach_uploads(db, storage, principal, issue.id, data.upload_ids)
     chairmen = await notes.department_chairmen(db, department.id)
     notes.notify(
         db,
@@ -325,6 +325,7 @@ async def build_detail(db: AsyncSession, settings: Settings, access: IssueAccess
     reporter = await db.get(User, issue.created_by)
     duplicate = await db.get(Issue, issue.duplicate_of_id) if issue.duplicate_of_id else None
     image_count = await db.scalar(select(func.count()).where(IssueImage.issue_id == issue.id))
+    files = await upload_service.count_files(db, issue.id)
     return IssueDetail(
         id=issue.id,
         issue_number=issue.issue_number,
@@ -348,6 +349,7 @@ async def build_detail(db: AsyncSession, settings: Settings, access: IssueAccess
         closed_at=issue.closed_at,
         is_delayed=is_delayed(issue.status, issue.created_at, settings),
         image_count=image_count or 0,
+        remaining_files=max(0, upload_service.MAX_FILES_PER_ISSUE - files),
         permissions=_permissions(access),
     )
 
@@ -372,6 +374,28 @@ def _check_update_permissions(access: IssueAccess, data: IssueUpdate) -> None:
         raise PermissionDeniedError("You cannot change the priority or category of this issue")
 
 
+def _record_changes(
+    db: AsyncSession,
+    principal: Principal,
+    access: IssueAccess,
+    changes: dict,
+    category: IssueCategory,
+) -> None:
+    """Keep who changed the priority or category, and from what (before it is applied)."""
+    issue = access.issue
+    tracked = {
+        TrackedField.PRIORITY: (issue.priority, changes.get("priority", issue.priority)),
+        TrackedField.CATEGORY: (access.category.name, category.name),
+    }
+    db.add_all(
+        IssueChange(
+            issue_id=issue.id, changed_by=principal.id, field=field, old_value=old, new_value=new
+        )
+        for field, (old, new) in tracked.items()
+        if old != new
+    )
+
+
 async def update_issue(
     db: AsyncSession,
     settings: Settings,
@@ -393,6 +417,7 @@ async def update_issue(
     if not category.is_financial and any(v is not None for v in financial_after.values()):
         raise DomainValidationError("Financial details are only allowed for financial categories")
     was_urgent = _is_urgent(issue, access.category)
+    _record_changes(db, principal, access, changes, category)
     for field, value in changes.items():
         setattr(issue, field, value)
     if not was_urgent and _is_urgent(issue, category):
@@ -517,4 +542,27 @@ async def list_history(
             created_at=h.created_at,
         )
         for h, u in rows.all()
+    ]
+
+
+async def list_changes(
+    db: AsyncSession, principal: Principal, issue_id: uuid.UUID
+) -> list[IssueChangeOut]:
+    await load_issue_for(db, principal, issue_id)
+    rows = await db.execute(
+        select(IssueChange, User)
+        .join(User, User.id == IssueChange.changed_by)
+        .where(IssueChange.issue_id == issue_id)
+        .order_by(IssueChange.created_at.asc(), IssueChange.id)
+    )
+    return [
+        IssueChangeOut(
+            id=change.id,
+            field=change.field,
+            old_value=change.old_value,
+            new_value=change.new_value,
+            changed_by=PersonRef.model_validate(user),
+            created_at=change.created_at,
+        )
+        for change, user in rows.all()
     ]

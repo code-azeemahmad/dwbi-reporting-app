@@ -9,7 +9,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import { CameraDialog } from "./camera-dialog";
 import {
   ACCEPTED_IMAGE_TYPES,
-  MAX_IMAGES,
+  MAX_FILES,
   uploadImage,
   validateCapture,
   validateImageFile,
@@ -55,6 +55,11 @@ export function describeUploads(items: UploadItem[]): string {
     .join(" · ");
 }
 
+const limitNote = (room: number) =>
+  room < MAX_FILES
+    ? `only ${room} can be added`
+    : `at most ${MAX_FILES} files per issue`;
+
 /**
  * Photo picker and in-app camera. Each file uploads immediately (with progress), and the
  * verified upload ids are reported. Callers must not submit while `pending` or `failed` is non-zero.
@@ -62,18 +67,18 @@ export function describeUploads(items: UploadItem[]): string {
 export function ImageUploader({
   items,
   onChange,
-  maxImages = MAX_IMAGES,
+  maxFiles = MAX_FILES,
   disabled = false,
 }: {
   items: UploadItem[];
   onChange: (update: (prev: UploadItem[]) => UploadItem[]) => void;
-  maxImages?: number;
+  maxFiles?: number;
   disabled?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [rejected, setRejected] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
-  const full = disabled || items.length >= maxImages;
+  const full = disabled || items.length >= maxFiles;
   // Counts at once, before React renders: two captures can finish between renders.
   const countRef = useRef(items.length);
   useEffect(() => {
@@ -109,14 +114,14 @@ export function ImageUploader({
   };
 
   const addFiles = (files: File[], check: (file: File) => string | null) => {
-    const room = maxImages - countRef.current;
+    const room = maxFiles - countRef.current;
     const accepted: UploadItem[] = [];
     const problems: string[] = [];
     for (const file of files) {
       const problem = check(file);
       if (problem) problems.push(`${file.name}: ${problem}`);
       else if (accepted.length >= room)
-        problems.push(`${file.name}: at most ${maxImages} photos and videos`);
+        problems.push(`${file.name}: not added, ${limitNote(maxFiles)}`);
       else
         accepted.push({
           key: `${file.name}-${file.size}-${crypto.randomUUID()}`,
@@ -177,12 +182,13 @@ export function ImageUploader({
         saved on your phone.
       </p>
       <p className="text-xs text-muted-foreground">
-        JPEG, PNG or WebP · up to 10 MB each · {items.length}/{maxImages} added
+        JPEG, PNG or WebP · up to 10 MB each · at most {MAX_FILES} files per
+        issue · {items.length}/{maxFiles} added
       </p>
       <CameraDialog
         open={cameraOpen}
         onOpenChange={setCameraOpen}
-        remaining={maxImages - items.length}
+        remaining={maxFiles - items.length}
         status={[rejected, describeUploads(items)].filter(Boolean).join(" · ")}
         onCapture={(file) => addFiles([file], validateCapture)}
       />

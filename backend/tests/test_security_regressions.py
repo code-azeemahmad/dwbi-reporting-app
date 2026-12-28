@@ -3,7 +3,6 @@
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.rate_limit import SlidingWindowRateLimiter
 from tests.factories import make_user
 from tests.issue_helpers import API
 
@@ -12,15 +11,6 @@ async def test_non_ascii_file_token_is_404_not_500(client) -> None:
     response = await client.get(f"{API}/files/%C3%A9.%C3%A9")
 
     assert response.status_code == 404
-
-
-def test_rate_limiter_forgets_idle_keys() -> None:
-    limiter = SlidingWindowRateLimiter(max_attempts=3, window_seconds=0)
-    for i in range(100):
-        limiter.hit(f"k{i}")
-        limiter.is_limited(f"k{i}")
-
-    assert len(limiter._hits) == 0  # noqa: SLF001 - verifying internal bookkeeping
 
 
 async def test_login_is_limited_per_account_across_ips(db: AsyncSession, app) -> None:

@@ -20,6 +20,7 @@ from app.models import (
     Floor,
     Issue,
     IssueCategory,
+    IssueChange,
     IssueComment,
     IssueCounter,
     IssueDocument,
@@ -237,6 +238,7 @@ async def _real_work(db: AsyncSession) -> list[str]:
     )
     checks = [
         ("status change", IssueStatusHistory, IssueStatusHistory.id.in_(changed_later)),
+        ("priority or category change", IssueChange, IssueChange.issue_id.in_(issue_ids)),
         ("comment", IssueComment, IssueComment.issue_id.in_(issue_ids)),
         ("photo or video", IssueImage, IssueImage.issue_id.in_(issue_ids)),
         ("document", IssueDocument, IssueDocument.issue_id.in_(issue_ids)),

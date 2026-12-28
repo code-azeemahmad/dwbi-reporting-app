@@ -89,26 +89,15 @@ async def test_me_rejects_forged_token(anon: AsyncClient) -> None:
     assert response.status_code == 401
 
 
-async def test_refresh_rotates_and_detects_reuse(
-    db: AsyncSession, login_as: LoginAs, make_client
-) -> None:
-    user = await make_user(db)
-    client = await login_as(user)
+async def test_refresh_rotates(db: AsyncSession, login_as: LoginAs) -> None:
+    # Replays of a rotated token are covered in test_known_limits.py.
+    client = await login_as(await make_user(db))
     old_refresh = client.cookies.get("refresh_token")
 
-    first = await client.post(f"{API}/auth/refresh")
-    assert first.status_code == 204
+    assert (await client.post(f"{API}/auth/refresh")).status_code == 204
+
     new_refresh = client.cookies.get("refresh_token")
     assert new_refresh and new_refresh != old_refresh
-
-    # An attacker replays the rotated token: rejected and the whole family is revoked.
-    attacker = await make_client()
-    attacker.cookies.set("refresh_token", old_refresh)
-    replay = await attacker.post(f"{API}/auth/refresh")
-    assert replay.status_code == 401
-
-    after = await client.post(f"{API}/auth/refresh")
-    assert after.status_code == 401
 
 
 async def test_logout_revokes_refresh_token(db: AsyncSession, login_as: LoginAs) -> None:

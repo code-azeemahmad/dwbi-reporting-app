@@ -79,7 +79,7 @@ The project owner authorized autonomous implementation of all phases and asked t
 
 ### ADR-P002 → Accepted: Refresh tokens
 - Status: Accepted (owner, 2026-12-08)
-- Decision: A short-lived JWT access token (15 min) and an opaque refresh token (7 days), both in HttpOnly, SameSite=Lax cookies (Secure in production). Refresh tokens are stored as SHA-256 hashes in `refresh_tokens` with a `family_id`. Each refresh rotates the token; reusing a rotated token revokes the whole family. Logout revokes the presented token. State-changing requests must carry an allowed `Origin` (CSRF defence in addition to SameSite).
+- Decision: A short-lived JWT access token (15 min) and an opaque refresh token (7 days), both in HttpOnly, SameSite=Lax cookies (Secure in production). Refresh tokens are stored as SHA-256 hashes in `refresh_tokens` with a `family_id`. Each refresh rotates the token; reusing a rotated token revokes the whole family (after a 10-second allowance for a second tab, ADR-020). Logout revokes the presented token. State-changing requests must carry an allowed `Origin` (CSRF defence in addition to SameSite).
 
 ### ADR-P003 → Accepted: Maintenance staff is a fifth, department-scoped role
 - Status: Superseded by ADR-014 (2026-12-27)
@@ -130,7 +130,7 @@ The project owner authorized autonomous implementation of all phases and asked t
 
 ### ADR-010: Supporting documents for financial requests
 - Status: Accepted (owner, 2026-12-08)
-- Decision: PDF only, at most 10 MB each (`UPLOAD_MAX_BYTES`) and 5 per issue (`UPLOAD_MAX_DOCUMENTS_PER_ISSUE`), only on issues in a financial category. Checked by file signature (`%PDF-`) and declared type. Stored under a server-generated `documents/...` key in the same private bucket (`application/pdf` added to its allowed types), metadata in `issue_documents` (RLS deny policy like every table).
+- Decision: PDF only, at most 10 MB each (`UPLOAD_MAX_BYTES`), counted in the limit of 3 files per issue (ADR-020; it was 5 documents), only on issues in a financial category. Checked by file signature (`%PDF-`) and declared type. Stored under a server-generated `documents/...` key in the same private bucket (`application/pdf` added to its allowed types), metadata in `issue_documents` (RLS deny policy like every table).
 - Uploaded directly to an existing issue (`POST /issues/{id}/documents`), not staged. The reporter can add documents while the issue is submitted or under review, managers until it is resolved. Removal follows the image rule. Links are short-lived and download as attachments (`Content-Disposition: attachment`), never rendered inline on the API origin.
 
 ### ADR-011: Email for key events over SMTP
@@ -185,7 +185,7 @@ The project owner authorized autonomous implementation of all phases and asked t
 ### ADR-016: In-app camera for photos and short videos
 - Status: Accepted (owner, 2026-12-27)
 - Context: most teachers use phones, and the phone's own camera saves every picture in the gallery.
-- Decision: a camera screen built on `getUserMedia`, canvas and `MediaRecorder`; no new dependency. Tap for a photo, hold for a video with sound, 15 seconds at most. Captures stay in memory and use the existing upload flow (ADR-P001) and limits: 10 MB per file, 10 files per issue. `<input capture>` is not used, because phones can save those pictures.
+- Decision: a camera screen built on `getUserMedia`, canvas and `MediaRecorder`; no new dependency. Tap for a photo, hold for a video with sound, 15 seconds at most. Captures stay in memory and use the existing upload flow (ADR-P001) and limits: 10 MB per file and the files-per-issue limit (3 since ADR-020). `<input capture>` is not used, because phones can save those pictures.
 - Formats: H.264 in MP4 where the browser can record it, otherwise WebM. Plain `video/mp4` is a last resort, because browsers without H.264 write VP9 into it, which plays without a picture in some players. Older iPhones may not play WebM; there is no server-side conversion.
 - Consequences: the camera needs HTTPS or `localhost`. The server checks type and size but not length. Existing Supabase buckets need `init-storage` once to accept videos.
 
@@ -235,3 +235,13 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Access is checked twice: the service refuses a chairman any other department (403), and the warehouse's row-level security limits the query to the scope set for that request.
 - Nested-loop joins are switched off for these queries. Row-level security hides row estimates from the planner, which then chose nested loops: 2.4 s for the classroom report instead of 0.09 s.
 - Consequences: figures are as old as the last pipeline run, which every page states. The role dashboards still show live counts, so the two can differ until the next run.
+
+### ADR-020: Three files per issue, and shared limits
+- Status: Accepted (owner, 2026-12-28)
+- Files: an issue holds at most 3 files, counting photos, videos and PDF documents together. It is a fixed rule (`MAX_FILES_PER_ISSUE` in `upload_service.py`, `MAX_FILES` in the frontend), not a setting. One count, taken while the issue row is locked, replaces the separate limits of 10 and 5. Issues that already have more keep them; nothing can be added until they are below the limit.
+- Priority and category changes are kept in `issue_changes` with the person, the time and the old and new text, and shown in the issue's history. Changes made before this are not known.
+- Attempts at sign-in, codes and password changes are counted in `rate_limit_hits` in PostgreSQL, not in memory, so all backend processes share the counts and a restart does not reset them. No new service such as Redis. A row holds a SHA-256 hash of the limit's name and the subject (address or email), and is deleted after its time window.
+  - Codes and password changes are checked and counted in one step (advisory lock).
+  - Sign-in checks before and counts after the password check, so guesses sent at the same instant can exceed the limit once per window, by at most the number of database connections the backend has open. Closing that would add several database round trips to every sign-in.
+- Second tab: a refresh token used again within 10 seconds of its replacement, while the session is still live, gets a new access token and no refresh token. Later reuse still ends the session. Consequence: a stolen, just-replaced token is worth one access token (15 minutes at most, and it stops with the session).
+- Waiting uploads are counted again when the file is saved, with the user's row locked, so parallel uploads cannot exceed `UPLOAD_MAX_PENDING_PER_USER`.

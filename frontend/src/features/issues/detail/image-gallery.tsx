@@ -24,7 +24,7 @@ import type { IssueDetail, IssueImage } from "@/types/api";
 
 import { useAttachImages, useDeleteImage, useIssueImages } from "../api";
 import { ImageUploader, summarize, type UploadItem } from "../image-uploader";
-import { isVideoType, MAX_IMAGES } from "../upload";
+import { isVideoType, MAX_FILES } from "../upload";
 
 const imageSrc = (url: string) => resolveAssetUrl(url);
 
@@ -77,22 +77,24 @@ function UnavailablePhoto({ image }: { image: IssueImage }) {
   );
 }
 
-function AddImages({
-  issue,
-  existing,
-}: {
-  issue: IssueDetail;
-  existing: number;
-}) {
+function AddImages({ issue }: { issue: IssueDetail }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const attach = useAttachImages(issue.id);
   const { uploadIds, pending, failed } = summarize(items);
+  // Another file can take a place while photos wait here: keep them and say so.
+  const excess = attach.isPending ? 0 : items.length - issue.remaining_files;
+  if (issue.remaining_files === 0 && items.length === 0)
+    return (
+      <p className="border-t pt-4 text-sm text-muted-foreground">
+        This issue has the maximum of {MAX_FILES} files.
+      </p>
+    );
   return (
     <div className="space-y-3 border-t pt-4">
       <ImageUploader
         items={items}
         onChange={setItems}
-        maxImages={MAX_IMAGES - existing}
+        maxFiles={issue.remaining_files}
         disabled={attach.isPending}
       />
       {items.length > 0 && (
@@ -109,12 +111,19 @@ function AddImages({
             pending > 0 ||
             failed > 0 ||
             uploadIds.length === 0 ||
+            excess > 0 ||
             attach.isPending
           }
         >
           {attach.isPending && <Loader2 className="animate-spin" aria-hidden />}
           Attach {uploadIds.length} file{uploadIds.length === 1 ? "" : "s"}
         </Button>
+      )}
+      {excess > 0 && (
+        <p role="alert" className="text-sm text-destructive">
+          Another file was added to this issue, which can have at most{" "}
+          {MAX_FILES}. Remove {excess} to continue.
+        </p>
       )}
       {attach.isError && (
         <p role="alert" className="text-sm text-destructive">
@@ -187,9 +196,7 @@ export function ImageGallery({
             ))}
           </ul>
         )}
-        {issue.permissions.can_add_images && (
-          <AddImages issue={issue} existing={list.length} />
-        )}
+        {issue.permissions.can_add_images && <AddImages issue={issue} />}
       </CardContent>
       <Dialog
         open={viewing !== null}

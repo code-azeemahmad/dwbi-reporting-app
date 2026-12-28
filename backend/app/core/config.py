@@ -79,8 +79,6 @@ class Settings(BaseSettings):
     supabase_storage_bucket: str = "dwbi_project-images"
     signed_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
     upload_max_bytes: int = Field(default=10 * MEBIBYTE, ge=1024)
-    upload_max_images_per_issue: int = Field(default=10, ge=1, le=50)
-    upload_max_documents_per_issue: int = Field(default=5, ge=1, le=20)
     upload_max_pending_per_user: int = Field(default=20, ge=1)
     upload_pending_ttl_hours: int = Field(default=24, ge=1)
 

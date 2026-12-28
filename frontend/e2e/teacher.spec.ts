@@ -55,6 +55,32 @@ test.describe("Teacher", () => {
     expect(images).toHaveLength(2);
   });
 
+  test("cannot put more than three files on an issue", async ({ page }) => {
+    const picture = (name: string) => ({
+      name,
+      mimeType: "image/png",
+      buffer: PNG,
+    });
+    const teacher = await apiAs("teacher");
+    const issue = await createIssue(teacher, uniqueTitle("Broken blinds"));
+    await signIn(page, "teacher");
+    await page.goto(`/issues/${issue.id}`);
+
+    await page
+      .locator("#image-input")
+      .setInputFiles(["1.png", "2.png", "3.png", "4.png"].map(picture));
+    await expect(
+      page.getByText("4.png: not added, at most 3 files per issue"),
+    ).toBeVisible();
+    await expect(page.getByText("Uploaded", { exact: true })).toHaveCount(3);
+    await page.getByRole("button", { name: "Attach 3 files" }).click();
+
+    await expect(
+      page.getByText("This issue has the maximum of 3 files."),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add photos" })).toBeHidden();
+  });
+
   test("gets ready-made text from the category and keeps their edits", async ({
     page,
   }) => {

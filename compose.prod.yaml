@@ -42,7 +42,7 @@ services:
       <<: *backend-env
       # The backend is only reachable through Nginx on the internal network, and Nginx
       # overwrites X-Forwarded-For with the real peer address, so trusting it gives the
-      # rate limiter real client IPs. Keep BACKEND_WORKERS=1: the limiter is per process.
+      # rate limiter real client IPs. All workers share its counts (ADR-020).
       FORWARDED_ALLOW_IPS: "*"
     command:
       - uvicorn

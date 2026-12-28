@@ -49,7 +49,7 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Playwright E2E suite (`scripts/e2e.sh`).
 - [ ] **Needs approval:** EC2 provisioning, DNS/TLS certificates, deployment.
 - [ ] **Needs approval:** S3 storage adapter + IAM (ADR-002 vs ADR-005).
-- [ ] Shared rate-limit store before running more than one backend worker/host.
+- [x] Shared rate-limit store before running more than one backend worker/host (ADR-020).
 
 ## Phase 9 — University-wide rollout (approved 2026-12-27)
 - [x] Three roles, shorter lifecycle, one chairman per department (ADR-014, ADR-015).
@@ -95,3 +95,7 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 ## Mobile friendliness (requested 2026-12-28)
 - [x] Every page checked and fixed for phones, phones held sideways and tablets, with browser tests.
 - [ ] **Needs a person:** try it on a real iPhone and a real Android phone.
+
+## Known limits (requested 2026-12-28)
+- [x] At most 3 files per issue; priority and category history; shared attempt limits; second-tab sign-out; waiting-upload limit (ADR-020).
+- [ ] **Needs approval:** back up the live database and apply migration `e81f4c6a2d95`, then merge the branch `fix/known-limits`.

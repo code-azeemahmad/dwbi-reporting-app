@@ -139,3 +139,12 @@
 
 ### Fixed (2026-12-27)
 - Analytics filters: two quick changes in a row no longer lose the first one.
+
+### Changed (limits, 2026-12-28, ADR-020)
+- An issue holds at most 3 files: photos, videos and PDF documents together (before: 10 photos and videos, and 5 PDFs). Issues with more keep them.
+- An issue's history also shows who changed the priority or category, and from what to what.
+- Limits on sign-in attempts, codes and password changes are shared by all backend processes and survive a restart. Migration `e81f4c6a2d95` adds `issue_changes` and `rate_limit_hits`.
+
+### Fixed (limits, 2026-12-28)
+- Two tabs renewing the session at the same moment no longer sign the user out.
+- Uploading many files at once can no longer pass the limit of 20 waiting uploads.

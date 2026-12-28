@@ -10,7 +10,7 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Hash passwords with pwdlib using Argon2.
 - JWT access tokens and refresh-token rotation/revocation.
 - Prefer HttpOnly, Secure, SameSite cookies for browser authentication where appropriate.
-- Apply rate limiting to authentication endpoints.
+- Apply rate limiting to authentication endpoints. Attempts are counted in PostgreSQL (`rate_limit_hits`, hashed subjects only), shared by all backend processes (ADR-020).
 - Support account activation/deactivation.
 - Never log credentials, raw tokens, or sensitive authentication material.
 - Teacher self sign-up and password reset use emailed one-time codes (ADR-012): 6 random digits, stored only as a keyed HMAC, 10-minute expiry, 5 attempts, 60-second resend cooldown, per-IP limits. Only addresses on a department's domain list can sign up; the account exists only after the code is verified.
@@ -63,7 +63,7 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 
 ## Supporting documents (ADR-010)
 
-- PDF only: checked by the `%PDF-` file signature and the declared type, size-limited while streaming, at most 5 per issue, financial issues only.
+- PDF only: checked by the `%PDF-` file signature and the declared type, size-limited while streaming, counted in the limit of 3 files per issue, financial issues only.
 - Server-generated object keys under `documents/`; client file names are sanitized and used only as the download name.
 - Links are short-lived and force a download (`Content-Disposition: attachment`) both for local signed URLs and Supabase (`download=`), so a PDF is never rendered inline on the API origin. Local file responses keep `nosniff` and a sandboxing CSP.
 - Listing re-authorizes the issue first (404 for issues the user cannot see), like images.

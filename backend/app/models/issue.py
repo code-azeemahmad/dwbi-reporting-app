@@ -21,6 +21,7 @@ from app.models.enums import (
     CommentVisibility,
     IssuePriority,
     IssueStatus,
+    TrackedField,
     sql_in,
 )
 from app.models.mixins import CreatedAt, Timestamps, UUIDPrimaryKey
@@ -181,3 +182,22 @@ class IssueStatusHistory(UUIDPrimaryKey, CreatedAt, Base):
     __table_args__ = (
         CheckConstraint(f"new_status IN ({sql_in(HISTORY_STATUSES)})", name="new_status_valid"),
     )
+
+
+class IssueChange(UUIDPrimaryKey, CreatedAt, Base):
+    """Append-only audit trail of priority and category changes."""
+
+    __tablename__ = "issue_changes"
+
+    issue_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("issues.id", ondelete="CASCADE"), index=True
+    )
+    changed_by: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    field: Mapped[str] = mapped_column(String(20))
+    # The text as it was: a category renamed later keeps its old name here.
+    old_value: Mapped[str] = mapped_column(String(100))
+    new_value: Mapped[str] = mapped_column(String(100))
+
+    __table_args__ = (CheckConstraint(f"field IN ({sql_in(TrackedField)})", name="field_valid"),)

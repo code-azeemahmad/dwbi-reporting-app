@@ -8,9 +8,9 @@ from httpx import AsyncClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.rate_limit import SlidingWindowRateLimiter
 from app.models import PasswordResetCode, RefreshToken
 from app.services import email_service
+from app.services.rate_limit import RateLimit
 from tests.conftest import TEST_JWT_SECRET, ClientFactory, LoginAs
 from tests.factories import DEFAULT_PASSWORD, make_user
 from tests.test_email import FakeMailer, mailer  # noqa: F401 - fixture
@@ -186,7 +186,7 @@ async def test_successful_password_changes_do_not_count_towards_the_limit(
 ) -> None:
     client = await login_as(await make_user(db))
     # One failed guess allowed: a successful change must not use it up.
-    app.state.account_login_limiter = SlidingWindowRateLimiter(1, 900)
+    app.state.account_login_limiter = RateLimit("account-login", 1, 900)
 
     first = await client.post(
         f"{API}/auth/password/change",

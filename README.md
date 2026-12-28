@@ -31,7 +31,7 @@ The seed data covers 15 departments. Departments, buildings, floors, rooms and i
 
 ## Features
 
-- **Issue reporting:** location, category, priority and up to 10 photos and videos per issue, with ready-made report text for each category.
+- **Issue reporting:** location, category, priority and up to 3 files per issue (photos, videos and PDF documents together), with ready-made report text for each category.
 - **Instant photo:** a camera inside the app; tap for a photo or hold for a video of up to 15 seconds. It uploads at once and is not saved on the phone. Needs HTTPS (or `localhost`).
 - **Review:** the chairman approves, rejects, marks as duplicate, starts and closes work; resolved or closed issues can be reopened.
 - **Urgent issues:** the chairman is emailed about financial requests and critical issues. Financial requests can carry cost details and PDF supporting documents.
@@ -301,7 +301,7 @@ Never commit `.env` files or real credentials. See the [security documentation](
    docker compose -f compose.prod.yaml --env-file .env.production exec backend python -m app.cli init-storage
    ```
 
-Keep `BACKEND_WORKERS=1`: rate limits are held in memory per process. Host the backend in the same region as the database to keep response times low.
+`BACKEND_WORKERS` may be raised; rate limits are shared through the database, and each worker opens its own database connections. Host the backend in the same region as the database to keep response times low.
 
 ## Project status
 
@@ -314,7 +314,6 @@ Outstanding work:
 - Provide a hosted warehouse; until then the Analytics page works only where the pipeline runs.
 - Remove the sample issues (`purge-sample`) before real use.
 - Configure an SMTP service for email.
-- Add a shared rate-limit store before running more than one backend worker.
 
 The [progress log](project-management/progress.md) and [changelog](project-management/changelog.md) have the history.
 

@@ -17,7 +17,8 @@ import { formatBytes, formatDateTime } from "@/lib/labels";
 import type { IssueDetail, IssueDocument } from "@/types/api";
 
 import { useAddDocument, useDeleteDocument, useIssueDocuments } from "../api";
-import { MAX_DOCUMENTS, pdfProblem } from "../documents";
+import { pdfProblem } from "../documents";
+import { MAX_FILES } from "../upload";
 
 interface DocumentsProps {
   issue: IssueDetail;
@@ -35,7 +36,8 @@ export function Documents({ issue, canDelete }: DocumentsProps) {
   if (!isFinancial) return null;
 
   const count = documents.data?.length ?? 0;
-  const canAdd = issue.permissions.can_add_documents && count < MAX_DOCUMENTS;
+  const canAdd =
+    issue.permissions.can_add_documents && issue.remaining_files > 0;
 
   const upload = (file: File | undefined) => {
     if (!file) return;
@@ -53,7 +55,7 @@ export function Documents({ issue, canDelete }: DocumentsProps) {
   return (
     <SectionCard
       title="Supporting documents"
-      description={`Quotations or invoices as PDF, up to ${MAX_DOCUMENTS} files of 10 MB each.`}
+      description={`Quotations or invoices as PDF, up to 10 MB each. An issue can have at most ${MAX_FILES} files, including photos and videos.`}
       action={
         canAdd && (
           <>

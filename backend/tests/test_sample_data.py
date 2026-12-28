@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import (
     Department,
     Issue,
+    IssueChange,
     IssueComment,
     IssueCounter,
     IssueImage,
@@ -326,6 +327,25 @@ async def test_purge_stops_when_a_person_changed_a_status(db: AsyncSession, app)
     with pytest.raises(loader.SampleDataError, match="1 status change"):
         await loader.purge_sample(db, app.state.storage)
     assert await _count(db, Issue) == 50
+
+
+async def test_purge_stops_when_a_person_changed_a_priority(db: AsyncSession, app) -> None:
+    await _organization(db)
+    await loader.seed_sample(db, now=NOW, count=50)
+    issue = await db.scalar(select(Issue).limit(1))
+    db.add(
+        IssueChange(
+            issue_id=issue.id,
+            changed_by=(await make_user(db)).id,
+            field="priority",
+            old_value="low",
+            new_value="high",
+        )
+    )
+    await db.commit()
+
+    with pytest.raises(loader.SampleDataError, match="1 priority or category change"):
+        await loader.purge_sample(db, app.state.storage)
 
 
 async def test_purge_survives_a_storage_failure(db: AsyncSession, app) -> None:

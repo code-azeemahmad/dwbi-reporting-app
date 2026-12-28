@@ -1,6 +1,5 @@
 /** Supporting PDFs on financial requests. The API re-checks everything (file signature included). */
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
-export const MAX_DOCUMENTS = 5;
 
 /** A user-facing reason the file cannot be uploaded, or null when it looks fine. */
 export function pdfProblem(file: File): string | null {

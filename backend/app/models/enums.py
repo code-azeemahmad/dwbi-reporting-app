@@ -45,6 +45,13 @@ PRIORITY_RANK = {
 }
 
 
+class TrackedField(StrEnum):
+    """Issue fields whose changes are kept, besides the status."""
+
+    PRIORITY = "priority"
+    CATEGORY = "category"
+
+
 class CommentVisibility(StrEnum):
     INTERNAL = "internal"
     REPORTER_VISIBLE = "reporter_visible"

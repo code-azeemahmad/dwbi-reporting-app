@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
-from app.models.enums import CommentVisibility, IssuePriority, IssueStatus
+from app.models.enums import CommentVisibility, IssuePriority, IssueStatus, TrackedField
 from app.schemas.common import InputSchema, Schema
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
@@ -123,6 +123,7 @@ class IssueDetail(Schema):
     closed_at: datetime | None
     is_delayed: bool
     image_count: int
+    remaining_files: int
     permissions: IssuePermissions
 
 
@@ -131,6 +132,15 @@ class StatusHistoryOut(Schema):
     old_status: HistoryStatus | None
     new_status: HistoryStatus
     reason: str | None
+    changed_by: PersonRef
+    created_at: datetime
+
+
+class IssueChangeOut(Schema):
+    id: uuid.UUID
+    field: TrackedField
+    old_value: str
+    new_value: str
     changed_by: PersonRef
     created_at: datetime
 

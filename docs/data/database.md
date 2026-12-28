@@ -30,6 +30,8 @@ All tables have UUID primary keys. Most have `created_at`, and mutable tables al
 | `issue_images` | issue_id, uploaded_by, object_key (unique), original_filename, content_type, file_size | Photos and short videos (see `content_type`). Metadata only; the bytes live in object storage |
 | `issue_comments` | issue_id, user_id, content, visibility (`internal` / `reporter_visible`) | |
 | `issue_status_history` | issue_id, changed_by, old_status (null on creation), new_status, reason | Append-only, written for every transition. Old rows may hold the removed status `assigned` |
+| `issue_changes` | issue_id, changed_by, field (`priority` / `category`), old_value, new_value | Append-only. Values are the text at the time, so renaming a category does not rewrite history (ADR-020) |
+| `rate_limit_hits` | key_hash, expires_at | Counted attempts. The hash hides the email or IP address; expired rows are deleted (ADR-020) |
 | `notifications` | recipient_id, issue_id, title, message, is_read | |
 
 ## Required indexes from brief

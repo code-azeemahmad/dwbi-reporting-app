@@ -138,6 +138,8 @@ export interface IssueDetail {
   closed_at: string | null;
   is_delayed: boolean;
   image_count: number;
+  /** How many more photos, videos and documents fit, together. */
+  remaining_files: number;
   permissions: IssuePermissions;
 }
 
@@ -146,6 +148,15 @@ export interface StatusHistoryEntry {
   old_status: HistoryStatus | null;
   new_status: HistoryStatus;
   reason: string | null;
+  changed_by: PersonRef;
+  created_at: string;
+}
+
+export interface IssueChange {
+  id: string;
+  field: "priority" | "category";
+  old_value: string;
+  new_value: string;
   changed_by: PersonRef;
   created_at: string;
 }

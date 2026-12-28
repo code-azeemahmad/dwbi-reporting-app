@@ -43,6 +43,20 @@ test.describe("Chairman workflow", () => {
     expect(await issueStatus(teacher, issue.id)).toBe("closed");
   });
 
+  test("a priority change shows in the issue's history", async ({ page }) => {
+    const teacher = await apiAs("teacher");
+    const issue = await createIssue(teacher, uniqueTitle("Loose railing"));
+
+    await signIn(page, "chairman");
+    await page.goto(`/issues/${issue.id}`);
+    await page.getByLabel("Priority").selectOption("critical");
+
+    const history = page.getByRole("region", { name: "History" });
+    await expect(
+      history.getByText("Priority changed from Medium to Critical"),
+    ).toBeVisible();
+  });
+
   test("rejects an issue with a reason", async ({ page }) => {
     const teacher = await apiAs("teacher");
     const issue = await createIssue(

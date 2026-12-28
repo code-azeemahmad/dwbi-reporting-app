@@ -7,7 +7,7 @@ The OpenAPI schema is served by the backend at `/docs` and `/openapi.json`; it i
 - Prefix: `/api/v1`. JSON request and response bodies use Pydantic schemas; ORM objects are never serialized directly.
 - Request bodies reject unknown fields (`extra=forbid`), which prevents mass assignment.
 - **Error envelope** for every error: `{"error": {"code": "<machine_code>", "message": "<human text>", "details": <object|null>}}`.
-  Generic codes: `bad_request`, `not_authenticated`, `permission_denied`, `not_found`, `conflict`, `invalid_transition`, `validation_error`, `rate_limited`. Specific codes include `invalid_credentials`, `file_too_large`, `bad_type` and `invalid_uploads`.
+  Generic codes: `bad_request`, `not_authenticated`, `permission_denied`, `not_found`, `conflict`, `invalid_transition`, `validation_error`, `rate_limited`. Specific codes include `invalid_credentials`, `file_too_large`, `bad_type`, `invalid_uploads` and `too_many_files`.
 - **Pagination**: `page` (from 1) and `page_size` (1–100, default 20). Responses look like `{"items": [...], "total", "page", "page_size"}`.
 - **Anti-IDOR**: a resource the caller may not see returns `404`, not `403`, so its existence is not revealed. `403` is used when the caller can see the resource but may not perform the action.
 - **CSRF**: authentication uses HttpOnly `SameSite=Lax` cookies. In addition, a state-changing request whose `Origin` header is not in `CORS_ORIGINS` gets `403` (browsers always send `Origin` on such requests; non-browser clients without one are allowed).
@@ -32,7 +32,7 @@ A `Bearer` access token in the `Authorization` header is also accepted, for API 
 | Organization | `GET/POST /departments`, `/buildings`, `/floors`, `/rooms`, `/categories`; `PATCH /{collection}/{id}` | Reads: any signed-in user. Writes: system admin |
 | Issues | `POST /issues` | Teacher or chairman of the issue's department |
 | Issues | `GET /issues` with filters `status`, `priority`, `department_id`, `building_id`, `floor_id`, `room_id`, `category_id`, `q`, `reported_by_me`, `delayed`, and `sort` (`±created_at`, `±updated_at`, `±priority`, `status`) | Scoped by visibility (below) |
-| Issues | `GET/PATCH /issues/{id}`, `PATCH /issues/{id}/status`, `GET /issues/{id}/history` | Visibility, then the field-level and transition rules |
+| Issues | `GET/PATCH /issues/{id}`, `PATCH /issues/{id}/status`, `GET /issues/{id}/history` (status), `GET /issues/{id}/changes` (priority and category) | Visibility, then the field-level and transition rules |
 | Uploads | `POST /uploads` (multipart `file`), `DELETE /uploads/{id}` | Any reporter; owner only |
 | Images | `GET/POST /issues/{id}/images` (`{"upload_ids": [...]}`), `DELETE /issues/{id}/images/{image_id}` | Visibility; uploader or the department's chairman |
 | Files | `GET /files/{token}` (signed, short-lived; not in OpenAPI) | Possession of a valid signature |
@@ -56,7 +56,7 @@ Analytics read the data warehouse, not the live tables (ADR-019). `meta` in each
 ### Image upload flow (ADR-005, ADR-P001)
 
 1. `POST /uploads` checks the file's magic bytes (JPEG, PNG, WebP, MP4 or WebM only), the size limit (10 MiB) and the per-user pending limit. It stores the file under a server-generated key and returns an `upload_id`.
-2. `POST /issues` (or `POST /issues/{id}/images`) with `upload_ids` attaches the uploads in the same transaction. At most 10 photos and videos together per issue.
+2. `POST /issues` (or `POST /issues/{id}/images`) with `upload_ids` attaches the uploads in the same transaction. An issue holds at most 3 files, counting photos, videos and PDF documents together; more are refused with `too_many_files`. `remaining_files` in the issue says how many still fit.
 3. Responses contain signed `url`s that expire after `SIGNED_URL_TTL_SECONDS`. Object keys and storage paths are never exposed.
 4. Unattached uploads older than `UPLOAD_PENDING_TTL_HOURS` are removed by `python -m app.cli cleanup-uploads`.
 

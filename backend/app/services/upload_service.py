@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.errors import ConflictError, DomainValidationError, NotFoundError
 from app.core.permissions import Principal
-from app.models import IssueImage, Upload
+from app.models import IssueDocument, IssueImage, Upload, User
 from app.schemas.issue import UploadOut
 from app.services.signed_urls import SignedObject
 from app.services.storage import ObjectStorage, require_url
@@ -93,6 +93,33 @@ async def to_upload_out(upload: Upload, storage: ObjectStorage) -> UploadOut:
     )
 
 
+# Photos, videos and documents together (ADR-020). The browser's copy: MAX_FILES in
+# frontend/src/features/issues/upload.ts.
+MAX_FILES_PER_ISSUE = 3
+
+
+async def _require_waiting_room(db: AsyncSession, settings: Settings, owner_id: uuid.UUID) -> None:
+    waiting = await db.scalar(
+        select(func.count()).where(
+            Upload.owner_id == owner_id,
+            Upload.attached_at.is_(None),
+            Upload.expires_at > datetime.now(UTC),
+        )
+    )
+    if (waiting or 0) >= settings.upload_max_pending_per_user:
+        raise ConflictError("Too many pending uploads; submit or remove some first")
+
+
+async def _save_upload(db: AsyncSession, settings: Settings, upload: Upload) -> None:
+    """Count and save as one step: uploads of one user queue here, so none slips past."""
+    await db.execute(
+        select(User.id).where(User.id == upload.owner_id).with_for_update(key_share=True)
+    )
+    await _require_waiting_room(db, settings, upload.owner_id)
+    db.add(upload)
+    await db.commit()
+
+
 async def create_upload(
     db: AsyncSession,
     storage: ObjectStorage,
@@ -101,13 +128,8 @@ async def create_upload(
     file: UploadFile,
 ) -> UploadOut:
     now = datetime.now(UTC)
-    pending = await db.scalar(
-        select(func.count()).where(
-            Upload.owner_id == principal.id, Upload.attached_at.is_(None), Upload.expires_at > now
-        )
-    )
-    if (pending or 0) >= settings.upload_max_pending_per_user:
-        raise ConflictError("Too many pending uploads; submit or remove some first")
+    # Refuses early, before anything is read or stored; _save_upload checks again.
+    await _require_waiting_room(db, settings, principal.id)
 
     data = await read_limited(file, settings.upload_max_bytes)
     if not data:
@@ -134,9 +156,8 @@ async def create_upload(
         file_size=len(data),
         expires_at=now + timedelta(hours=settings.upload_pending_ttl_hours),
     )
-    db.add(upload)
     try:
-        await db.commit()
+        await _save_upload(db, settings, upload)
     except Exception:
         await storage.delete(key)
         raise
@@ -159,13 +180,27 @@ async def delete_upload(
     await storage.delete(key)
 
 
+async def count_files(db: AsyncSession, issue_id: uuid.UUID) -> int:
+    """Photos, videos and documents of an issue together."""
+    images = select(func.count()).where(IssueImage.issue_id == issue_id).scalar_subquery()
+    documents = select(func.count()).where(IssueDocument.issue_id == issue_id).scalar_subquery()
+    return await db.scalar(select(images + documents)) or 0
+
+
+async def require_file_room(db: AsyncSession, issue_id: uuid.UUID, adding: int) -> None:
+    """The caller holds the issue's row lock, so two additions cannot both fit."""
+    if await count_files(db, issue_id) + adding > MAX_FILES_PER_ISSUE:
+        raise DomainValidationError(
+            f"An issue can have at most {MAX_FILES_PER_ISSUE} files", code="too_many_files"
+        )
+
+
 async def attach_uploads(
     db: AsyncSession,
     storage: ObjectStorage,
     principal: Principal,
     issue_id: uuid.UUID,
     upload_ids: list[uuid.UUID],
-    max_images: int,
 ) -> int:
     """Convert verified pending uploads into issue images (caller commits).
 
@@ -174,9 +209,7 @@ async def attach_uploads(
     unique_ids = list(dict.fromkeys(upload_ids))
     if not unique_ids:
         return 0
-    existing = await db.scalar(select(func.count()).where(IssueImage.issue_id == issue_id)) or 0
-    if existing + len(unique_ids) > max_images:
-        raise DomainValidationError(f"An issue can have at most {max_images} photos and videos")
+    await require_file_room(db, issue_id, len(unique_ids))
     now = datetime.now(UTC)
     uploads = (
         await db.scalars(

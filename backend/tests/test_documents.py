@@ -1,10 +1,21 @@
 """Supporting PDF documents on financial issues (owner decision 2026-12-07)."""
 
+import asyncio
+
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import LoginAs
-from tests.issue_helpers import API, PNG_BYTES, Dept, create_issue, make_dept, set_status
+from tests.issue_helpers import (
+    API,
+    PNG_BYTES,
+    Dept,
+    create_issue,
+    issue_payload,
+    make_dept,
+    set_status,
+    upload,
+)
 
 PDF_BYTES = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n%%EOF\n"
 
@@ -106,17 +117,62 @@ async def test_document_size_limit(db: AsyncSession, login_as: LoginAs, app) -> 
     assert response.json()["error"]["code"] == "file_too_large"
 
 
-async def test_at_most_five_documents(db: AsyncSession, login_as: LoginAs) -> None:
+async def test_photos_and_documents_share_a_limit_of_three(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
     d = await make_dept(db)
     teacher = await login_as(d.teacher)
-    issue = await _financial_issue(d, teacher)
-    for _ in range(5):
+    photo = (await upload(teacher)).json()["id"]
+    issue = await create_issue(teacher, d, category_id=str(d.financial.id), upload_ids=[photo])
+    assert issue["remaining_files"] == 2
+    for _ in range(2):
         assert (await _add(teacher, issue["id"])).status_code == 201
 
-    sixth = await _add(teacher, issue["id"])
+    fourth_document = await _add(teacher, issue["id"])
+    extra = (await upload(teacher)).json()["id"]
+    fourth_photo = await teacher.post(
+        f"{API}/issues/{issue['id']}/images", json={"upload_ids": [extra]}
+    )
 
-    assert sixth.status_code == 422
-    assert sixth.json()["error"]["code"] == "too_many_documents"
+    assert fourth_document.status_code == 422
+    assert fourth_document.json()["error"]["code"] == "too_many_files"
+    assert fourth_photo.status_code == 422
+    assert fourth_photo.json()["error"]["message"] == "An issue can have at most 3 files"
+    detail = (await teacher.get(f"{API}/issues/{issue['id']}")).json()
+    assert detail["remaining_files"] == 0
+
+
+async def test_a_photo_and_a_document_cannot_both_take_the_last_place(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    d = await make_dept(db)
+    teacher = await login_as(d.teacher)
+    photos = [(await upload(teacher)).json()["id"] for _ in range(3)]
+    issue = await create_issue(teacher, d, category_id=str(d.financial.id), upload_ids=photos[:2])
+
+    responses = await asyncio.gather(
+        teacher.post(f"{API}/issues/{issue['id']}/images", json={"upload_ids": photos[2:]}),
+        _add(teacher, issue["id"]),
+    )
+
+    assert sorted(r.status_code for r in responses) == [201, 422]
+    detail = (await teacher.get(f"{API}/issues/{issue['id']}")).json()
+    assert detail["remaining_files"] == 0
+
+
+async def test_an_issue_cannot_be_reported_with_four_files(
+    db: AsyncSession, login_as: LoginAs
+) -> None:
+    d = await make_dept(db)
+    teacher = await login_as(d.teacher)
+    ids = [(await upload(teacher)).json()["id"] for _ in range(4)]
+
+    refused = await teacher.post(f"{API}/issues", json=issue_payload(d, upload_ids=ids))
+    accepted = await teacher.post(f"{API}/issues", json=issue_payload(d, upload_ids=ids[:3]))
+
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "too_many_files"
+    assert accepted.status_code == 201
 
 
 async def test_other_teacher_cannot_see_or_add_documents(

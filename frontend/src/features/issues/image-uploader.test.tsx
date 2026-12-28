@@ -9,10 +9,10 @@ import * as upload from "./upload";
 
 const uploadImage = vi.spyOn(upload, "uploadImage");
 
-function Uploader({ maxImages }: { maxImages: number }) {
+function Uploader({ maxFiles }: { maxFiles?: number }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   return (
-    <ImageUploader items={items} onChange={setItems} maxImages={maxImages} />
+    <ImageUploader items={items} onChange={setItems} maxFiles={maxFiles} />
   );
 }
 
@@ -54,7 +54,7 @@ it("keeps to the limit when two photos are still being encoded", async () => {
   vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((done) => {
     encoders.push(done);
   });
-  render(<Uploader maxImages={1} />);
+  render(<Uploader maxFiles={1} />);
   fireEvent.click(screen.getByRole("button", { name: "Add instant photo" }));
   await act(async () => undefined);
   fireEvent.loadedMetadata(screen.getByLabelText("Camera view"));
@@ -68,8 +68,28 @@ it("keeps to the limit when two photos are still being encoded", async () => {
   expect(uploadImage).toHaveBeenCalledOnce();
 });
 
+it("accepts three files for an issue and explains why a fourth is left out", () => {
+  const { container } = render(<Uploader />);
+  pick(container, ...["a", "b", "c", "d"].map((n) => photoFile(`${n}.jpg`)));
+
+  expect(uploadImage).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "d.jpg: not added, at most 3 files per issue",
+  );
+  expect(screen.getByRole("button", { name: "Add photos" })).toBeDisabled();
+});
+
+it("says how many more fit when the issue already has files", () => {
+  const { container } = render(<Uploader maxFiles={1} />);
+  pick(container, photoFile("a.jpg"), photoFile("b.jpg"));
+
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "b.jpg: not added, only 1 can be added",
+  );
+});
+
 it("frees a place when a file is removed", () => {
-  const { container } = render(<Uploader maxImages={1} />);
+  const { container } = render(<Uploader maxFiles={1} />);
   pick(container, photoFile("a.jpg"));
   fireEvent.click(screen.getByRole("button", { name: "Remove a.jpg" }));
   pick(container, photoFile("b.jpg"));
@@ -79,7 +99,7 @@ it("frees a place when a file is removed", () => {
 });
 
 it("warns before leaving the page only while files are attached", () => {
-  const { container } = render(<Uploader maxImages={2} />);
+  const { container } = render(<Uploader maxFiles={2} />);
   expect(leavePage()).toBe(false);
 
   pick(container, photoFile("a.jpg"));
@@ -93,7 +113,7 @@ it("shows a preview again after the page was hidden and restored", async () => {
   const { Activity } = await import("react");
   const page = (mode: "visible" | "hidden") => (
     <Activity mode={mode}>
-      <Uploader maxImages={2} />
+      <Uploader maxFiles={2} />
     </Activity>
   );
   const { container, rerender } = render(page("visible"));

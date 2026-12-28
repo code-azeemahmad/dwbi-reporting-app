@@ -13,6 +13,7 @@ import type {
   IssuePriority,
   IssueStatus,
   Page,
+  IssueChange,
   StatusHistoryEntry,
 } from "@/types/api";
 
@@ -51,6 +52,13 @@ export function useIssue(id: string) {
     queryKey: issueKeys.detail(id),
     queryFn: ({ signal }) =>
       api.get<IssueDetail>(`/issues/${id}`, undefined, signal),
+  });
+}
+
+export function useIssueChanges(id: string) {
+  return useQuery({
+    queryKey: issueKeys.part(id, "changes"),
+    queryFn: () => api.get<IssueChange[]>(`/issues/${id}/changes`),
   });
 }
 

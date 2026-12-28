@@ -293,7 +293,12 @@ export function IssueForm() {
       <SectionCard
         step={isFinancial ? 4 : 3}
         title="Photos and videos (optional)"
-        description="They show your chairman the problem. Only you, the chairman and administrators can see them."
+        description={
+          "They show your chairman the problem. Only you, the chairman and administrators can see them." +
+          (isFinancial
+            ? " An issue holds 3 files in all: leave room if you will add a PDF quotation."
+            : "")
+        }
       >
         <ImageUploader
           items={uploads}

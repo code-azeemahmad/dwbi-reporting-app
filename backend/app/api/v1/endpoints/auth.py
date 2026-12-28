@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from app.core.config import Settings
-from app.core.errors import AuthenticationError, RateLimitedError, error_body
+from app.core.errors import AuthenticationError, error_body
 from app.dependencies.auth import (
     ACCESS_COOKIE,
     REFRESH_COOKIE,
@@ -17,7 +17,7 @@ from app.dependencies.auth import (
     access_claims_from_request,
 )
 from app.schemas.auth import ChangePasswordRequest, LoginRequest, MeResponse, SessionOut
-from app.services import auth_service, password_service
+from app.services import auth_service, password_service, rate_limit
 from app.services.auth_service import SessionTokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -34,6 +34,8 @@ def set_session_cookies(response: Response, tokens: SessionTokens, settings: Set
         path="/",
         **common,
     )
+    if tokens.refresh_token is None:
+        return
     response.set_cookie(
         REFRESH_COOKIE,
         tokens.refresh_token,
@@ -64,16 +66,14 @@ async def login(
         (request.app.state.login_limiter, f"{client_ip}|{email}"),
         (request.app.state.account_login_limiter, email),
     ]
-    if any(limiter.is_limited(key) for limiter, key in checks):
-        raise RateLimitedError("Too many login attempts. Try again later.")
+    failed_before = await rate_limit.check(db, "Too many login attempts. Try again later.", *checks)
     try:
         user = await auth_service.authenticate(db, body.email, body.password)
     except AuthenticationError:
-        for limiter, key in checks:
-            limiter.hit(key)
+        await rate_limit.record(db, *checks)
         raise
-    for limiter, key in checks:
-        limiter.reset(key)
+    if failed_before:
+        await rate_limit.clear(db, *checks)
     tokens = await auth_service.start_session(db, user, settings, client)
     set_session_cookies(response, tokens, settings)
     principal = await auth_service.load_principal(db, user.id)
@@ -145,11 +145,9 @@ async def change_password(
     body: ChangePasswordRequest, request: Request, principal: CurrentPrincipal, db: DbSession
 ) -> None:
     # Guessing the current password from a hijacked session is throttled like login.
-    limiter = request.app.state.account_login_limiter
-    key = f"password-change|{principal.id}"
-    if limiter.is_limited(key):
-        raise RateLimitedError("Too many attempts. Try again later.")
-    limiter.hit(key)
+    attempt = (request.app.state.account_login_limiter, f"password-change|{principal.id}")
+    await rate_limit.take(db, "Too many attempts. Try again later.", attempt)
     await password_service.change_password(db, principal, body.current_password, body.new_password)
     # Only failed guesses should count towards the limit.
-    limiter.reset(key)
+    await rate_limit.clear(db, attempt)
+    await db.commit()
