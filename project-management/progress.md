@@ -265,6 +265,14 @@ Approved by the owner (ADR-022). A second warehouse on Neon's free plan, filled 
 
 Verification: 22 pipeline tests passed; ruff clean. Hosted run: 6,000 issues, 200 data tests passed. The website's login cannot write or read `raw` and `vault`, and sees no rows without a scope; connections without encryption are refused. On the live site: every analytics report answers for the administrator; the chairman gets their own department and is refused the other 14; the teacher is refused. After about seven idle minutes the first report took 3.2 s.
 
+## Nightly refresh of the live warehouse (2026-12-29)
+
+Requested by the owner (ADR-023), who also decided to keep the sample data.
+
+Verification: the workflow was started by hand and succeeded in 3 min 12 s with 200 data tests passed. Compared with the run from the development machine: same issues and work orders, no false new versions in the vault, and one more day in the daily backlog. No password, key, host or user name appears in the public log.
+
+Not verified yet: the first run started by the schedule itself.
+
 ## Awaiting owner decision
 
 1. Repository name `dwbi-reporting-app` vs the documented product name.
@@ -272,4 +280,4 @@ Verification: 22 pipeline tests passed; ruff clean. Hosted run: 6,000 issues, 20
 
 ## Next action
 
-All planned phases (1 to 15) are done. Open for the owner: practise the demo, try the camera on real phones, enter the real chairmen and rooms, remove the sample data before real use, and configure SMTP if email is wanted.
+All planned phases (1 to 15) are done. Open for the owner: practise the demo, try the camera on real phones, enter the real chairmen and rooms, and configure SMTP if email is wanted.
