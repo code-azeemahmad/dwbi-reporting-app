@@ -247,7 +247,7 @@ Requested by the owner (ADR-020). An issue holds at most 3 files, all kinds toge
 
 Verification: backend 592 passed; ruff and `alembic check` clean; the migration was applied, undone and applied again on a local database. Vitest 254 passed; eslint, tsc and Prettier clean. Browser suite: 74 of 75 passed; the chairman workflow ran out of its 60 seconds on the busy machine, then passed three times out of three. Review: no critical or high findings; the medium one (chosen photos lost when another file took the last place) and the low ones about this change were fixed or documented. Left as is: failed sign-ins with many different emails from one address have no limit of their own, as before.
 
-Not done: the live database does not have migration `e81f4c6a2d95` yet. It needs a backup and the owner's approval, and must come before this code is merged and run.
+Live database: with the owner's approval, backed up (row counts of all 20 tables compared), then migrated to `e81f4c6a2d95`. Existing rows unchanged.
 
 ## Awaiting owner decision
 

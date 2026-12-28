@@ -98,4 +98,4 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 
 ## Known limits (requested 2026-12-28)
 - [x] At most 3 files per issue; priority and category history; shared attempt limits; second-tab sign-out; waiting-upload limit (ADR-020).
-- [ ] **Needs approval:** back up the live database and apply migration `e81f4c6a2d95`, then merge the branch `fix/known-limits`.
+- [x] Live database: backup and migration `e81f4c6a2d95` (approved by the owner).
