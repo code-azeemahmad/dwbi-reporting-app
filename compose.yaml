@@ -90,6 +90,13 @@ services:
       db:
         condition: service_healthy
 
+  # The same pipeline, writing to the hosted warehouse behind the live site (ADR-022):
+  #   docker compose --profile analytics run --rm analytics-hosted run
+  analytics-hosted:
+    extends: analytics
+    environment:
+      WAREHOUSE_ADMIN_URL: ${HOSTED_WAREHOUSE_ADMIN_URL:-}
+
   frontend:
     build:
       context: ./frontend

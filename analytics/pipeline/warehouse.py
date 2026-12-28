@@ -80,17 +80,16 @@ def initialise(config: Config) -> None:
             (etl, ETL_ROLE, config.etl_password),
             (reader, READER_ROLE, config.reader_password),
         ):
-            verb = (
-                "ALTER"
+            # A hosted admin login is no superuser: it may not name these on an existing role.
+            statement = (
+                "ALTER ROLE {} LOGIN PASSWORD {}"
                 if _exists(cur, "SELECT 1 FROM pg_roles WHERE rolname = %s", name)
-                else ("CREATE")
+                else "CREATE ROLE {} LOGIN PASSWORD {}"
+                " NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"
             )
-            cur.execute(
-                sql.SQL(
-                    verb + " ROLE {} LOGIN PASSWORD {}"
-                    " NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS"
-                ).format(role, sql.Literal(password))
-            )
+            cur.execute(sql.SQL(statement).format(role, sql.Literal(password)))
+        # Nor may it create a database for a role it does not belong to.
+        cur.execute(sql.SQL("GRANT {} TO CURRENT_USER WITH INHERIT TRUE, SET TRUE").format(etl))
         if not _exists(cur, "SELECT 1 FROM pg_database WHERE datname = %s", config.warehouse_db):
             cur.execute(sql.SQL("CREATE DATABASE {} OWNER {}").format(database, etl))
         cur.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(database))

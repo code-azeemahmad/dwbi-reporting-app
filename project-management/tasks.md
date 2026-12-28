@@ -79,7 +79,7 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Semantic model, reports and routes with department isolation (ADR-019).
 - [x] Analytics page for chairmen and the administrator.
 - [x] Figures reconciled with the live dashboards for all 15 departments.
-- [ ] **Deployment:** the page needs a hosted warehouse.
+- [x] Deployment: hosted warehouse on Neon (ADR-022, 2026-12-28).
 
 ## Phase 14 — BI explorer and monthly report (approved 2026-12-27)
 - [x] Explorer over the semantic model, with limits and refusals of misleading splits (ADR-019).

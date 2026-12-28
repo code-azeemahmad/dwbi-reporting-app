@@ -186,6 +186,7 @@ docker compose exec backend python -m app.cli seed-sample           # add 6,000 
 docker compose exec backend python -m app.cli export-sample-sources # write the CSV files that go with them
 docker compose exec backend python -m app.cli purge-sample          # remove the made-up issues again
 docker compose --profile analytics run --rm analytics run           # refresh the data warehouse (analytics/README.md)
+docker compose --profile analytics run --rm analytics-hosted run    # refresh the one behind the live site
 docker compose down                                           # stop the stack and keep its data
 ```
 
@@ -309,13 +310,11 @@ To run it on your own server instead:
 
 ## Project status
 
-The features described above are implemented and covered by automated tests. It is deployed on Vercel, without the analytics pages, which need a hosted warehouse.
+The features described above are implemented and covered by automated tests. It is deployed on Vercel, with a hosted data warehouse on Neon.
 
 Outstanding work:
 
 - Replace the placeholder rooms and demo chairmen with the real ones.
-- Choose and provision hosting, DNS and TLS certificates.
-- Provide a hosted warehouse; until then the Analytics page works only where the pipeline runs.
 - Remove the sample issues (`purge-sample`) before real use.
 - Configure an SMTP service for email.
 

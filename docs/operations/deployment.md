@@ -23,7 +23,15 @@ Settings are production environment variables in the Vercel project (`vercel env
 | `CORS_ORIGINS`, `APP_PUBLIC_URL`, `NEXT_PUBLIC_API_BASE_URL` | the site address; change all three for a new domain |
 | `UPLOAD_MAX_BYTES`, `NEXT_PUBLIC_UPLOAD_MAX_MB` | 4 MB, together |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | 5 and 5, per function instance |
-| `WAREHOUSE_DATABASE_URL` | not set; the analytics pages are unavailable |
+| `WAREHOUSE_DATABASE_URL` | read-only login of the hosted warehouse on Neon (ADR-022) |
+
+Analytics shows the data of the last pipeline run. To refresh the live site, from the development machine:
+
+```bash
+docker compose --profile analytics run --rm analytics-hosted run
+```
+
+It needs `HOSTED_WAREHOUSE_ADMIN_URL` in `.env` (Vercel > Storage > `dwbi-warehouse`, the unpooled URL). No deployment is needed afterwards. A run sets both warehouse passwords from `.env`, so after changing `WAREHOUSE_READER_PASSWORD`, also update `WAREHOUSE_DATABASE_URL` in Vercel and deploy.
 
 Preview deployments have no environment variables, so their API does not start.
 

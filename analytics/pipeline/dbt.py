@@ -36,6 +36,7 @@ def _run(config: Config, args: list[str]) -> subprocess.CompletedProcess[str]:
         "WAREHOUSE_PORT": str(config.warehouse_port),
         "WAREHOUSE_DB": config.warehouse_db,
         "WAREHOUSE_ETL_PASSWORD": config.etl_password,
+        "WAREHOUSE_SSLMODE": config.warehouse_sslmode,
     }
     return subprocess.run(  # noqa: S603 (fixed program, no shell)
         [sys.executable, "-m", "dbt.cli.main", *args],

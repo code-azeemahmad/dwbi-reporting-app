@@ -29,6 +29,8 @@ Start each with `docker compose --profile analytics run --rm analytics`:
 | `query "SELECT count(*) FROM issues" --version 0` | SQL on the lakehouse, now or at an older version |
 | `docs` | Writes `dbt/target/static_index.html`: every table and the lineage graph |
 
+`analytics-hosted` in place of `analytics` does the same for the warehouse behind the live site (ADR-022). Both use the same lake, so do not run them at the same time.
+
 ## How the application reads it
 
 The Analytics page signs in as `warehouse_reader`. `compose.yaml` builds `WAREHOUSE_DATABASE_URL` from `WAREHOUSE_READER_PASSWORD`; without it, only that page is unavailable. After changing `dbt/models/mart`, update `backend/app/analytics/star_schema.py` and the test copy, `backend/tests/warehouse_schema.sql`.

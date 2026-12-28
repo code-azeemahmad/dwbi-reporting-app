@@ -57,7 +57,7 @@ Spark and Airflow were left out. They solve problems of size and scheduling that
 ## Limits
 
 - Data is as fresh as the last run. Runs are started by hand; there is no schedule.
-- The warehouse is on the development machine. A deployed application would need a hosted one.
+- There are two warehouses, one on the development machine and one on Neon for the live site (ADR-022). Each is refreshed by its own command.
 - Without partitioning or columnar storage in PostgreSQL, the design suits this volume, not billions of rows.
 
 ## Lineage

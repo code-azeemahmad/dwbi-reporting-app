@@ -8,5 +8,6 @@ facility_issues:
       dbname: "{{ env_var('WAREHOUSE_DB') }}"
       user: warehouse_etl
       password: "{{ env_var('WAREHOUSE_ETL_PASSWORD') }}"
+      sslmode: "{{ env_var('WAREHOUSE_SSLMODE', 'prefer') }}"
       schema: staging
       threads: 8

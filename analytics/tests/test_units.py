@@ -23,6 +23,24 @@ def test_app_urls_are_converted_for_libpq() -> None:
     assert libpq_url(url) == "postgresql://u.ref:p%40ss@host:5432/postgres?sslmode=require"
 
 
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [("?sslmode=require", "require"), ("?ssl=require", "require"), ("", "prefer")],
+)
+def test_the_warehouse_logins_use_the_admin_urls_encryption(
+    monkeypatch: pytest.MonkeyPatch, query: str, expected: str
+) -> None:
+    monkeypatch.setenv("SOURCE_DATABASE_URL", "postgresql://u:p@db/app")
+    monkeypatch.setenv("WAREHOUSE_ADMIN_URL", f"postgresql://u:p@warehouse.example.com/x{query}")
+    for name in ("WAREHOUSE_ETL_PASSWORD", "WAREHOUSE_READER_PASSWORD", "ANALYTICS_HASH_KEY"):
+        monkeypatch.setenv(name, "x" * 16)
+
+    config = Config.from_env()
+
+    assert config.warehouse_sslmode == expected
+    assert f"sslmode={expected}" in config.etl_dsn
+
+
 def test_pseudonyms_are_stable_and_depend_on_the_key() -> None:
     assert pseudonym("a", "key-1") == pseudonym("a", "key-1")
     assert len({pseudonym("a", "key-1"), pseudonym("b", "key-1"), pseudonym("a", "key-2")}) == 3

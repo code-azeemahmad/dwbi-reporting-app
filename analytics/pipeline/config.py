@@ -53,6 +53,7 @@ class Config:
     dbt_dir: Path
     dbt_target: Path  # compiled SQL and results
     delay_days: int = 7
+    warehouse_sslmode: str = "prefer"
 
     @property
     def etl_dsn(self) -> str:
@@ -62,6 +63,7 @@ class Config:
             dbname=self.warehouse_db,
             user=ETL_ROLE,
             password=self.etl_password,
+            sslmode=self.warehouse_sslmode,
         )
 
     @classmethod
@@ -83,4 +85,5 @@ class Config:
             dbt_dir=root / "dbt",
             dbt_target=root / "dbt" / "target",
             delay_days=int(os.environ.get("DELAY_THRESHOLD_DAYS") or 7),
+            warehouse_sslmode=dict(parse_qsl(admin.query)).get("sslmode", "prefer"),
         )

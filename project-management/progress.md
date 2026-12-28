@@ -259,9 +259,15 @@ The first deployment included `.env` in its private source upload, because the C
 
 Not verified: email sent from the live site, and the camera on a real phone. The local browser suite was not run.
 
+## Analytics on the live site (2026-12-29)
+
+Approved by the owner (ADR-022). A second warehouse on Neon's free plan, filled by the `analytics-hosted` service.
+
+Verification: 22 pipeline tests passed; ruff clean. Hosted run: 6,000 issues, 200 data tests passed. The website's login cannot write or read `raw` and `vault`, and sees no rows without a scope; connections without encryption are refused. On the live site: every analytics report answers for the administrator; the chairman gets their own department and is refused the other 14; the teacher is refused. After about seven idle minutes the first report took 3.2 s.
+
 ## Awaiting owner decision
 
-1. A hosted data warehouse, so the analytics pages work on the live site.
+1. Whether to refresh the hosted warehouse on a schedule; it is started by hand now.
 2. Repository name `dwbi-reporting-app` vs the documented product name.
 3. Optional: revoke `EXECUTE` on `public.rls_auto_enable()` (SQL above).
 

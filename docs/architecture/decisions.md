@@ -252,4 +252,13 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Database: the transaction pooler (port 6543), because each function instance holds connections and the session pooler allows few. `session.py` turns off prepared-statement reuse when it sees that port. Migrations still use the session pooler (port 5432).
 - Email: a function may be frozen once its request ends, so `FinishBackgroundWorkMiddleware` keeps the request open until queued email is sent. The browser has its response by then.
 - Uploads: the Hobby plan refuses request bodies over 4.5 MB, so files are limited to 4 MB there (`UPLOAD_MAX_BYTES` and `NEXT_PUBLIC_UPLOAD_MAX_MB`, which must match). The default stays 10 MB elsewhere. Uploading from the browser straight to Supabase Storage would lift the limit; not built.
-- Consequences: no analytics pages until there is a hosted warehouse. Nginx's extra per-address limit on sign-in is gone; the application's own limits remain.
+- Consequences: the analytics pages need a hosted warehouse (ADR-022). Nginx's extra per-address limit on sign-in is gone; the application's own limits remain.
+
+### ADR-022: Hosted warehouse on Neon
+- Status: Accepted (owner, 2026-12-28)
+- Context: the live site cannot reach the warehouse in the local PostgreSQL container (ADR-017).
+- Decision: a second warehouse on Neon's free plan, added through the Vercel Marketplace (`dwbi-warehouse`, Singapore, the closest region it offers to Mumbai). Not in Supabase, where our objects stay in `dwbi_project` (ADR-008).
+- The same pipeline fills it, from the same lake, through the `analytics-hosted` service. The local warehouse stays for development and the demo. Each has its own data, as old as its own last run.
+- The website gets only the read-only `warehouse_reader` login. The admin login is in the local `.env` and in the Vercel project's development environment, not in production.
+- Connections to it require encryption, taken from `sslmode` in the admin URL.
+- Consequences: a run is started by hand from a computer that has the lake and the CSV files. The pseudonymised data of ADR-017 is now stored with Neon.
