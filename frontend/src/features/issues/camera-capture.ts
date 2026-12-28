@@ -4,12 +4,18 @@
  * and no download links, because phones save those captures to the gallery.
  */
 
+import { UPLOAD_MAX_BYTES } from "@/lib/config";
+
 export const MAX_VIDEO_MS = 15_000;
 /** Anything shorter may hold no complete frame, so a quick release still records this much. */
 export const MIN_VIDEO_MS = 1_000;
-/** Stop early if a device ignores the bitrate; the server refuses files over 10 MB. */
-const MAX_VIDEO_BYTES = 9 * 1024 * 1024;
-const VIDEO_BITS_PER_SECOND = 2_500_000;
+/** Stop early if a device ignores the bitrate; the server refuses files over its limit. */
+const MAX_VIDEO_BYTES = UPLOAD_MAX_BYTES * 0.9;
+/** Low enough that a full-length video fits a small upload limit. */
+const VIDEO_BITS_PER_SECOND = Math.min(
+  2_500_000,
+  Math.floor((MAX_VIDEO_BYTES * 8 * 0.8) / (MAX_VIDEO_MS / 1000)),
+);
 const CHUNK_MS = 1_000;
 const JPEG_QUALITY = 0.85;
 

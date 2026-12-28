@@ -1,0 +1,25 @@
+# The Vercel CLI does not apply .gitignore here, so list what may be uploaded.
+/*
+!/vercel.json
+!/frontend
+!/backend
+
+.env
+.env.*
+node_modules
+.next
+__pycache__
+.pytest_cache
+.ruff_cache
+*.tsbuildinfo
+
+/frontend/e2e
+/frontend/cache
+/frontend/test-results
+/frontend/playwright-report
+
+/backend/tests
+/backend/scripts
+/backend/sample_sources
+# Tool settings only. With it present Vercel ignores requirements.txt and installs nothing.
+/backend/pyproject.toml

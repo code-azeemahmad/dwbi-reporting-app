@@ -3,8 +3,9 @@
 import asyncio
 import logging
 import time
+import uuid
 
-from sqlalchemy import event
+from sqlalchemy import event, make_url
 from sqlalchemy.exc import DisconnectionError
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
@@ -13,6 +14,21 @@ from app.core.config import Settings
 logger = logging.getLogger(__name__)
 
 _IDLE_SINCE = "idle_since"
+# Supabase's transaction pooler (Supavisor). It lends a server connection for one
+# transaction at a time, so nothing may be kept on a connection between transactions.
+TRANSACTION_POOLER_PORT = 6543
+
+
+def _pooler_args(database_url: str) -> dict[str, object]:
+    """Turn off statement reuse behind a transaction pooler, where it breaks queries."""
+    if make_url(database_url).port != TRANSACTION_POOLER_PORT:
+        return {}
+    return {
+        "statement_cache_size": 0,
+        "prepared_statement_cache_size": 0,
+        # Unique names: another client may have left a statement on the same connection.
+        "prepared_statement_name_func": lambda: f"__asyncpg_{uuid.uuid4()}__",
+    }
 
 
 def build_engine(settings: Settings) -> AsyncEngine:
@@ -31,6 +47,7 @@ def build_engine(settings: Settings) -> AsyncEngine:
         connect_args={
             "timeout": settings.db_connect_timeout_seconds,
             "command_timeout": settings.db_command_timeout_seconds,
+            **_pooler_args(settings.database_url),
         },
     )
     _ping_when_idle(engine, settings.db_ping_after_idle_seconds)

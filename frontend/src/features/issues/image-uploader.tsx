@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/api-client";
+import { UPLOAD_MAX_MB } from "@/lib/config";
 
 import { CameraDialog } from "./camera-dialog";
 import {
@@ -182,8 +183,8 @@ export function ImageUploader({
         saved on your phone.
       </p>
       <p className="text-xs text-muted-foreground">
-        JPEG, PNG or WebP · up to 10 MB each · at most {MAX_FILES} files per
-        issue · {items.length}/{maxFiles} added
+        JPEG, PNG or WebP · up to {UPLOAD_MAX_MB} MB each · at most {MAX_FILES}{" "}
+        files per issue · {items.length}/{maxFiles} added
       </p>
       <CameraDialog
         open={cameraOpen}

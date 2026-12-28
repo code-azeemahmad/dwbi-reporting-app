@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_DOCUMENT_BYTES, pdfProblem } from "./documents";
+import { UPLOAD_MAX_BYTES } from "@/lib/config";
+
+import { pdfProblem } from "./documents";
 
 const file = (name: string, type: string, size = 100) =>
   new File([new Uint8Array(size)], name, { type });
@@ -20,7 +22,7 @@ describe("pdfProblem", () => {
       /empty/,
     );
     expect(
-      pdfProblem(file("big.pdf", "application/pdf", MAX_DOCUMENT_BYTES + 1)),
+      pdfProblem(file("big.pdf", "application/pdf", UPLOAD_MAX_BYTES + 1)),
     ).toMatch(/10 MB/);
   });
 });

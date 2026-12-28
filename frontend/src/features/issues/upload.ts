@@ -4,6 +4,7 @@ import {
   refreshSession,
   type ApiErrorBody,
 } from "@/lib/api-client";
+import { UPLOAD_MAX_BYTES, UPLOAD_MAX_MB } from "@/lib/config";
 import type { UploadResult } from "@/types/api";
 
 export const ACCEPTED_IMAGE_TYPES = [
@@ -13,7 +14,6 @@ export const ACCEPTED_IMAGE_TYPES = [
 ] as const;
 /** Recorded by the in-app camera only; the file picker offers images. */
 export const CAPTURED_VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 /** Photos, videos and documents together, per issue. The API enforces it. */
 export const MAX_FILES = 3;
 
@@ -72,7 +72,8 @@ export function validateImageFile(file: File): string | null {
   if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
     return "Only JPEG, PNG and WebP images are allowed";
   }
-  if (file.size > MAX_IMAGE_BYTES) return "Images must be 10 MB or smaller";
+  if (file.size > UPLOAD_MAX_BYTES)
+    return `Images must be ${UPLOAD_MAX_MB} MB or smaller`;
   return null;
 }
 
@@ -82,6 +83,7 @@ export function validateCapture(file: File): string | null {
   if (!(CAPTURED_VIDEO_TYPES as readonly string[]).includes(file.type)) {
     return "This phone's video format is not supported";
   }
-  if (file.size > MAX_IMAGE_BYTES) return "Videos must be 10 MB or smaller";
+  if (file.size > UPLOAD_MAX_BYTES)
+    return `Videos must be ${UPLOAD_MAX_MB} MB or smaller`;
   return null;
 }

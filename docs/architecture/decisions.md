@@ -245,3 +245,11 @@ The project owner authorized autonomous implementation of all phases and asked t
   - Sign-in checks before and counts after the password check, so guesses sent at the same instant can exceed the limit once per window, by at most the number of database connections the backend has open. Closing that would add several database round trips to every sign-in.
 - Second tab: a refresh token used again within 10 seconds of its replacement, while the session is still live, gets a new access token and no refresh token. Later reuse still ends the session. Consequence: a stolen, just-replaced token is worth one access token (15 minutes at most, and it stops with the session).
 - Waiting uploads are counted again when the file is saved, with the user's row locked, so parallel uploads cannot exceed `UPLOAD_MAX_PENDING_PER_USER`.
+
+### ADR-021: Hosting on Vercel
+- Status: Accepted (owner, 2026-12-28). Replaces EC2 and Nginx as the running deployment; `compose.prod.yaml` stays as an alternative.
+- Decision: one Vercel project with two services (Vercel Services, a beta feature), set up in `vercel.json`. `/api/*` goes to FastAPI and everything else to Next.js, on one domain, so the sign-in cookies stay first-party. Functions run in Mumbai (`bom1`), next to the Supabase database.
+- Database: the transaction pooler (port 6543), because each function instance holds connections and the session pooler allows few. `session.py` turns off prepared-statement reuse when it sees that port. Migrations still use the session pooler (port 5432).
+- Email: a function may be frozen once its request ends, so `FinishBackgroundWorkMiddleware` keeps the request open until queued email is sent. The browser has its response by then.
+- Uploads: the Hobby plan refuses request bodies over 4.5 MB, so files are limited to 4 MB there (`UPLOAD_MAX_BYTES` and `NEXT_PUBLIC_UPLOAD_MAX_MB`, which must match). The default stays 10 MB elsewhere. Uploading from the browser straight to Supabase Storage would lift the limit; not built.
+- Consequences: no analytics pages until there is a hosted warehouse. Nginx's extra per-address limit on sign-in is gone; the application's own limits remain.

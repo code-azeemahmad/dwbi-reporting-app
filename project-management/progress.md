@@ -5,7 +5,7 @@
 - Phases 1–7: implemented and verified locally.
 - Phase 8: test suites and production artifacts done; Playwright suite written (not yet executed); deployment work outstanding.
 - AWS: none accessed or provisioned. Database and images are on Supabase (ADR-008); tests and E2E stay local.
-- Deployment: not performed. Git: initial commit `2dad222` pushed to `main` on GitHub (code-azeemahmad/dwbi-reporting-app, public) on 2026-12-07.
+- Deployment: live on Vercel since 2026-12-28 (ADR-021). Git: initial commit `2dad222` pushed to `main` on GitHub (code-azeemahmad/dwbi-reporting-app, public) on 2026-12-07.
 
 ## Verification evidence (latest run)
 
@@ -249,12 +249,22 @@ Verification: backend 592 passed; ruff and `alembic check` clean; the migration 
 
 Live database: with the owner's approval, backed up (row counts of all 20 tables compared), then migrated to `e81f4c6a2d95`. Existing rows unchanged.
 
+## Vercel deployment (2026-12-28)
+
+Requested by the owner (ADR-021). Live at https://dwbi-reporting-app.vercel.app.
+
+Verification: backend 597 passed; ruff clean. Vitest: 260 of 261 passed in the full run; one test hit its 5-second limit on the busy machine and passed when rerun. eslint, tsc and Prettier clean. On the live site: sign-in as teacher and administrator, issue pages, photo upload with preview and removal, the 4 MB limit, refusal of a foreign origin, and the recorded client address.
+
+The first deployment included `.env` in its private source upload, because the CLI does not apply `.gitignore`. It was not served publicly. The deployment was deleted and `.vercelignore` now lists what may be uploaded.
+
+Not verified: email sent from the live site, and the camera on a real phone. The local browser suite was not run.
+
 ## Awaiting owner decision
 
-1. AWS: S3 adapter/IAM, EC2, DNS, TLS, deployment.
+1. A hosted data warehouse, so the analytics pages work on the live site.
 2. Repository name `dwbi-reporting-app` vs the documented product name.
 3. Optional: revoke `EXECUTE` on `public.rls_auto_enable()` (SQL above).
 
 ## Next action
 
-All planned phases (1 to 15) are done except deployment, which awaits approval. Open for the owner: practise the demo, try the camera on real phones, enter the real chairmen and rooms, remove the sample data before real use, and configure SMTP if email is wanted.
+All planned phases (1 to 15) are done. Open for the owner: practise the demo, try the camera on real phones, enter the real chairmen and rooms, remove the sample data before real use, and configure SMTP if email is wanted.

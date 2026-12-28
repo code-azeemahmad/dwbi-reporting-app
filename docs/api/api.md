@@ -55,7 +55,7 @@ Analytics read the data warehouse, not the live tables (ADR-019). `meta` in each
 
 ### Image upload flow (ADR-005, ADR-P001)
 
-1. `POST /uploads` checks the file's magic bytes (JPEG, PNG, WebP, MP4 or WebM only), the size limit (10 MiB) and the per-user pending limit. It stores the file under a server-generated key and returns an `upload_id`.
+1. `POST /uploads` checks the file's magic bytes (JPEG, PNG, WebP, MP4 or WebM only), the size limit (10 MiB; 4 MiB on Vercel) and the per-user pending limit. It stores the file under a server-generated key and returns an `upload_id`.
 2. `POST /issues` (or `POST /issues/{id}/images`) with `upload_ids` attaches the uploads in the same transaction. An issue holds at most 3 files, counting photos, videos and PDF documents together; more are refused with `too_many_files`. `remaining_files` in the issue says how many still fit.
 3. Responses contain signed `url`s that expire after `SIGNED_URL_TTL_SECONDS`. Object keys and storage paths are never exposed.
 4. Unattached uploads older than `UPLOAD_PENDING_TTL_HOURS` are removed by `python -m app.cli cleanup-uploads`.

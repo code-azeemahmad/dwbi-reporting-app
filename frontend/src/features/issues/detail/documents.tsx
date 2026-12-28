@@ -13,6 +13,7 @@ import {
 } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { errorMessage, resolveAssetUrl } from "@/lib/api-client";
+import { UPLOAD_MAX_MB } from "@/lib/config";
 import { formatBytes, formatDateTime } from "@/lib/labels";
 import type { IssueDetail, IssueDocument } from "@/types/api";
 
@@ -55,7 +56,7 @@ export function Documents({ issue, canDelete }: DocumentsProps) {
   return (
     <SectionCard
       title="Supporting documents"
-      description={`Quotations or invoices as PDF, up to 10 MB each. An issue can have at most ${MAX_FILES} files, including photos and videos.`}
+      description={`Quotations or invoices as PDF, up to ${UPLOAD_MAX_MB} MB each. An issue can have at most ${MAX_FILES} files, including photos and videos.`}
       action={
         canAdd && (
           <>

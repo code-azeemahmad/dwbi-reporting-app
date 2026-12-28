@@ -285,6 +285,10 @@ Never commit `.env` files or real credentials. See the [security documentation](
 
 ## Deployment
 
+The application runs on Vercel at https://dwbi-reporting-app.vercel.app. See the [deployment guide](docs/operations/deployment.md) for releases and settings.
+
+To run it on your own server instead:
+
 [`compose.prod.yaml`](compose.prod.yaml) defines a production stack with Nginx and TLS in front of the frontend and backend. It uses Supabase for the database and file storage, and applies migrations before the API starts.
 
 1. Copy [`.env.production.example`](.env.production.example) to `.env.production` and fill in the values.
@@ -305,7 +309,7 @@ Never commit `.env` files or real credentials. See the [security documentation](
 
 ## Project status
 
-The features described above are implemented and covered by automated tests. The production stack has not been deployed yet.
+The features described above are implemented and covered by automated tests. It is deployed on Vercel, without the analytics pages, which need a hosted warehouse.
 
 Outstanding work:
 

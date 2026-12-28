@@ -47,7 +47,7 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Frontend Vitest unit tests (27 tests).
 - [x] Production artifacts: frontend `runner` stage (standalone), `compose.prod.yaml`, Nginx template, `.env.production.example`.
 - [x] Playwright E2E suite (`scripts/e2e.sh`).
-- [ ] **Needs approval:** EC2 provisioning, DNS/TLS certificates, deployment.
+- [x] Deployment on Vercel instead of EC2 (ADR-021, 2026-12-28).
 - [ ] **Needs approval:** S3 storage adapter + IAM (ADR-002 vs ADR-005).
 - [x] Shared rate-limit store before running more than one backend worker/host (ADR-020).
 

@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
+from app.core.background import FinishBackgroundWorkMiddleware
 from app.core.cache_headers import NoStoreMiddleware
 from app.core.config import Settings, get_settings
 from app.core.csrf import OriginCheckMiddleware
@@ -99,5 +100,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Lets the web app read the name of a downloaded file.
         expose_headers=["Content-Disposition"],
     )
+    app.add_middleware(FinishBackgroundWorkMiddleware, drain=drain_email)
     app.include_router(api_router, prefix=API_V1_PREFIX)
     return app
