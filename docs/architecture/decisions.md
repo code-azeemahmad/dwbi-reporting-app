@@ -262,3 +262,11 @@ The project owner authorized autonomous implementation of all phases and asked t
 - The website gets only the read-only `warehouse_reader` login. The admin login is in the local `.env` and in the Vercel project's development environment, not in production.
 - Connections to it require encryption, taken from `sslmode` in the admin URL.
 - Consequences: a run is started by hand from a computer that has the lake and the CSV files. The pseudonymised data of ADR-017 is now stored with Neon.
+
+### ADR-023: Nightly refresh with GitHub Actions
+- Status: Accepted (owner, 2026-12-29)
+- Decision: `.github/workflows/refresh-warehouse.yml` runs the unchanged pipeline against the hosted warehouse at 02:17 Pakistan time. It can also be started by hand. Vercel Functions were not used: the pipeline needs dbt and DuckDB and several minutes.
+- Each run starts with an empty lake, so it copies the whole status history instead of the new part. The history that matters is in the vault, in PostgreSQL. The lake's older versions exist only on the development machine.
+- The CSV files are written again from the sample issues in every run, which gives the same files. The run stops if there are none, because it would otherwise publish without repair costs. So purging the sample data also means changing this job.
+- The repository is public, and so are the logs. The job has no pull request trigger, may only read the repository, uses actions pinned to a commit, and hides hosts, user names and passwords.
+- Consequences: five secrets are stored in GitHub, among them the application's full database login. The pipeline only reads with it, but a read-only login would be safer; not built. GitHub starts scheduled jobs late at busy times, and stops them in a public repository after 60 days without activity.

@@ -267,9 +267,8 @@ Verification: 22 pipeline tests passed; ruff clean. Hosted run: 6,000 issues, 20
 
 ## Awaiting owner decision
 
-1. Whether to refresh the hosted warehouse on a schedule; it is started by hand now.
-2. Repository name `dwbi-reporting-app` vs the documented product name.
-3. Optional: revoke `EXECUTE` on `public.rls_auto_enable()` (SQL above).
+1. Repository name `dwbi-reporting-app` vs the documented product name.
+2. Optional: revoke `EXECUTE` on `public.rls_auto_enable()` (SQL above).
 
 ## Next action
 

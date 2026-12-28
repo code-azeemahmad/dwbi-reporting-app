@@ -315,7 +315,6 @@ The features described above are implemented and covered by automated tests. It 
 Outstanding work:
 
 - Replace the placeholder rooms and demo chairmen with the real ones.
-- Remove the sample issues (`purge-sample`) before real use.
 - Configure an SMTP service for email.
 
 The [progress log](project-management/progress.md) and [changelog](project-management/changelog.md) have the history.

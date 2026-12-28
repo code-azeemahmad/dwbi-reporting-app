@@ -1,0 +1,79 @@
+# Refreshes the hosted warehouse behind the live site every night (ADR-023).
+# The repository is public, and so are these logs. Never add a pull_request trigger here:
+# the job holds database logins.
+name: Refresh warehouse
+
+on:
+  schedule:
+    - cron: "17 21 * * *" # 02:17 in Pakistan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-warehouse
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+      WAREHOUSE_ADMIN_URL: ${{ secrets.WAREHOUSE_ADMIN_URL }}
+      CSV_SOURCES_ROOT: ${{ github.workspace }}/csv-sources
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            analytics/requirements.txt
+
+      # GitHub hides the secrets themselves, but not a host or user name inside them, which
+      # a connection error would print.
+      - name: Hide connection details in the logs
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import unquote, urlsplit
+
+          for name in ("SOURCE_DATABASE_URL", "WAREHOUSE_ADMIN_URL"):
+              url = urlsplit(os.environ[name])
+              for part in (url.hostname, url.username, url.password):
+                  if not part:
+                      raise SystemExit(f"{name} is missing or incomplete")
+                  print(f"::add-mask::{part}")
+                  print(f"::add-mask::{unquote(part)}")
+          PY
+
+      - name: Install
+        run: |
+          python -m venv .venv-backend && .venv-backend/bin/pip install -q -r backend/requirements.txt &
+          python -m venv .venv-analytics && .venv-analytics/bin/pip install -q -r analytics/requirements.txt
+          wait %1
+
+      # Derived from the sample issues, so they are the same every night. Without them the
+      # run would succeed and publish no repair costs, so stop if one is missing.
+      - name: Write the sample CSV files
+        working-directory: backend
+        run: |
+          mkdir -p "$CSV_SOURCES_ROOT"
+          export DATABASE_URL="$SOURCE_DATABASE_URL" JWT_SECRET="$(openssl rand -hex 32)"
+          ../.venv-backend/bin/python -m app.cli export-sample-sources --out "$CSV_SOURCES_ROOT" >/dev/null
+          test -s "$CSV_SOURCES_ROOT/work_orders.csv"
+          ls "$CSV_SOURCES_ROOT"/room_register_*.csv >/dev/null
+
+      - name: Run the pipeline
+        working-directory: analytics
+        env:
+          WAREHOUSE_ETL_PASSWORD: ${{ secrets.WAREHOUSE_ETL_PASSWORD }}
+          WAREHOUSE_READER_PASSWORD: ${{ secrets.WAREHOUSE_READER_PASSWORD }}
+          ANALYTICS_HASH_KEY: ${{ secrets.ANALYTICS_HASH_KEY }}
+        run: ../.venv-analytics/bin/python -m pipeline run

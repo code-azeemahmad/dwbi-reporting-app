@@ -94,4 +94,4 @@ The patterns come from the generator (see [README](README.md#the-data-is-made-up
 
 ### What would you improve?
 
-A schedule for the runs, alerts when a run fails, and incremental loading of the remaining tables once they grow.
+Incremental loading of the remaining tables once they grow.

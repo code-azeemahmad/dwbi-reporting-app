@@ -25,7 +25,15 @@ Settings are production environment variables in the Vercel project (`vercel env
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | 5 and 5, per function instance |
 | `WAREHOUSE_DATABASE_URL` | read-only login of the hosted warehouse on Neon (ADR-022) |
 
-Analytics shows the data of the last pipeline run. To refresh the live site, from the development machine:
+Analytics shows the data of the last pipeline run. GitHub Actions runs it every night at about 02:17 Pakistan time (ADR-023). To refresh sooner, use **Run workflow** under Actions > Refresh warehouse, or:
+
+```bash
+gh workflow run refresh-warehouse.yml
+```
+
+If a run fails, the site keeps the last good data and GitHub emails the owner. Its secrets are `SOURCE_DATABASE_URL`, `WAREHOUSE_ADMIN_URL`, `WAREHOUSE_ETL_PASSWORD`, `WAREHOUSE_READER_PASSWORD` and `ANALYTICS_HASH_KEY`. They are copies of the values in `.env` (`DATABASE_URL` and `HOSTED_WAREHOUSE_ADMIN_URL` for the first two): change both together.
+
+From the development machine, the same run is:
 
 ```bash
 docker compose --profile analytics run --rm analytics-hosted run
