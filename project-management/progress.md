@@ -251,7 +251,7 @@ Live database: with the owner's approval, backed up (row counts of all 20 tables
 
 ## Vercel deployment (2026-12-28)
 
-Requested by the owner (ADR-021). Live at https://dwbi-reporting-app.vercel.app.
+Requested by the owner (ADR-021). Live on Vercel.
 
 Verification: backend 597 passed; ruff clean. Vitest: 260 of 261 passed in the full run; one test hit its 5-second limit on the busy machine and passed when rerun. eslint, tsc and Prettier clean. On the live site: sign-in as teacher and administrator, issue pages, photo upload with preview and removal, the 4 MB limit, refusal of a foreign origin, and the recorded client address.
 
