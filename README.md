@@ -1,17 +1,20 @@
 # University Facility & Classroom Issue Management System
 
-A web application for reporting, reviewing and resolving facility problems across a university's departments.
+A web application for reporting, reviewing and resolving facility problems across a university's departments, with a data warehouse and business intelligence platform built on its data.
 
-Teachers report an issue with photographs. Their department's chairman reviews it, approves it and sees the repair through, and the teacher can follow it until it is closed. Every status change is recorded with who made it, when and why.
+- **The application:** teachers report issues with photographs. Their department's chairman reviews each one, approves it and sees the repair through, and the teacher can follow it until it is closed. Every status change is recorded with who made it, when and why.
+- **The analytics platform:** a tested pipeline moves the data through a data lake, a lakehouse, a data vault and a star schema. Dashboards, a self-service explorer and a monthly report inside the application read the result.
 
-For a data warehousing and business intelligence course, the project also includes a complete analytics side: a data lake, lakehouse, data vault and star schema, and dashboards and a self-service explorer built into the application.
-
-The seed data covers 15 departments. Departments, buildings, floors, rooms and issue categories are all configured in the application rather than in code.
+The project was built for a data warehousing and business intelligence course. It runs on Vercel, and its warehouse is refreshed every night. The seed data covers 15 departments. Departments, buildings, floors, rooms and issue categories are configured in the application, not in code.
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1)
+![dbt 1.12](https://img.shields.io/badge/dbt-1.12-FF694B)
+![Delta Lake](https://img.shields.io/badge/Delta_Lake-lakehouse-00ADD4)
+![DuckDB 2](https://img.shields.io/badge/DuckDB-2-FFF000)
+![Deployed on Vercel](https://img.shields.io/badge/Deployed_on-Vercel-black)
 
 ## Contents
 
@@ -19,7 +22,8 @@ The seed data covers 15 departments. Departments, buildings, floors, rooms and i
 - [Roles](#roles)
 - [Issue lifecycle](#issue-lifecycle)
 - [Architecture](#architecture)
-- [Data warehouse and analytics](#data-warehouse-and-analytics)
+- [Data warehouse](#data-warehouse)
+- [Business intelligence](#business-intelligence)
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
 - [Testing](#testing)
@@ -37,7 +41,7 @@ The seed data covers 15 departments. Departments, buildings, floors, rooms and i
 - **Urgent issues:** the chairman is emailed about financial requests and critical issues. Financial requests can carry cost details and PDF supporting documents.
 - **Discussion:** comments are either visible to the reporter or private notes for the chairman and administrators.
 - **Dashboards:** role-specific views of status, priority, category, room, six-month trend, delayed issues and average resolution time. Every chart also has a table view.
-- **Analytics:** department analytics for each chairman and university analytics for the administrator, read from the data warehouse: trends, room and problem heatmaps, repair costs, a self-service explorer (drill-down, pivot, cross-filtering) and a printable monthly report.
+- **Analytics:** dashboards, a self-service explorer and a printable monthly report, read from the data warehouse. See [Business intelligence](#business-intelligence).
 - **Notifications:** in-app for workflow events, with optional email over SMTP.
 - **Accounts:** teacher sign-up with a verified staff email and a searchable department list, password reset, and a page to review and end active sessions.
 - **Administration:** departments, buildings, floors, rooms, categories, users and roles.
@@ -79,46 +83,92 @@ Rejecting, marking as duplicate and reopening require a reason. The backend chec
 
 ## Architecture
 
-The system is a modular monolith: one Next.js frontend, one FastAPI backend and one PostgreSQL database.
+The application is a modular monolith: one Next.js frontend, one FastAPI backend and one PostgreSQL database. The data pipeline is a separate program that only reads from that database and writes to a warehouse of its own.
 
 ```mermaid
 flowchart LR
     Browser["Browser<br/>Next.js UI"] -->|"REST /api/v1<br/>HttpOnly cookies"| API["FastAPI backend"]
-    API --> DB[("PostgreSQL")]
+    API --> DB[("Application database<br/>PostgreSQL")]
     API --> Storage[("Private object storage<br/>local or Supabase")]
     API -.->|optional| SMTP["SMTP server"]
     Browser -->|"short-lived signed URLs"| Storage
+    DB -->|"read-only"| Pipeline["Data pipeline<br/>DuckDB, Delta Lake, dbt"]
+    Pipeline --> WH[("Data warehouse<br/>PostgreSQL")]
+    WH -->|"read-only login"| API
 ```
 
-With local storage, the backend itself serves the signed URLs.
+With local storage, the backend itself serves the signed URLs. If the warehouse is unavailable, only the Analytics page is affected.
 
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui-style components |
 | Forms and data | React Hook Form, Zod, TanStack Query, Recharts |
 | Backend | Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2 (async), Alembic |
-| Database | PostgreSQL 17 locally, or Supabase PostgreSQL |
+| Application database | PostgreSQL 17 locally, or Supabase PostgreSQL |
 | File storage | Local filesystem, or a private Supabase Storage bucket |
-| Data warehouse | Delta Lake, DuckDB, dbt, PostgreSQL |
-| Testing | pytest, Vitest, Playwright |
-| Packaging | Docker, Docker Compose, Nginx |
+| Data pipeline | Parquet, Delta Lake, DuckDB, dbt |
+| Data warehouse | PostgreSQL 17 locally, Neon PostgreSQL for the live site |
+| Testing | pytest, Vitest, Playwright, dbt tests |
+| Hosting and automation | Vercel, GitHub Actions; Docker Compose and Nginx for self-hosting |
 
-## Data warehouse and analytics
+## Data warehouse
+
+The application's database mostly describes the present. The warehouse adds history and combines three sources: the application, a room register and repair work orders (both CSV files).
 
 ```mermaid
 flowchart LR
-    S["Application database<br/>Room register (CSV)<br/>Work orders (CSV)"] --> B["Data lake<br/>raw files"]
-    B --> L["Lakehouse<br/>Delta tables"]
+    S["Application database<br/>Room register (CSV)<br/>Work orders (CSV)"] --> B["Bronze: data lake<br/>raw files"]
+    B --> L["Silver: lakehouse<br/>Delta tables"]
     L --> V["Data vault<br/>full history"]
     V --> M["Star schema<br/>4 facts, 9 dimensions"]
-    M --> A["Dashboards, explorer,<br/>monthly report"]
+    M --> T{"200 data<br/>tests"}
+    T -->|pass| P["Published<br/>to the dashboards"]
+    T -->|fail| K["Last good data<br/>stays online"]
 ```
 
-One command refreshes every layer, tests the result and publishes it only when all tests pass. Chairmen see their own department and the administrator sees the university; the API and the warehouse's row-level security both enforce this.
+### Layers
 
-Start with the [overview](docs/analytics/README.md). It leads to the diagrams, the bus matrix, the data dictionary, the [reasons for each concept](docs/analytics/concepts.md) and a [ten-minute demo script](docs/analytics/demo-script.md). The issues shown in the analytics are generated sample data.
+| Layer | Its job | Built with |
+|---|---|---|
+| Data lake (bronze) | Keeps a copy of the extracted data for every run | Parquet and CSV files |
+| Lakehouse (silver) | Checks types and rules, removes duplicates, keeps older versions (time travel) | Delta Lake, DuckDB |
+| Data vault | Joins the sources in hubs, links and satellites, and never overwrites a change | dbt, PostgreSQL |
+| Star schema (mart) | Makes questions short and fast | dbt, PostgreSQL |
 
-To set it up after the steps below, see [analytics/README.md](analytics/README.md). The rest of the application works without it.
+### Fact tables
+
+The facts share conformed dimensions for date, department, room and category, following a Kimball [bus matrix](docs/analytics/bus-matrix.md).
+
+| Fact table | Type | One row is |
+|---|---|---|
+| `fct_issue_lifecycle` | Accumulating snapshot | One issue, updated as it moves on |
+| `fct_status_transition` | Transaction | One status change |
+| `fct_open_issue_daily` | Periodic snapshot | One open issue at the end of one day |
+| `fct_work_order` | Transaction | One repair job |
+
+### Concepts implemented
+
+- **Dimensional modelling:** surrogate keys, type 1 and type 2 slowly changing dimensions, and role-playing, junk, degenerate and conformed dimensions.
+- **Data vault:** effectivity satellites, a point-in-time table and a business vault.
+- **Safe loading:** runs can be repeated without duplicates. The status history is loaded incrementally when the lake is kept between runs.
+- **Data quality:** bad rows in the CSV files are set aside with a reason. A new star schema replaces the old one in a single transaction, and only after every data test passes.
+- **Privacy:** only listed columns are read. Names, email addresses and free text never enter the warehouse, and reporters appear as keyed hashes.
+
+The [concepts guide](docs/analytics/concepts.md) explains why each part is there.
+
+## Business intelligence
+
+The BI layer is part of the application, so users sign in once and the same access rules apply. Every measure and dimension is defined once, in a [semantic model](backend/app/analytics/semantic_model.py), so each page shows the same value for the same measure.
+
+- **Dashboards:** overview, classrooms, problems, performance and repair costs, with trends, heatmaps, filters and CSV export. The administrator can also compare departments and see the state of the data pipeline.
+- **Explorer:** self-service OLAP with slice, dice, drill-down, roll-up, pivot and cross-filtering. A view can be shared by its link, and the administrator can see the SQL behind an answer.
+- **Monthly report:** a printable comparison of a month with the one before, for a department or the whole university.
+- **Correct totals:** measures from different facts are combined by drill-across. Averages and percentages are calculated again for each total, and the explorer refuses splits that have no meaning.
+
+Chairmen see their own department and the administrator sees the university. Teachers have no access to analytics. The API checks this, and row-level security in the warehouse checks it again.
+
+> [!NOTE]
+> The issues, room register and work orders shown in the analytics are generated sample data (about 6,000 issues over 18 months). They say nothing about a real university.
 
 ## Getting started
 
@@ -164,6 +214,34 @@ To set it up after the steps below, see [analytics/README.md](analytics/README.m
 | API | http://localhost:8000/api/v1 |
 | Interactive API docs | http://localhost:8000/docs |
 
+### Set up the data warehouse
+
+This is optional. Without it, only the Analytics page is unavailable. The steps assume the application is running and seeded.
+
+1. In `.env`, set `WAREHOUSE_ETL_PASSWORD`, `WAREHOUSE_READER_PASSWORD` and `ANALYTICS_HASH_KEY`, each at least 16 characters. Then apply the change.
+
+   ```bash
+   docker compose up -d
+   ```
+
+2. Add the sample issues and write the two CSV sources that go with them. The issues go into whichever database the backend uses.
+
+   ```bash
+   docker compose exec backend python -m app.cli seed-sample
+   docker compose exec backend python -m app.cli export-sample-sources
+   ```
+
+3. Build the pipeline image and run the pipeline.
+
+   ```bash
+   docker compose --profile analytics build analytics
+   docker compose --profile analytics run --rm analytics run
+   ```
+
+4. Sign in as a chairman or the administrator and open **Analytics**.
+
+The [pipeline guide](analytics/README.md) covers the other commands, such as run history, queries on older lakehouse versions and the lineage graph.
+
 ### Demo accounts
 
 All demo accounts use the password you set in `SEED_DEMO_PASSWORD`; replace them with real accounts before real use. The seed command refuses to create them in production.
@@ -179,15 +257,13 @@ To sign in as system administrator, use your `SEED_ADMIN_EMAIL` and `SEED_ADMIN_
 ### Common commands
 
 ```bash
-docker compose logs -f backend                                # follow the API logs
-docker compose exec backend alembic upgrade head              # apply migrations
-docker compose exec backend python -m app.cli cleanup-uploads # delete expired, unattached uploads
-docker compose exec backend python -m app.cli seed-sample           # add 6,000 made-up issues (ADR-018)
-docker compose exec backend python -m app.cli export-sample-sources # write the CSV files that go with them
-docker compose exec backend python -m app.cli purge-sample          # remove the made-up issues again
-docker compose --profile analytics run --rm analytics run           # refresh the data warehouse (analytics/README.md)
-docker compose --profile analytics run --rm analytics-hosted run    # refresh the one behind the live site
-docker compose down                                           # stop the stack and keep its data
+docker compose logs -f backend                                 # follow the API logs
+docker compose exec backend alembic upgrade head               # apply migrations
+docker compose exec backend python -m app.cli cleanup-uploads  # delete expired, unattached uploads
+docker compose exec backend python -m app.cli purge-sample     # remove the sample issues
+docker compose --profile analytics run --rm analytics run      # refresh the local data warehouse
+docker compose --profile analytics run --rm analytics status   # show the last pipeline runs
+docker compose down                                            # stop the stack and keep its data
 ```
 
 `docker compose down -v` also deletes the local database and all locally stored files.
@@ -203,7 +279,9 @@ Settings come from environment variables. [`.env.example`](.env.example) lists t
 | `DATABASE_URL` | No | Use an external database such as Supabase instead of the local one |
 | `CORS_ORIGINS` | No | Browser origins allowed to call the API |
 | `NEXT_PUBLIC_API_BASE_URL` | No | API address as seen by the browser |
-| `WAREHOUSE_READER_PASSWORD` | No | Lets the Analytics page read the data warehouse; without it only that page is unavailable |
+| `WAREHOUSE_ETL_PASSWORD`, `WAREHOUSE_READER_PASSWORD` | For analytics | Warehouse logins of the pipeline and of the API |
+| `ANALYTICS_HASH_KEY` | For analytics | Turns reporters into pseudonyms; changing it makes every reporter look new |
+| `HOSTED_WAREHOUSE_ADMIN_URL` | No | Admin login of a hosted warehouse, for the `analytics-hosted` service |
 | `STORAGE_BACKEND` | No | `local` (default) or `supabase` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET` | With `supabase` storage | Supabase Storage connection; the secret key must stay on the server |
 | `SMTP_*` | No | Outgoing email; disabled while `SMTP_HOST` is empty |
@@ -229,6 +307,14 @@ npm ci
 npm run typecheck && npm run lint && npm test && npm run build
 ```
 
+Pipeline tests, which create and drop their own databases on the local server:
+
+```bash
+docker compose --profile analytics run --rm --entrypoint pytest analytics -q
+```
+
+Every pipeline run also performs its 200 data tests before publishing.
+
 Browser tests, run from the repository root. They build an isolated stack on ports 3001 and 8001 and download the Playwright image (about 2 GB) on first use:
 
 ```bash
@@ -247,7 +333,11 @@ The smoke test creates an issue in whichever database the running stack uses, so
 
 ```text
 .
-├── analytics/                Data pipeline: lake, lakehouse, data vault, star schema
+├── .github/workflows/        Nightly warehouse refresh
+├── analytics/
+│   ├── dbt/                  Data vault and star schema models, data tests
+│   ├── pipeline/             Extraction, lake, lakehouse, loading, publishing
+│   └── tests/                Pipeline tests
 ├── backend/
 │   ├── alembic/              Database migrations
 │   ├── app/
@@ -271,7 +361,8 @@ The smoke test creates an issue in whichever database the running stack uses, so
 ├── project-management/       Roadmap, tasks, progress and changelog
 ├── scripts/                  End-to-end test runner
 ├── compose.yaml              Local development stack
-└── compose.prod.yaml         Production stack
+├── compose.prod.yaml         Self-hosted production stack
+└── vercel.json               Vercel services, routing and headers
 ```
 
 ## Security
@@ -281,14 +372,36 @@ The smoke test creates an issue in whichever database the running stack uses, so
 - State-changing requests are checked against the allowed origins, and sign-in and email code requests are rate limited.
 - Uploads are validated by file signature and size, and stored under server-generated names. Files are served only through short-lived signed URLs.
 - Database tables have row-level security that denies direct access from Supabase client roles.
+- The API reads the warehouse with a read-only login. Row-level security returns no rows until the API sets the scope of the request.
 
 Never commit `.env` files or real credentials. See the [security documentation](docs/security/security.md) for details.
 
 ## Deployment
 
-The application runs on Vercel at https://dwbi-reporting-app.vercel.app. See the [deployment guide](docs/operations/deployment.md) for releases and settings.
+### Vercel
 
-To run it on your own server instead:
+The live application is one Vercel project with two services on one domain, defined in [`vercel.json`](vercel.json).
+
+```mermaid
+flowchart LR
+    User["Browser"] --> V{"Vercel"}
+    V -->|"/api/*"| BE["FastAPI service"]
+    V -->|"everything else"| FE["Next.js service"]
+    BE --> SB[("Supabase<br/>database and files")]
+    BE -->|"read-only"| N[("Neon<br/>data warehouse")]
+    GH["GitHub Actions<br/>nightly pipeline"] --> N
+    SB -->|"read-only"| GH
+```
+
+- **Same origin:** the frontend and the API share a domain, so the sign-in cookies stay first-party.
+- **Region:** functions run in Mumbai, close to the application database.
+- **Releases:** apply any new migration, then run `vercel deploy --prod`. Pushing to GitHub does not deploy, and Vercel does not run migrations.
+- **Uploads:** files are limited to 4 MB on Vercel because of its request size limit. The default elsewhere is 10 MB.
+- **Nightly refresh:** a [GitHub Actions workflow](.github/workflows/refresh-warehouse.yml) is scheduled for about 02:17 Pakistan time and can also be started by hand. If a run fails, the site keeps the last good data. Each of these runs starts with an empty lake; the lasting history is in the data vault.
+
+The [deployment guide](docs/operations/deployment.md) covers settings, checks and rollback.
+
+### Your own server
 
 [`compose.prod.yaml`](compose.prod.yaml) defines a production stack with Nginx and TLS in front of the frontend and backend. It uses Supabase for the database and file storage, and applies migrations before the API starts.
 
@@ -310,12 +423,13 @@ To run it on your own server instead:
 
 ## Project status
 
-The features described above are implemented and covered by automated tests. It is deployed on Vercel, with a hosted data warehouse on Neon.
+All planned features are implemented and covered by automated tests. The application is deployed on Vercel, with a hosted warehouse on Neon.
 
 Outstanding work:
 
 - Replace the placeholder rooms and demo chairmen with the real ones.
 - Configure an SMTP service for email.
+- Try the in-app camera on real Android and iPhone devices.
 
 The [progress log](project-management/progress.md) and [changelog](project-management/changelog.md) have the history.
 
@@ -325,7 +439,9 @@ The [progress log](project-management/progress.md) and [changelog](project-manag
 |---|---|
 | Product requirements | [PRD](docs/product/PRD.md), [functional requirements](docs/product/requirements.md) |
 | Architecture | [Overview](docs/architecture/architecture.md), [technology stack](docs/architecture/tech-stack.md), [decisions](docs/architecture/decisions.md) |
-| Data warehouse | [Overview](docs/analytics/README.md), [demo script](docs/analytics/demo-script.md), [pipeline](analytics/README.md) |
+| Data warehouse | [Overview](docs/analytics/README.md), [architecture](docs/analytics/architecture.md), [data vault](docs/analytics/data-vault.md), [star schema](docs/analytics/star-schema.md), [bus matrix](docs/analytics/bus-matrix.md) |
+| Data reference | [Source to target](docs/analytics/source-to-target.md), [data dictionary](docs/analytics/data-dictionary.md) |
+| Analytics guides | [Concepts](docs/analytics/concepts.md), [demo script](docs/analytics/demo-script.md), [pipeline](analytics/README.md) |
 | API | [API reference](docs/api/api.md) |
 | Database | [Data model](docs/data/database.md) |
 | Backend and frontend | [Backend](docs/backend/backend.md), [frontend](docs/frontend/frontend.md), [design system](docs/frontend/design.md) |
