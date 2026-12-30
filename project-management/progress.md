@@ -277,7 +277,7 @@ Not verified yet: the first run started by the schedule itself.
 
 Requested by the owner. The site is now at https://facultyissues.vercel.app; the old address redirects to it permanently (308). `CORS_ORIGINS`, `APP_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` were changed in Vercel and the live release was rebuilt with the same code.
 
-Verification on the live site: health check ok, the login page loads and its scripts call the new address, the API accepts requests from the new origin and refuses the old one and a foreign one, and the redirect keeps the path. Not checked: a complete sign-in. Users have to sign in again once, because cookies belong to an address.
+Verification on the live site: health check ok, the login page loads and its scripts call the new address, the API accepts requests from the new origin and refuses the old one and a foreign one, and the redirect keeps the path. A read-only browser check then passed as administrator, chairman and teacher: sign-in, every analytics page the role has, filters, drill-down to rooms, and sign-out; the teacher is refused analytics (403). Users have to sign in again once, because cookies belong to an address.
 
 ## Awaiting owner decision
 
