@@ -273,6 +273,12 @@ Verification: the workflow was started by hand and succeeded in 3 min 12 s with 
 
 Not verified yet: the first run started by the schedule itself.
 
+## New site address (2026-12-30)
+
+Requested by the owner. The site is now at https://facultyissues.vercel.app; the old address redirects to it permanently (308). `CORS_ORIGINS`, `APP_PUBLIC_URL` and `NEXT_PUBLIC_API_BASE_URL` were changed in Vercel and the live release was rebuilt with the same code.
+
+Verification on the live site: health check ok, the login page loads and its scripts call the new address, the API accepts requests from the new origin and refuses the old one and a foreign one, and the redirect keeps the path. Not checked: a complete sign-in. Users have to sign in again once, because cookies belong to an address.
+
 ## Awaiting owner decision
 
 1. Repository name `dwbi-reporting-app` vs the documented product name.

@@ -2,7 +2,7 @@
 
 ## Vercel (live since 2026-12-28)
 
-Project `dwbi-reporting-app`; the address is in the Vercel dashboard. The reasons are in ADR-021.
+Address: https://facultyissues.vercel.app. Project `dwbi-reporting-app`; the reasons are in ADR-021. The first address, `dwbi-reporting-app.vercel.app`, redirects to it permanently (308).
 
 It uses the same Supabase database and storage bucket as local development with `DATABASE_URL` set: changes made in one appear in the other.
 

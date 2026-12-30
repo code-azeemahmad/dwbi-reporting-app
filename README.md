@@ -2,6 +2,8 @@
 
 A web application for reporting, reviewing and resolving facility problems across a university's departments, with a data warehouse and business intelligence platform built on its data.
 
+**Live website: [facultyissues.vercel.app](https://facultyissues.vercel.app)**
+
 - **The application:** teachers report issues with photographs. Their department's chairman reviews each one, approves it and sees the repair through, and the teacher can follow it until it is closed. Every status change is recorded with who made it, when and why.
 - **The analytics platform:** a tested pipeline moves the data through a data lake, a lakehouse, a data vault and a star schema. Dashboards, a self-service explorer and a monthly report inside the application read the result.
 
@@ -380,7 +382,7 @@ Never commit `.env` files or real credentials. See the [security documentation](
 
 ### Vercel
 
-The live application is one Vercel project with two services on one domain, defined in [`vercel.json`](vercel.json).
+The live application, at [facultyissues.vercel.app](https://facultyissues.vercel.app), is one Vercel project with two services on one domain, defined in [`vercel.json`](vercel.json).
 
 ```mermaid
 flowchart LR
@@ -423,7 +425,7 @@ The [deployment guide](docs/operations/deployment.md) covers settings, checks an
 
 ## Project status
 
-All planned features are implemented and covered by automated tests. The application is deployed on Vercel, with a hosted warehouse on Neon.
+All planned features are implemented and covered by automated tests. The application is live at [facultyissues.vercel.app](https://facultyissues.vercel.app), with a hosted warehouse on Neon.
 
 Outstanding work:
 
