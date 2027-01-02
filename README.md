@@ -425,7 +425,7 @@ flowchart LR
 
 - **Same origin:** the frontend and the API share a domain, so the sign-in cookies stay first-party.
 - **Region:** functions run in Mumbai, close to the application database.
-- **Releases:** apply any new migration, then run `vercel deploy --prod`. Pushing to GitHub does not deploy, and Vercel does not run migrations.
+- **Releases:** every push to `main` is published by Vercel. It does not run migrations, so apply a new migration before pushing it.
 - **Uploads:** files are limited to 4 MB on Vercel because of its request size limit. The default elsewhere is 10 MB.
 - **Nightly refresh:** a [GitHub Actions workflow](.github/workflows/refresh-warehouse.yml) is scheduled for about 02:17 Pakistan time and can also be started by hand. If a run fails, the site keeps the last good data. Each of these runs starts with an empty lake; the lasting history is in the data vault.
 

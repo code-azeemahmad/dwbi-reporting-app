@@ -1,8 +1,29 @@
 # Project Progress
 
+## Phases 16 to 18 on the live site (2027-01-02)
+
+| Step | Result |
+|---|---|
+| Backup of the live database | 22 tables; restored completely in a throwaway container, where the migration was tried first |
+| Migration `f2b7c5d81e34` | Applied. 6,002 issues, 79 users and 34,591 history rows before and after; `alembic check` is clean |
+| Settings in Vercel | `AI_PROVIDER` and `GEMINI_API_KEY` added |
+| Check with the demo accounts | Issue list and issue page work; a teacher cannot ask for figures (403) and can describe a report |
+
+**The new code was live before its migration**, from about 06:53 to 11:17. Vercel publishes every push to `main`, while our documentation said that a push does not deploy. The request logs of those hours show no server errors. The documentation is corrected: a migration comes before the push.
+
+The live check also found these, now fixed with tests:
+
+- "What is the total number of classrooms?" gave the number of all rooms in a department without classrooms. It now answers "There are no classrooms."
+- "Trouble" was not understood as another word for a problem.
+- One "busy" answer from Google made a report fall back to the teacher's own words. The request is now tried twice.
+
+All backend tests after these changes: 1,048 passed.
+
+There is no maintenance officer on the live site yet, so chairmen cannot send issues to one. They can start work without one.
+
 ## Phase 18: spoken reports (2027-01-02)
 
-Built and verified locally; not on the live site yet (goes together with Phases 16 and 17). Speaking was tested with a stand-in for the browser's speech recognition; a real microphone still has to be tried.
+Speaking was tested with a stand-in for the browser's speech recognition; a real microphone still has to be tried.
 
 | Check | Result |
 |---|---|
@@ -18,8 +39,6 @@ The code review found that danger words in Roman Urdu did not count, that "Main 
 
 
 ## Phase 17: AI business intelligence (2027-01-02)
-
-Built and verified locally; not on the live site yet (needs the Gemini key in Vercel and a deployment).
 
 | Check | Result |
 |---|---|
@@ -39,8 +58,6 @@ When the computer is short of memory, loading the model takes about 50 s and a f
 The reviews found nine kinds of question that got a confident wrong answer, such as "not critical" counting the critical issues. They are now answered correctly or refused with a reason, each with a test. The security review found no way to other departments' data and nothing critical or high; its findings are fixed.
 
 ## Phase 16: maintenance officer (2027-01-02)
-
-Built and verified locally; not on the live site yet (needs a backup, migration `f2b7c5d81e34`, a deployment and an officer account).
 
 | Check | Result |
 |---|---|

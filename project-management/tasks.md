@@ -105,15 +105,16 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Issue page, officer's dashboard and job list.
 - [x] Warehouse: time with the officer counts as waiting to start.
 - [x] Code and security reviews; their findings are fixed and tested.
-- [ ] Live database: backup and migration `f2b7c5d81e34` (**needs the owner's approval**).
-- [ ] Deployment and a real officer account (**needs the owner's approval**).
+- [x] Live database: backup and migration `f2b7c5d81e34` (approved by the owner).
+- [x] Deployment (approved by the owner).
+- [ ] A real officer account (**needs the person's name and email from the owner**).
 
 ## Phase 17 — AI business intelligence (approved 2027-01-02)
 - [x] LangGraph agent with Ollama and Gemini, word rules, names, periods and follow-ups (ADR-025).
 - [x] "Ask about your data" on both dashboards; room type filter in the explorer.
 - [x] Relay for the local stack, stand-in model for the browser tests, and 62 questions to measure models.
 - [x] Code and security reviews; their findings are fixed and tested.
-- [ ] Live site: Gemini key in Vercel and deployment (**needs the owner's approval**).
+- [x] Live site: Gemini key in Vercel and deployment (approved by the owner).
 
 ## Phase 18 — Spoken reports (approved 2027-01-02)
 - [x] Report agent: places by code, text by the model, checks, Urdu word list, own words as the fallback (ADR-026).
@@ -121,4 +122,4 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] 24 made-up reports to measure models; browser test with a stand-in for speech.
 - [x] Code and security reviews; their findings are fixed and tested.
 - [ ] Try a real microphone on a phone and a computer, in both languages (**needs the owner**).
-- [ ] Live site: together with Phases 16 and 17 (**needs the owner's approval**).
+- [x] Live site: together with Phases 16 and 17 (approved by the owner).

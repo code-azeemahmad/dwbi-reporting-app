@@ -6,14 +6,15 @@ Address: https://facultyissues.vercel.app. Project `dwbi-reporting-app`; the rea
 
 It uses the same Supabase database and storage bucket as local development with `DATABASE_URL` set: changes made in one appear in the other.
 
+**Every push to `main` is a release.** Vercel builds and publishes it by itself. It does not run migrations, so a new migration must be on the live database before its commit is pushed.
+
 Release, from the repository root:
 
-1. If there is a new migration, apply it first: `docker compose run --rm backend alembic upgrade head`. Vercel does not run migrations.
-2. After changing `.vercelignore`, check that `vercel deploy --prod --dry` lists no `.env` file. The CLI does not apply `.gitignore`.
-3. `vercel deploy --prod`
-4. Check that `/api/v1/health/ready` answers `{"status":"ok","database":"ok"}`.
+1. If there is a new migration, apply it first: `docker compose run --rm backend alembic upgrade head`. Back up the database before it. The migration must also suit the version that is still live.
+2. Push to `main`, and follow the deployment with `vercel ls --prod`.
+3. Check that `/api/v1/health/ready` answers `{"status":"ok","database":"ok"}`.
 
-Pushing to GitHub does not deploy. To undo a release: `vercel rollback <deployment-url>`.
+To release without a push, for example after changing a setting, use `vercel deploy --prod`. The CLI does not apply `.gitignore`: after changing `.vercelignore`, first check that `vercel deploy --prod --dry` lists no `.env` file. To undo a release: `vercel rollback <deployment-url>`.
 
 Settings are production environment variables in the Vercel project (`vercel env ls`); a change needs a new deployment. Differences from `.env.production.example`:
 
@@ -24,6 +25,7 @@ Settings are production environment variables in the Vercel project (`vercel env
 | `UPLOAD_MAX_BYTES`, `NEXT_PUBLIC_UPLOAD_MAX_MB` | 4 MB, together |
 | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | 5 and 5, per function instance |
 | `WAREHOUSE_DATABASE_URL` | read-only login of the hosted warehouse on Neon (ADR-022) |
+| `AI_PROVIDER`, `GEMINI_API_KEY` | `gemini`, and the key (ADR-025) |
 
 Analytics shows the data of the last pipeline run. GitHub Actions runs it every night at about 02:17 Pakistan time (ADR-023). To refresh sooner, use **Run workflow** under Actions > Refresh warehouse, or:
 

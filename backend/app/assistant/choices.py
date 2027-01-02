@@ -29,7 +29,7 @@ _DURATIONS = frozenset(
 _OPEN = frozenset({"open", "open_at_date"})
 _DELAYED = frozenset({"delayed", "delayed_at_date"})
 _ROOM = r"\b(rooms?|class ?rooms?|labs?|laborator(y|ies)|theat(er|re)s?|halls?)\b"
-_ISSUE = r"\b(issues?|problems?|complaints?|reports?|reported|faults?)\b"
+_ISSUE = r"\b(issues?|problems?|troubles?|complaints?|reports?|reported|faults?)\b"
 _REPAIR = r"\b(repair(s|ed|ing)?|fix(ed|es|ing)?|jobs?|work orders?|maintenance)\b"
 _SUBJECT = rf"{_ROOM}|{_ISSUE}|{_REPAIR}|\b(buildings?|vendors?|contractors?|backlog)\b"
 _HOW_MANY = r"\b(how many|number of|count( of)?|total)\b"
@@ -108,8 +108,8 @@ _SPLITS = {
     "room_type": r"(types?|kinds?) of rooms?|rooms? types?",
     "room": r"(class ?)?rooms?|labs?",
     "vendor": r"vendors?|contractors?",
-    "category": r"(types?|kinds?) of (problems?|issues?)|(problem|issue) types?|categor(y|ies)"
-    r"|problems?",
+    "category": r"(types?|kinds?) of (problems?|issues?|troubles?)|(problem|issue) types?"
+    r"|categor(y|ies)|problems?",
     "priority": r"priorit(y|ies)",
     "status": r"status(es)?",
 }
@@ -276,7 +276,7 @@ FAMILIAR = frozenset(
         about exist up out their they display everything quick quickly fast fastest slow slowest
         being getting gets went waiting wait start started closed close new submitted progress
         sent duplicate duplicates approved under well good bad right moment going
-        busiest worse"""
+        busiest worse trouble troubles comes gives often"""
     )
 )
 

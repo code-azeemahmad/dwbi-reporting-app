@@ -24,6 +24,7 @@ KEEP_LOADED = "15m"
 CONTEXT_TOKENS = 4096
 ANSWER_TOKENS = 700
 STATUS_TIMEOUT_SECONDS = 3
+GEMINI_ATTEMPTS = 2  # Google sometimes answers "busy" once; the time limit covers both
 WARM_UP_TIMEOUT_SECONDS = 180  # nobody waits for it
 
 
@@ -90,7 +91,7 @@ def _gemini(settings: Settings) -> Any:
         model=settings.gemini_model,
         google_api_key=settings.gemini_api_key.get_secret_value(),
         max_output_tokens=ANSWER_TOKENS,
-        max_retries=1,
+        max_retries=GEMINI_ATTEMPTS,
         timeout=settings.ai_timeout_seconds,
     )
 

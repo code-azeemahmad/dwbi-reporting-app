@@ -13,11 +13,13 @@ from app.assistant.text import words
 from app.db.warehouse import Scope, Warehouse
 from app.models import Building, Department, Floor, IssueCategory, Room
 
-# Other ways to say a kind of room. A type without an entry is recognised by its own name.
+# The usual kinds of rooms, with other ways to say them. They are known even where there are
+# none, so that the answer is "no classrooms" and not the number of all rooms. Any other kind
+# is recognised by its own name.
 _ROOM_TYPE_WORDS = {
-    "classroom": ("class room",),
-    "lab": ("laboratory",),
-    "lecture theatre": ("theatre", "theater", "lecture theater", "lecture hall"),
+    "Classroom": ("class room",),
+    "Lab": ("laboratory",),
+    "Lecture Theatre": ("theatre", "theater", "lecture theater", "lecture hall"),
 }
 # "The first floor" is a place, although a category may list floors among its examples.
 _PLACE_WORDS = {"floor", "room", "classroom", "lab", "hall", "building"}
@@ -90,10 +92,9 @@ async def room_type_names(warehouse: Warehouse, scope: Scope) -> list[Name]:
         )
         return list(found)
 
-    return [
-        Name("room_type", kind, kind, also=_ROOM_TYPE_WORDS.get(kind.lower(), ()))
-        for kind in await warehouse.run(scope, work)
-    ]
+    present = await warehouse.run(scope, work)
+    kinds = [*present, *(kind for kind in _ROOM_TYPE_WORDS if kind not in present)]
+    return [Name("room_type", kind, kind, also=_ROOM_TYPE_WORDS.get(kind, ())) for kind in kinds]
 
 
 async def rooms_of_type(warehouse: Warehouse, scope: Scope, kind: str) -> list[uuid.UUID]:

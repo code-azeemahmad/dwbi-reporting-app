@@ -62,6 +62,14 @@ async def test_number_of_classrooms(app: FastAPI, world: World) -> None:
     assert read_as(answer["parts"][0]) == {"Figure": "Rooms", "Room type": "Classroom"}
 
 
+async def test_a_kind_of_room_the_department_does_not_have(app: FastAPI, world: World) -> None:
+    """ "16 rooms" would be a wrong answer to a question about lecture theatres."""
+    script(app, {"measure": "rooms"})
+    answer = await ask(world.chairman, "How many lecture theatres are there?")
+    assert sentences(answer) == ["There are no lecture theatres."]
+    assert read_as(answer["parts"][0])["Room type"] == "Lecture Theatre"
+
+
 async def test_two_kinds_of_room_give_two_answers(app: FastAPI, world: World) -> None:
     script(app, {"measure": "rooms"})
     answer = await ask(world.admin, "How many classrooms and how many labs do we have?")

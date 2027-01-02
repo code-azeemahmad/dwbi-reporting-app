@@ -70,6 +70,8 @@ def choices(question: str, *, admin: bool = True) -> Choices:
         ("What is the busiest month for complaints?", "issues", "month"),
         ("How many issues are waiting to be fixed?", "open", "none"),
         ("Average number of days to close an issue", "avg_resolution_days", "none"),
+        ("Which kind of trouble comes up most often?", "issues", "category"),
+        ("Which building gives the most trouble?", "issues", "building"),
     ],
 )
 def test_plain_words_decide(question: str, measure: str, split: str) -> None:

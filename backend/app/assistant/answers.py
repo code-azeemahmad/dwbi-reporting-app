@@ -77,7 +77,8 @@ def _total_sentence(look_up: LookUp, result: ExploreResult) -> str:
         return NOTHING
     if measure in _COUNTED:
         many, one = _COUNTED[measure]
-        text = one if value == 1 else many.format(n=figure(value, "count"))
+        none = measure == "rooms" and value == 0
+        text = one if value == 1 else many.format(n="no" if none else figure(value, "count"))
         kind = look_up.limit("room_type")
         if measure == "rooms" and kind is not None:
             skip = ("room_type",)
