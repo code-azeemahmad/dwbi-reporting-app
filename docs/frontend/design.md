@@ -84,7 +84,7 @@ Visual reference: Design canvas "Facility Issues — UI/UX Redesign" (https://cl
 | `SectionCard` | Every titled panel. It is a `region` named by its heading, with an optional `action` and numbered `step`. |
 | `StatCard` | Counts. It links to the filtered list when given an `href`, and a zero value is muted. |
 | `DescriptionList` | Label/value details (`dl`). |
-| `WorkflowPipeline` | Chairman's queue by stage (New → Under review → Approved → In progress). |
+| `WorkflowPipeline` | Chairman's queue by stage (New → Under review → Approved → With maintenance → In progress). |
 | `EmptyState` / `ErrorState` / `LoadingRows` | Every data view. The compact empty state goes inside cards. |
 | `IssueTable` | Issue lists, with stretched-link rows and the reporter shown under the date. |
 | `Combobox` | A select with a search box, for long lists such as departments (sign-up, user roles). Every typed word must match, in any order. |

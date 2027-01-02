@@ -21,6 +21,7 @@ import {
   PRIORITY_LABELS,
   roomLabel,
 } from "@/lib/labels";
+import { hasRole } from "@/lib/roles";
 import type {
   IssueDetail as Issue,
   IssueImage,
@@ -34,13 +35,19 @@ import { EditIssueDialog } from "./edit-dialog";
 import { HistoryTimeline } from "./history";
 import { Documents } from "./documents";
 import { ImageGallery } from "./image-gallery";
+import { MaintenanceCard } from "./maintenance-card";
 import { WorkflowActions } from "./workflow-actions";
 
 /** Next-step guidance shown beside the workflow buttons (recognition over recall). */
+const OFFICER_NEXT_STEP: Partial<Record<IssueStatus, string>> = {
+  assigned: "Allocate workers to start, or return it to the chairman.",
+  in_progress: "Mark it resolved when the repair is done.",
+};
 const NEXT_STEP: Partial<Record<IssueStatus, string>> = {
   submitted: "New report: start a review, or decide on it now.",
   under_review: "Decide whether this issue will be fixed.",
-  approved: "Arrange the repair, then start work.",
+  approved: "Send it to maintenance, or handle the repair yourself.",
+  assigned: "Waiting for the maintenance officer to start.",
   in_progress: "Work is under way.",
   resolved: "Check the fix, then close the issue.",
 };
@@ -140,6 +147,11 @@ export function IssueDetail({ id }: { id: string }) {
       : []),
   ];
   const hasActions = issue.permissions.allowed_transitions.length > 0;
+  const isOfficer =
+    hasRole(me, "maintenance_officer") &&
+    issue.assignment?.officer.id === me?.id;
+  const nextStep =
+    (isOfficer && OFFICER_NEXT_STEP[issue.status]) || NEXT_STEP[issue.status];
 
   return (
     <div className="flex flex-col">
@@ -171,12 +183,12 @@ export function IssueDetail({ id }: { id: string }) {
           aria-label="Workflow actions"
           className="z-20 mb-6 flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between max-md:sticky max-md:bottom-0 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] max-md:order-last max-md:-mx-4 max-md:mt-6 max-md:mb-0 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:bg-background/95 max-md:shadow-[0_-4px_16px_rgb(15_23_42/0.06)] max-md:backdrop-blur"
         >
-          {NEXT_STEP[issue.status] && (
+          {nextStep && (
             <p className="text-sm text-muted-foreground max-md:hidden">
-              {NEXT_STEP[issue.status]}
+              {nextStep}
             </p>
           )}
-          <WorkflowActions issue={issue} />
+          <WorkflowActions issue={issue} asOfficer={isOfficer} />
         </section>
       )}
       <div className="grid gap-6 lg:grid-cols-3">
@@ -191,6 +203,9 @@ export function IssueDetail({ id }: { id: string }) {
           <Comments issue={issue} />
         </div>
         <div className="min-w-0 space-y-6">
+          {issue.assignment && (
+            <MaintenanceCard issue={issue} assignment={issue.assignment} />
+          )}
           <SectionCard title="Details">
             <DescriptionList
               items={details}

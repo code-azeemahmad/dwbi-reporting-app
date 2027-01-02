@@ -105,7 +105,8 @@ def test_milestones_match_the_history() -> None:
 def test_the_data_has_patterns_worth_analysing() -> None:
     issues = _generate(4000)
     statuses = Counter(i.status for i in issues)
-    assert set(statuses) == set(IssueStatus)
+    # The sample chairmen handle repairs themselves; nothing waits for an officer.
+    assert set(statuses) == set(IssueStatus) - {IssueStatus.ASSIGNED}
     assert any(workflow.is_reopen(e.old_status, e.new_status) for i in issues for e in i.events[1:])
 
     plumbing = Counter(

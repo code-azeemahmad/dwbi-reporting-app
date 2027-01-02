@@ -16,7 +16,7 @@ export interface PipelineStep {
  */
 export function WorkflowPipeline({ steps }: { steps: PipelineStep[] }) {
   return (
-    <ol className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-xs lg:grid-cols-4">
+    <ol className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-xs lg:grid-cols-5 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
       {steps.map((step, index) => {
         const isZero = step.value === 0;
         return (

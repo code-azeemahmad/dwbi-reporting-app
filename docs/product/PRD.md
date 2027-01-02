@@ -10,7 +10,7 @@ Facility problems are currently reported informally. Management lacks a centrali
 
 ## Vision
 
-Provide a secure, auditable platform where teachers report facility issues with photographs and each department's chairman reviews, tracks, and resolves them.
+Provide a secure, auditable platform where teachers report facility issues with photographs and each department's chairman reviews them, has them repaired, and tracks them until they are closed.
 
 ## Initial deployment and scalability
 
@@ -26,13 +26,16 @@ Belongs to one department. Can authenticate, create reports, upload multiple pho
 ### Chairman
 One per department. Handles every issue in the department: inspects evidence, approves/rejects with reasons, identifies duplicates, sets priority, starts and resolves work, and closes issues. Also has dashboards, filters, history, private notes, and monitoring of delayed/unresolved issues, and can report issues.
 
+### Maintenance Officer
+Serves all departments (ADR-024). Receives approved issues from chairmen, allocates workers, reports progress to the chairman, and marks the repair resolved or returns the issue with a reason. Sees only the issues assigned to them, and no analytics.
+
 ### System Administrator
 Manages users, departments, buildings, floors, rooms, categories, roles, user-department associations, and system settings; has system-wide visibility.
 
 ## Issue lifecycle
 
 Normal flow:
-`Submitted → Under Review → Approved → In Progress → Resolved → Closed`
+`Submitted → Under Review → Approved → With maintenance → In Progress → Resolved → Closed`
 
 Exceptional outcomes:
 `Rejected`, `Duplicate`

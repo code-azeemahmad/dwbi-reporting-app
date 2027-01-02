@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import Field, StringConstraints
 
@@ -11,8 +11,7 @@ from app.schemas.common import InputSchema, Schema
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
 Body = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
-# Entries from before ADR-014 may name the removed "assigned" step.
-HistoryStatus = IssueStatus | Literal["assigned"]
+WorkerCount = Annotated[int, Field(ge=1, le=1000)]
 Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 
 
@@ -49,6 +48,20 @@ class StatusChange(InputSchema):
     status: IssueStatus
     reason: Reason | None = None
     duplicate_of_id: uuid.UUID | None = None
+    # Required when a maintenance officer starts work, and refused otherwise.
+    worker_count: WorkerCount | None = None
+
+
+class AssignmentCreate(InputSchema):
+    officer_id: uuid.UUID
+    instructions: Reason | None = None
+
+
+class AssignmentUpdate(InputSchema):
+    """Progress from the officer: how many workers are on the job now, and a note."""
+
+    worker_count: WorkerCount
+    note: Body | None = None
 
 
 class Ref(Schema):
@@ -74,15 +87,29 @@ class IssueRef(Schema):
     issue_number: str
 
 
+class AssignmentOut(Schema):
+    officer: PersonRef
+    # False once they have left: the chairman has to choose someone else.
+    officer_available: bool
+    # Written for the officer; empty for the reporter.
+    instructions: str | None
+    worker_count: int | None
+    assigned_at: datetime
+    started_at: datetime | None
+
+
 class IssuePermissions(Schema):
     allowed_transitions: list[IssueStatus]
     can_edit: bool
     can_comment: bool
     can_comment_internal: bool
+    can_comment_maintenance: bool
     can_add_images: bool
     can_remove_any_image: bool
     can_add_documents: bool
     can_set_priority: bool
+    can_assign: bool
+    can_update_workers: bool
 
 
 class IssueListItem(Schema):
@@ -117,6 +144,7 @@ class IssueDetail(Schema):
     requested_budget: Decimal | None
     justification: str | None
     duplicate_of: IssueRef | None
+    assignment: AssignmentOut | None
     created_at: datetime
     updated_at: datetime
     resolved_at: datetime | None
@@ -129,8 +157,8 @@ class IssueDetail(Schema):
 
 class StatusHistoryOut(Schema):
     id: uuid.UUID
-    old_status: HistoryStatus | None
-    new_status: HistoryStatus
+    old_status: IssueStatus | None
+    new_status: IssueStatus
     reason: str | None
     changed_by: PersonRef
     created_at: datetime

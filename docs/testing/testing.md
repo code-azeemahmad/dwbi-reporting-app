@@ -37,6 +37,7 @@ Critical journeys:
 3. Teacher cannot access another teacher's private report.
 4. Chairman takes an issue from review to closed, or rejects it with a reason.
 5. Reporter sees shared comments but not the chairman's private notes.
+   - The chairman sends an issue to the maintenance officer, who allocates workers, reports progress and resolves it, or returns it.
 6. Chairman views department analytics and filters.
 7. Admin manages organization structure and categories.
 8. Chairman and administrator use the Analytics page: tabs, filters, CSV, print, and no access for teachers.

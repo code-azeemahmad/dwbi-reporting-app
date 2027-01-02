@@ -9,6 +9,8 @@ from app.dependencies.auth import CurrentPrincipal, DbSession, SettingsDep, Stor
 from app.models.enums import IssuePriority, IssueStatus
 from app.schemas.common import Page, PageParams
 from app.schemas.issue import (
+    AssignmentCreate,
+    AssignmentUpdate,
     AttachImages,
     CommentCreate,
     CommentOut,
@@ -23,6 +25,7 @@ from app.schemas.issue import (
     StatusHistoryOut,
 )
 from app.services import (
+    assignment_service,
     comment_service,
     document_service,
     image_service,
@@ -110,6 +113,29 @@ async def change_status(
     settings: SettingsDep,
 ):
     return await issue_service.change_status(db, settings, principal, issue_id, body)
+
+
+@router.post("/{issue_id}/assignment", response_model=IssueDetail)
+async def assign_issue(
+    issue_id: uuid.UUID,
+    body: AssignmentCreate,
+    principal: CurrentPrincipal,
+    db: DbSession,
+    settings: SettingsDep,
+):
+    """Send the issue to a maintenance officer, or move it to another one."""
+    return await assignment_service.assign(db, settings, principal, issue_id, body)
+
+
+@router.patch("/{issue_id}/assignment", response_model=IssueDetail)
+async def update_progress(
+    issue_id: uuid.UUID,
+    body: AssignmentUpdate,
+    principal: CurrentPrincipal,
+    db: DbSession,
+    settings: SettingsDep,
+):
+    return await assignment_service.update_progress(db, settings, principal, issue_id, body)
 
 
 @router.get("/{issue_id}/history", response_model=list[StatusHistoryOut])

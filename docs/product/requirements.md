@@ -6,7 +6,8 @@
 - Email/password sign-in.
 - Argon2 password hashing.
 - JWT access token and refresh-token rotation/revocation.
-- Three roles: Teacher/Reporter, Chairman, System Administrator (ADR-014).
+- Four roles: Teacher/Reporter, Chairman, Maintenance Officer, System Administrator (ADR-014, ADR-024).
+- Maintenance officers and administrators belong to no department.
 - Teachers and chairmen belong to one department; a department has at most one chairman.
 - Sign-up accepts staff emails only and offers a searchable department list.
 - Account activation/deactivation.
@@ -25,12 +26,13 @@
 - Teacher can view and track own submissions.
 
 ### Workflow
-- Support Submitted, Under Review, Approved, In Progress, Resolved, Closed, Rejected, Duplicate.
+- Support Submitted, Under Review, Approved, With maintenance, In Progress, Resolved, Closed, Rejected, Duplicate.
 - Validate transitions and actor permissions.
 - Require explanations for rejection and duplicate classification.
 - Persist immutable status history.
-- The chairman may name who does the repair in the optional note when starting work.
-- Support comments with `internal` or `reporter_visible` visibility.
+- The chairman sends an approved issue to a maintenance officer, or starts the work without one and may name who does the repair.
+- The officer allocates a number of workers to start, reports progress to the chairman, and marks the issue resolved or returns it with a reason (ADR-024).
+- Support comments with `internal` (chairman, administrator), `maintenance` (also the officer) or `reporter_visible` visibility.
 
 ### In-app camera (ADR-016)
 - “Add instant photo” sits next to the unchanged photo upload.
@@ -49,7 +51,8 @@
 
 ### Dashboards and discovery
 - Teacher: totals, pending, in-progress, resolved, recent reports, create action.
-- Chairman, issue queue: totals, new, review, approved, in-progress, critical, delayed, recent.
+- Maintenance officer: new jobs, in progress, workers on the job, delayed, open jobs.
+- Chairman, issue queue: totals, new, review, approved, with maintenance, in-progress, critical, delayed, recent.
 - Chairman, analytics: department statistics, category/room/priority/status charts, critical unresolved, recent, delayed.
 - Admin: departments without a chairman, users, roles, departments, buildings, floors, rooms, categories.
 - Analytics page (chairman: own department; administrator: whole university): overview, classrooms, problems, performance, costs, and for the administrator departments and pipeline status. Filters, table view, CSV download and print layout (ADR-019). An explorer answers the reader's own questions (drill-down, roll-up, slice, dice, pivot), and a monthly report can be printed.
@@ -84,3 +87,4 @@
 7. Rejected and duplicate issues have a mandatory reason.
 8. No room is required for a department-wide financial issue.
 9. Organization structure and issue categories are configurable.
+10. A maintenance officer cannot read an issue that is not assigned to them.

@@ -5,14 +5,15 @@ with last_review as (
     from {{ ref('bv_status_interval') }} where status = 'under_review' group by issue_hk
 ), stages as (
     -- Reopened issues pass a stage twice: time adds up, dates come from the latest pass.
+    -- An officer can hand an issue back, so 'approved' can also repeat within one pass: the first counts.
     select b.issue_hk,
         max(r.reviewed_at) as reviewed_at,
-        max(b.started_at) filter (where status = 'approved' and started_at >= r.reviewed_at) as approved_at,
+        min(b.started_at) filter (where status = 'approved' and started_at >= r.reviewed_at) as approved_at,
         max(b.started_at) filter (where status = 'in_progress' and started_at >= r.reviewed_at) as work_started_at,
         count(*) filter (where status = 'under_review' and old_status in ('resolved', 'closed')) as reopen_count,
-        {% for status, name in [('submitted', 'waiting'), ('under_review', 'review'), ('approved', 'approved'),
-                                ('in_progress', 'repair'), ('resolved', 'closing')] %}
-        sum({{ hours_between('started_at', 'finished_at') }}) filter (where status = '{{ status }}' and finished_at is not null)
+        {% for statuses, name in [("'submitted'", 'waiting'), ("'under_review'", 'review'), ("'approved', 'assigned'", 'approved'),
+                                ("'in_progress'", 'repair'), ("'resolved'", 'closing')] %}
+        sum({{ hours_between('started_at', 'finished_at') }}) filter (where status in ({{ statuses }}) and finished_at is not null)
             as hours_{{ name }}{% if not loop.last %},{% endif %}
         {% endfor %}
     from {{ ref('bv_status_interval') }} b left join last_review r using (issue_hk)

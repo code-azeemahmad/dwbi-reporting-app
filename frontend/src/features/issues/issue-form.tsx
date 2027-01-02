@@ -294,7 +294,7 @@ export function IssueForm() {
         step={isFinancial ? 4 : 3}
         title="Photos and videos (optional)"
         description={
-          "They show your chairman the problem. Only you, the chairman and administrators can see them." +
+          "They show your chairman the problem. Only you, the chairman, administrators and the maintenance officer who gets the issue can see them." +
           (isFinancial
             ? " An issue holds 3 files in all: leave room if you will add a PDF quotation."
             : "")

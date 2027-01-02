@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, EmailStr, Field, model_validator
 
-from app.models.enums import RoleName
+from app.models.enums import SYSTEM_WIDE_ROLES, RoleName
 from app.schemas.auth import RoleGrantOut
 from app.schemas.common import FullName, InputSchema, Password, Schema
 
@@ -15,9 +15,10 @@ class RoleGrantIn(InputSchema):
 
     @model_validator(mode="after")
     def department_matches_role(self) -> "RoleGrantIn":
-        if self.role == RoleName.SYSTEM_ADMIN and self.department_id is not None:
-            raise ValueError("system_admin is system-wide and takes no department")
-        if self.role != RoleName.SYSTEM_ADMIN and self.department_id is None:
+        system_wide = self.role in SYSTEM_WIDE_ROLES
+        if system_wide and self.department_id is not None:
+            raise ValueError(f"{self.role} is system-wide and takes no department")
+        if not system_wide and self.department_id is None:
             raise ValueError(f"{self.role} requires a department")
         return self
 

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  HardHat,
   DoorOpen,
   Hourglass,
   Inbox,
@@ -34,6 +35,7 @@ import type {
   ChairmanDashboard as ChairmanData,
   CountItem,
   IssueListItem,
+  MaintenanceDashboard as MaintenanceData,
   ManagementDashboard as ManagementData,
   TeacherDashboard as TeacherData,
 } from "@/types/api";
@@ -161,11 +163,11 @@ export function TeacherDashboard() {
         />
         <StatCard
           label="Waiting"
-          hint="Submitted, in review or approved"
+          hint="Not being worked on yet"
           value={data.pending}
           icon={Hourglass}
           tone="warning"
-          href="/reports?status=submitted&status=under_review&status=approved"
+          href="/reports?status=submitted&status=under_review&status=approved&status=assigned"
         />
         <StatCard
           label="Being fixed"
@@ -218,9 +220,15 @@ export function ManagementDashboard() {
             },
             {
               label: "Approved",
-              hint: "Waiting for work to start",
+              hint: "Send to maintenance",
               value: data.approved,
               href: "/issues?status=approved",
+            },
+            {
+              label: "With maintenance",
+              hint: "Waiting for work to start",
+              value: data.assigned,
+              href: "/issues?status=assigned",
             },
             {
               label: "In progress",
@@ -263,6 +271,66 @@ export function ManagementDashboard() {
         emptyText="No issues reported yet"
         href="/issues"
       />
+    </div>
+  );
+}
+
+export function MaintenanceDashboard() {
+  const { data, error, isPending, refetch } =
+    useDashboard<MaintenanceData>("maintenance");
+  if (isPending) return <Loading />;
+  if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
+  return (
+    <div className="space-y-6">
+      <StatGrid>
+        <StatCard
+          label="New jobs"
+          hint="Allocate workers to start"
+          value={data.new}
+          icon={Inbox}
+          tone="warning"
+          href="/issues?status=assigned"
+        />
+        <StatCard
+          label="In progress"
+          value={data.in_progress}
+          icon={Wrench}
+          tone="info"
+          href="/issues?status=in_progress"
+        />
+        <StatCard
+          label="Workers on the job"
+          hint="Across all running jobs"
+          value={data.workers}
+          icon={HardHat}
+        />
+        <StatCard
+          label="Delayed"
+          hint="Open longer than expected"
+          value={data.delayed}
+          icon={Clock}
+          tone="danger"
+          href="/issues?delayed=true"
+        />
+      </StatGrid>
+      <IssueSection
+        title="Open jobs, oldest first"
+        issues={data.jobs}
+        emptyText="No open jobs"
+        emptyIcon={CheckCircle2}
+        href="/issues?sort=created_at"
+      />
+      {data.finished > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {data.finished} finished job{data.finished === 1 ? "" : "s"}.{" "}
+          <Link
+            href="/issues?status=resolved&status=closed"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            View
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

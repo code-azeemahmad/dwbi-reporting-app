@@ -1,15 +1,10 @@
-import type {
-  HistoryStatus,
-  IssuePriority,
-  IssueStatus,
-  RoleName,
-} from "@/types/api";
+import type { IssuePriority, IssueStatus, RoleName } from "@/types/api";
 
-export const STATUS_LABELS: Record<HistoryStatus, string> = {
+export const STATUS_LABELS: Record<IssueStatus, string> = {
   submitted: "Submitted",
   under_review: "Under review",
   approved: "Approved",
-  assigned: "Assigned",
+  assigned: "With maintenance",
   in_progress: "In progress",
   resolved: "Resolved",
   closed: "Closed",
@@ -21,6 +16,7 @@ export const STATUS_ORDER: IssueStatus[] = [
   "submitted",
   "under_review",
   "approved",
+  "assigned",
   "in_progress",
   "resolved",
   "closed",
@@ -51,6 +47,7 @@ export const ROLE_LABELS: Record<RoleName, string> = {
   teacher: "Teacher",
   chairman: "Chairman",
   system_admin: "System Administrator",
+  maintenance_officer: "Maintenance Officer",
 };
 
 /** Verb shown on the button that moves an issue into the given status. */
@@ -58,6 +55,7 @@ export const TRANSITION_ACTIONS: Record<IssueStatus, string> = {
   submitted: "Submit",
   under_review: "Start review",
   approved: "Approve",
+  assigned: "Send to maintenance",
   in_progress: "Start work",
   resolved: "Mark resolved",
   closed: "Close issue",
@@ -72,9 +70,23 @@ export function isReopen(from: IssueStatus, to: IssueStatus): boolean {
   return REOPENABLE.includes(from) && to === "under_review";
 }
 
+/** Off the officer's desk before work started: returned, or taken back. */
+export function isGiveBack(from: IssueStatus, to: IssueStatus): boolean {
+  return from === "assigned" && to === "approved";
+}
+
 /** Button verb for moving an issue from one status to another. */
-export function transitionLabel(from: IssueStatus, to: IssueStatus): string {
-  return isReopen(from, to) ? "Reopen" : TRANSITION_ACTIONS[to];
+export function transitionLabel(
+  from: IssueStatus,
+  to: IssueStatus,
+  asOfficer = false,
+): string {
+  if (isReopen(from, to)) return "Reopen";
+  if (isGiveBack(from, to))
+    return asOfficer ? "Return to chairman" : "Take back";
+  if (from === "approved" && to === "in_progress")
+    return "Start without maintenance";
+  return TRANSITION_ACTIONS[to];
 }
 
 export function formatDateTime(iso: string): string {

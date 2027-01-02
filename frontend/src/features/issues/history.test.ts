@@ -44,6 +44,25 @@ describe("describeChange", () => {
     );
   });
 
+  it("describes changes to the repair", () => {
+    const workers = { old_value: "3", new_value: "5" };
+    expect(describeChange(change({ field: "workers", ...workers }))).toBe(
+      "Workers changed from 3 to 5",
+    );
+    const officers = { old_value: "Ali", new_value: "Sana" };
+    expect(describeChange(change({ field: "officer", ...officers }))).toBe(
+      "Moved from Ali to Sana",
+    );
+    const first = { old_value: "", new_value: "Ali" };
+    expect(describeChange(change({ field: "officer", ...first }))).toBe(
+      "Sent to Ali",
+    );
+    const start = { old_value: "", new_value: "3" };
+    expect(describeChange(change({ field: "workers", ...start }))).toBe(
+      "Workers allocated: 3",
+    );
+  });
+
   it("shows category names as they were", () => {
     const moved = change({
       field: "category",

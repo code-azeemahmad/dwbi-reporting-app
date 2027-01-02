@@ -16,6 +16,7 @@ export const USERS = {
   teacher2: "teacher2@example.edu",
   chairman: "chairman@example.edu",
   admin: "admin@example.edu",
+  maintenance: "maintenance@example.edu",
 } as const;
 export type Persona = keyof typeof USERS;
 
@@ -150,6 +151,35 @@ export async function setStatus(
     data: reason ? { status, reason } : { status },
   });
   expect(res.status(), `status -> ${status}: ${await res.text()}`).toBe(200);
+}
+
+/** Create, approve and send an issue to the demo maintenance officer. */
+export async function sentToMaintenance(title: string): Promise<CreatedIssue> {
+  const chairman = await apiAs("chairman");
+  const issue = await createIssue(await apiAs("teacher"), uniqueTitle(title));
+  await setStatus(chairman, issue.id, "under_review");
+  await setStatus(chairman, issue.id, "approved");
+  const [officer] = await getJson<{ id: string }[]>(
+    chairman,
+    "maintenance/officers",
+  );
+  const sent = await chairman.post(`issues/${issue.id}/assignment`, {
+    data: {
+      officer_id: officer.id,
+      instructions: "Please check the whole corridor as well.",
+    },
+  });
+  expect(sent.status(), `send: ${await sent.text()}`).toBe(200);
+  return issue;
+}
+
+/** The officer starts on an issue that was sent to them. */
+export async function startJob(issueId: string): Promise<void> {
+  const officer = await apiAs("maintenance");
+  const res = await officer.patch(`issues/${issueId}/status`, {
+    data: { status: "in_progress", worker_count: 3 },
+  });
+  expect(res.status(), `start: ${await res.text()}`).toBe(200);
 }
 
 export async function issueStatus(

@@ -14,6 +14,7 @@ from app.models import (
     Department,
     Floor,
     Issue,
+    IssueAssignment,
     IssueCategory,
     Room,
     User,
@@ -25,11 +26,13 @@ from app.schemas.dashboard import (
     AdminDashboard,
     ChairmanDashboard,
     CountItem,
+    MaintenanceDashboard,
     ManagementDashboard,
     TeacherDashboard,
     TrendPoint,
 )
 from app.schemas.issue import IssueListItem
+from app.services.issue_access import assigned_to
 from app.services.issue_service import delayed_clause, list_select, to_list_item
 
 S = IssueStatus
@@ -81,7 +84,7 @@ async def teacher_dashboard(
     counts = await _status_counts(db, mine)
     return TeacherDashboard(
         total=sum(counts.values()),
-        pending=_sum(counts, S.SUBMITTED, S.UNDER_REVIEW, S.APPROVED),
+        pending=_sum(counts, S.SUBMITTED, S.UNDER_REVIEW, S.APPROVED, S.ASSIGNED),
         in_progress=_sum(counts, S.IN_PROGRESS),
         resolved=_sum(counts, S.RESOLVED, S.CLOSED),
         closed_without_action=_sum(counts, S.REJECTED, S.DUPLICATE),
@@ -105,10 +108,44 @@ async def management_dashboard(
         new=_sum(counts, S.SUBMITTED),
         under_review=_sum(counts, S.UNDER_REVIEW),
         approved=_sum(counts, S.APPROVED),
+        assigned=_sum(counts, S.ASSIGNED),
         in_progress=_sum(counts, S.IN_PROGRESS),
         critical_open=critical_open or 0,
         delayed=delayed or 0,
         recent=await _issues(db, settings, scope),
+    )
+
+
+async def maintenance_dashboard(
+    db: AsyncSession, settings: Settings, principal: Principal
+) -> MaintenanceDashboard:
+    if not principal.is_maintenance_officer:
+        raise PermissionDeniedError("This dashboard is not available for your role")
+    mine = assigned_to(principal.id)
+    counts = await _status_counts(db, mine)
+    workers = await db.scalar(
+        select(func.sum(IssueAssignment.worker_count))
+        .join(Issue, Issue.id == IssueAssignment.issue_id)
+        .where(
+            IssueAssignment.officer_id == principal.id,
+            IssueAssignment.ended_at.is_(None),
+            Issue.status == S.IN_PROGRESS,
+        )
+    )
+    delayed = await db.scalar(select(func.count()).where(mine, delayed_clause(settings)))
+    return MaintenanceDashboard(
+        new=_sum(counts, S.ASSIGNED),
+        in_progress=_sum(counts, S.IN_PROGRESS),
+        delayed=delayed or 0,
+        finished=_sum(counts, S.RESOLVED, S.CLOSED),
+        workers=workers or 0,
+        jobs=await _issues(
+            db,
+            settings,
+            mine,
+            Issue.status.in_([S.ASSIGNED, S.IN_PROGRESS]),
+            order=Issue.created_at.asc(),
+        ),
     )
 
 

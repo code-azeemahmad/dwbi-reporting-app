@@ -270,3 +270,15 @@ The project owner authorized autonomous implementation of all phases and asked t
 - The CSV files are written again from the sample issues in every run, which gives the same files. The run stops if there are none, because it would otherwise publish without repair costs. So purging the sample data also means changing this job.
 - The repository is public, and so are the logs. The job has no pull request trigger, may only read the repository, uses actions pinned to a commit, and hides hosts, user names and passwords.
 - Consequences: five secrets are stored in GitHub, among them the application's full database login. The pipeline only reads with it, but a read-only login would be safer; not built. GitHub starts scheduled jobs late at busy times, and stops them in a public repository after 60 days without activity.
+
+### ADR-024: Maintenance officers
+- Status: Accepted (owner, 2027-01-02). Changes the workflow of ADR-014.
+- Decision: a fourth role, `maintenance_officer`, without a department: a central office serves all 15. The chairman chooses the officer for each issue.
+- `issue_assignments` holds who has the issue, the instructions and the number of workers. A partial unique index allows one active assignment per issue. Ended assignments stay as a record.
+- An officer's access comes only from the active assignment, in the same query that scopes every other role. Nobody else's issues exist for them (404).
+- The officer keeps reading access to finished jobs, until the issue is reopened.
+- Someone who loses the role or is deactivated can no longer open their issues and is no longer notified. The assignment stays, so that the chairman sees it and can choose another officer or finish the work.
+- Workers are a number, not named people: the university's workers have no accounts, and the chairman needs to know how many are on the job.
+- Comments have a third visibility, `maintenance`, for the chairman, the officer and administrators. The chairman's private notes (`internal`) stay hidden from officers.
+- The chairman can still start work without an officer. Otherwise approved issues would be stuck in a department until an officer account exists.
+- In the warehouse, time with the officer before work starts counts as "waiting to start". No column was added to `issues`, so the nightly refresh works before and after the migration.

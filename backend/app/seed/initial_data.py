@@ -136,6 +136,9 @@ DEMO_TEACHERS = [
     ("teacher2@example.edu", "Second Teacher"),
 ]
 
+# The central maintenance office serves every department.
+DEMO_MAINTENANCE_OFFICER = ("maintenance@example.edu", "Demo Maintenance Officer")
+
 
 def demo_chairman(code: str) -> tuple[str, str]:
     """(email, name) of the placeholder chairman of a department."""

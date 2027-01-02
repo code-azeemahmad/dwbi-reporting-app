@@ -34,6 +34,10 @@ class Principal:
     def is_admin(self) -> bool:
         return any(g.role == RoleName.SYSTEM_ADMIN for g in self.grants)
 
+    @property
+    def is_maintenance_officer(self) -> bool:
+        return any(g.role == RoleName.MAINTENANCE_OFFICER for g in self.grants)
+
     def departments_with(self, *roles: RoleName) -> frozenset[uuid.UUID]:
         wanted = set(roles)
         return frozenset(

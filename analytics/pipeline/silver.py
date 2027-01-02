@@ -22,9 +22,8 @@ REJECT = "reject_reason"
 # By file name, so name updated files with a date; the text only makes ties predictable.
 NEWEST_FILE = "source_file DESC, t::VARCHAR"
 STATUSES = (
-    *("submitted", "under_review", "approved", "in_progress"),
+    *("submitted", "under_review", "approved", "assigned", "in_progress"),
     *("resolved", "closed", "rejected", "duplicate"),
-    "assigned",  # removed from the app (ADR-014) but still in older histories
 )
 PRIORITIES = ("low", "medium", "high", "critical")
 CSV_COLUMNS = {

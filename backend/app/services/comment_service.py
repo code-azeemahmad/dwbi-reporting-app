@@ -1,4 +1,4 @@
-"""Issue comments: visible to the reporter, or `internal` (the chairman's private notes)."""
+"""Issue comments: for everyone on the issue, for maintenance, or the chairman's own notes."""
 
 import uuid
 
@@ -24,8 +24,8 @@ async def list_comments(
         .where(IssueComment.issue_id == issue_id)
         .order_by(IssueComment.created_at.asc(), IssueComment.id)
     )
-    if not access.sees_internal:
-        stmt = stmt.where(IssueComment.visibility == CommentVisibility.REPORTER_VISIBLE)
+    if access.hidden_comments:
+        stmt = stmt.where(IssueComment.visibility.not_in(access.hidden_comments))
     rows = await db.execute(stmt)
     return [
         CommentOut(
@@ -45,9 +45,10 @@ async def add_comment(
     access = await load_issue_for(db, principal, issue_id)
     if not access.can_comment:
         raise PermissionDeniedError("You cannot comment on this issue")
-    internal = data.visibility == CommentVisibility.INTERNAL
-    if internal and not access.is_chairman:
+    if data.visibility == CommentVisibility.INTERNAL and not access.is_chairman:
         raise PermissionDeniedError("Only the chairman can add private notes")
+    if data.visibility == CommentVisibility.MAINTENANCE and not access.can_comment_maintenance:
+        raise PermissionDeniedError("Only the chairman and the maintenance officer can use this")
 
     comment = IssueComment(
         issue_id=issue_id, user_id=principal.id, content=data.content, visibility=data.visibility
@@ -55,8 +56,12 @@ async def add_comment(
     db.add(comment)
     issue = access.issue
     chairmen = await notes.department_chairmen(db, issue.department_id)
-    # Private notes never notify the reporter.
-    recipients = chairmen if internal else chairmen | {issue.created_by}
+    # Nobody hears about a comment they cannot read.
+    recipients: set[uuid.UUID | None] = set(chairmen)
+    if data.visibility == CommentVisibility.REPORTER_VISIBLE:
+        recipients.add(issue.created_by)
+    if data.visibility != CommentVisibility.INTERNAL:
+        recipients.add(access.officer_to_tell)
     notes.notify(
         db,
         recipients,

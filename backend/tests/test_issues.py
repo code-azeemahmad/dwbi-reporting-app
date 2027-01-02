@@ -246,14 +246,6 @@ async def test_only_the_chairman_drives_the_workflow(db: AsyncSession, login_as:
         assert response.status_code in (403, 404), user.email
 
 
-async def test_assigned_is_no_longer_a_status(db: AsyncSession, login_as: LoginAs) -> None:
-    d = await make_dept(db)
-    issue, chairman = await approved_issue(d, login_as)
-
-    assert (await set_status(chairman, issue["id"], "assigned")).status_code == 422
-    assert (await chairman.get(f"{API}/issues/{issue['id']}/assignments")).status_code == 404
-
-
 async def test_history_still_shows_the_old_assigned_step(
     db: AsyncSession, login_as: LoginAs
 ) -> None:

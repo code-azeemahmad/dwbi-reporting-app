@@ -28,13 +28,11 @@ test.describe("Chairman workflow", () => {
     await transition(page, "Approve", "Issue is now approved");
 
     // Starting work can name who does the repair; the reporter sees it in the history.
-    const start = page.getByRole("button", { name: "Start work", exact: true });
-    await start.click();
+    const startLabel = { name: "Start without maintenance", exact: true };
+    await page.getByRole("button", startLabel).click();
     const dialog = page.getByRole("dialog");
     await page.locator("#transition-reason").fill("Electrician: Mr. Aslam");
-    await dialog
-      .getByRole("button", { name: "Start work", exact: true })
-      .click();
+    await dialog.getByRole("button", startLabel).click();
     await expect(page.getByText("Issue is now in progress")).toBeVisible();
     await expect(dialog).toBeHidden();
     await transition(page, "Mark resolved", "Issue is now resolved");

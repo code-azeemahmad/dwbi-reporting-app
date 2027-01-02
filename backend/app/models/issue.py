@@ -12,12 +12,13 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.models.enums import (
-    HISTORY_STATUSES,
     CommentVisibility,
     IssuePriority,
     IssueStatus,
@@ -180,12 +181,12 @@ class IssueStatusHistory(UUIDPrimaryKey, CreatedAt, Base):
     reason: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
-        CheckConstraint(f"new_status IN ({sql_in(HISTORY_STATUSES)})", name="new_status_valid"),
+        CheckConstraint(f"new_status IN ({sql_in(IssueStatus)})", name="new_status_valid"),
     )
 
 
 class IssueChange(UUIDPrimaryKey, CreatedAt, Base):
-    """Append-only audit trail of priority and category changes."""
+    """Append-only audit trail of changes to the priority, category, officer and workers."""
 
     __tablename__ = "issue_changes"
 
@@ -201,3 +202,38 @@ class IssueChange(UUIDPrimaryKey, CreatedAt, Base):
     new_value: Mapped[str] = mapped_column(String(100))
 
     __table_args__ = (CheckConstraint(f"field IN ({sql_in(TrackedField)})", name="field_valid"),)
+
+
+class IssueAssignment(UUIDPrimaryKey, Base):
+    """An issue handed to a maintenance officer. Ended rows are kept as a record."""
+
+    __tablename__ = "issue_assignments"
+
+    issue_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("issues.id", ondelete="CASCADE"), index=True
+    )
+    officer_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    assigned_by: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    instructions: Mapped[str | None] = mapped_column(Text)
+    # Set when work starts.
+    worker_count: Mapped[int | None] = mapped_column(Integer)
+    assigned_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Given back, moved to another officer, or the issue was reopened.
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("worker_count IS NULL OR worker_count > 0", name="worker_count_positive"),
+        Index(
+            "uq_issue_assignments_one_active_per_issue",
+            "issue_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+    )

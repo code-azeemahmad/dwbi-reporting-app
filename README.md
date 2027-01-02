@@ -40,8 +40,9 @@ The project was built for a data warehousing and business intelligence course. I
 - **Issue reporting:** location, category, priority and up to 3 files per issue (photos, videos and PDF documents together), with ready-made report text for each category.
 - **Instant photo:** a camera inside the app; tap for a photo or hold for a video of up to 15 seconds. It uploads at once and is not saved on the phone. Needs HTTPS (or `localhost`).
 - **Review:** the chairman approves, rejects, marks as duplicate, starts and closes work; resolved or closed issues can be reopened.
+- **Maintenance:** the chairman sends an approved issue to a maintenance officer, who allocates workers and reports progress until the repair is done.
 - **Urgent issues:** the chairman is emailed about financial requests and critical issues. Financial requests can carry cost details and PDF supporting documents.
-- **Discussion:** comments are either visible to the reporter or private notes for the chairman and administrators.
+- **Discussion:** comments are visible to the reporter, shared between the chairman and the maintenance officer, or private notes for the chairman and administrators.
 - **Dashboards:** role-specific views of status, priority, category, room, six-month trend, delayed issues and average resolution time. Every chart also has a table view.
 - **Analytics:** dashboards, a self-service explorer and a printable monthly report, read from the data warehouse. See [Business intelligence](#business-intelligence).
 - **Notifications:** in-app for workflow events, with optional email over SMTP.
@@ -56,6 +57,7 @@ Teachers and chairmen belong to one department. Each department has at most one 
 |---|---|
 | Teacher | Report issues and follow their own reports. Cannot see other teachers' reports. |
 | Chairman | Handle every issue in their department from review to closing, see its dashboards, and report issues. |
+| Maintenance officer | Repair the issues that chairmen of any department send: allocate workers, report progress, and mark the work resolved. Belongs to no department and sees no other issues. |
 | System administrator | Manage organisation data, categories and users. Has read-only access to issues in all departments. |
 
 ## Issue lifecycle
@@ -63,12 +65,16 @@ Teachers and chairmen belong to one department. Each department has at most one 
 ```mermaid
 stateDiagram-v2
     state "Under review" as UnderReview
+    state "With maintenance" as Assigned
     state "In progress" as InProgress
 
     [*] --> Submitted
     Submitted --> UnderReview
     UnderReview --> Approved
-    Approved --> InProgress
+    Approved --> Assigned: sent to an officer
+    Assigned --> Approved: returned or taken back
+    Assigned --> InProgress: workers allocated
+    Approved --> InProgress: without an officer
     InProgress --> Resolved
     Resolved --> Closed
 
@@ -81,7 +87,7 @@ stateDiagram-v2
     Closed --> UnderReview: reopen
 ```
 
-Rejecting, marking as duplicate and reopening require a reason. The backend checks each transition against the user's role; the full matrix is ADR-014 in the [architecture decisions](docs/architecture/decisions.md).
+Rejecting, marking as duplicate, returning and reopening require a reason. The backend checks each transition against the user's role; the full matrix is in the [issue lifecycle](docs/workflows/issue-lifecycle.md).
 
 ## Architecture
 
@@ -252,6 +258,7 @@ All demo accounts use the password you set in `SEED_DEMO_PASSWORD`; replace them
 |---|---|
 | `teacher@example.edu`, `teacher2@example.edu` | Teacher |
 | `chairman@example.edu` | Chairman of Computer Science |
+| `maintenance@example.edu` | Maintenance officer |
 | `chairman.<code>@example.edu`, e.g. `chairman.civ@example.edu` | Chairman of each other department |
 
 To sign in as system administrator, use your `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`.

@@ -28,6 +28,20 @@ describe("role helpers", () => {
     ]);
   });
 
+  it("gives a maintenance officer their own dashboard", () => {
+    const officer = {
+      ...me,
+      roles: [
+        {
+          role: "maintenance_officer" as const,
+          department_id: null,
+          department_name: null,
+        },
+      ],
+    };
+    expect(dashboardsFor(officer)).toEqual(["maintenance"]);
+  });
+
   it("orders dashboards most senior first", () => {
     expect(dashboardsFor(me)).toEqual(["chairman", "management", "teacher"]);
   });

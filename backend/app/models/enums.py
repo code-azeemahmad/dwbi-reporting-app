@@ -8,23 +8,24 @@ class RoleName(StrEnum):
     TEACHER = "teacher"
     CHAIRMAN = "chairman"
     SYSTEM_ADMIN = "system_admin"
+    MAINTENANCE_OFFICER = "maintenance_officer"
+
+
+# Roles that belong to no department: the administrator and the central maintenance office.
+SYSTEM_WIDE_ROLES = frozenset({RoleName.SYSTEM_ADMIN, RoleName.MAINTENANCE_OFFICER})
 
 
 class IssueStatus(StrEnum):
     SUBMITTED = "submitted"
     UNDER_REVIEW = "under_review"
     APPROVED = "approved"
+    ASSIGNED = "assigned"  # with a maintenance officer, work not started (ADR-024)
     IN_PROGRESS = "in_progress"
     RESOLVED = "resolved"
     CLOSED = "closed"
     REJECTED = "rejected"
     DUPLICATE = "duplicate"
 
-
-# The assignment step was removed (ADR-014), but the status history is append-only, so
-# older entries still carry this value.
-LEGACY_ASSIGNED = "assigned"
-HISTORY_STATUSES = (*(s.value for s in IssueStatus), LEGACY_ASSIGNED)
 
 TERMINAL_STATUSES = frozenset({IssueStatus.CLOSED, IssueStatus.REJECTED, IssueStatus.DUPLICATE})
 DONE_STATUSES = frozenset({IssueStatus.RESOLVED, *TERMINAL_STATUSES})
@@ -46,15 +47,18 @@ PRIORITY_RANK = {
 
 
 class TrackedField(StrEnum):
-    """Issue fields whose changes are kept, besides the status."""
+    """Issue fields whose changes are kept, besides the status (the last two: its assignment)."""
 
     PRIORITY = "priority"
     CATEGORY = "category"
+    OFFICER = "officer"
+    WORKERS = "workers"
 
 
 class CommentVisibility(StrEnum):
     INTERNAL = "internal"
     REPORTER_VISIBLE = "reporter_visible"
+    MAINTENANCE = "maintenance"  # the chairman and the maintenance officer
 
 
 def sql_in(values: Iterable[str]) -> str:

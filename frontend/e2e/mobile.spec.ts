@@ -3,8 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   apiAs,
   createIssue,
+  sentToMaintenance,
   setStatus,
   signIn,
+  startJob,
   uniqueTitle,
   type Persona,
 } from "./helpers";
@@ -26,11 +28,13 @@ const MAX_ACTION_BAR_PX = 80;
 test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
 let issueId = "";
+let jobId = "";
 
 const PAGES: Record<"public" | Exclude<Persona, "teacher2">, () => string[]> = {
   public: () => ["/login", "/signup", "/forgot-password"],
   teacher: () => ["/issues/new", "/reports", "/notifications", "/account"],
   chairman: () => ["/dashboard", "/issues", `/issues/${issueId}`],
+  maintenance: () => ["/dashboard", "/issues", `/issues/${jobId}`],
   admin: () => [
     "/admin/users",
     "/admin/organization",
@@ -84,6 +88,10 @@ test.beforeAll(async () => {
   );
   issueId = issue.id;
   await setStatus(await apiAs("chairman"), issueId, "under_review");
+  jobId = (
+    await sentToMaintenance("Touch audit: broken door closer in the corridor")
+  ).id;
+  await startJob(jobId);
 });
 
 for (const audience of Object.keys(PAGES) as (keyof typeof PAGES)[]) {

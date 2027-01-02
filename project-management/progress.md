@@ -1,5 +1,18 @@
 # Project Progress
 
+## Phase 16: maintenance officer (2027-01-02)
+
+Built and verified locally; not on the live site yet (needs a backup, migration `f2b7c5d81e34`, a deployment and an officer account).
+
+| Check | Result |
+|---|---|
+| Backend tests (local database, in parallel parts) | 721 passed outside `tests/analytics`, and 128 in it |
+| Pipeline tests | 22 passed |
+| Frontend types, lint, unit tests | clean; all pass |
+| Browser journeys this phase touches (`scripts/e2e.sh` with a filter) | 19 passed. The full suite runs at the end of Phase 18 |
+
+The reviews found that a former officer still received notifications, that a reopening reason reached the officer after their access ended, and that returning a job showed an "access denied" page. All are fixed, each with a test.
+
 ## Current state (2026-12-07)
 
 - Phases 1–7: implemented and verified locally.

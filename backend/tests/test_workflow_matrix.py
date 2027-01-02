@@ -9,26 +9,41 @@ from app.models.enums import IssueStatus as S
 from app.services.workflow import ActorContext, allowed_targets, check_transition
 
 CHAIRMAN = ActorContext(is_chairman=True)
+# The chairman of an issue that a maintenance officer is handling (ADR-024).
+CHAIRMAN_WAITING = ActorContext(is_chairman=True, has_officer=True)
+OFFICER = ActorContext(is_officer=True, has_officer=True)
 REPORTER = ActorContext(is_reporter=True)
 NOBODY = ActorContext()  # other teachers, administrators, other departments' chairmen
-EVERYONE = ActorContext(is_chairman=True, is_reporter=True)
+EVERYONE = ActorContext(is_chairman=True, is_reporter=True, is_officer=True, has_officer=True)
 
-ACTORS = {"chairman": CHAIRMAN, "reporter": REPORTER, "nobody": NOBODY}
+ACTORS = {
+    "chairman": CHAIRMAN,
+    "chairman_waiting": CHAIRMAN_WAITING,
+    "officer": OFFICER,
+    "reporter": REPORTER,
+    "nobody": NOBODY,
+}
+CHAIRMEN = {"chairman", "chairman_waiting"}
 
 # (from, to) -> actors allowed
 EXPECTED = {
-    (S.SUBMITTED, S.UNDER_REVIEW): {"chairman"},
-    (S.SUBMITTED, S.REJECTED): {"chairman"},
-    (S.SUBMITTED, S.DUPLICATE): {"chairman"},
-    (S.UNDER_REVIEW, S.REJECTED): {"chairman"},
-    (S.UNDER_REVIEW, S.DUPLICATE): {"chairman"},
-    (S.UNDER_REVIEW, S.APPROVED): {"chairman"},
-    (S.APPROVED, S.IN_PROGRESS): {"chairman"},
-    (S.IN_PROGRESS, S.RESOLVED): {"chairman"},
-    (S.RESOLVED, S.CLOSED): {"chairman"},
+    (S.SUBMITTED, S.UNDER_REVIEW): CHAIRMEN,
+    (S.SUBMITTED, S.REJECTED): CHAIRMEN,
+    (S.SUBMITTED, S.DUPLICATE): CHAIRMEN,
+    (S.UNDER_REVIEW, S.REJECTED): CHAIRMEN,
+    (S.UNDER_REVIEW, S.DUPLICATE): CHAIRMEN,
+    (S.UNDER_REVIEW, S.APPROVED): CHAIRMEN,
+    (S.APPROVED, S.ASSIGNED): CHAIRMEN,
+    (S.APPROVED, S.IN_PROGRESS): CHAIRMEN,
+    # Taken back by the chairman, or returned by the officer.
+    (S.ASSIGNED, S.APPROVED): {*CHAIRMEN, "officer"},
+    (S.ASSIGNED, S.IN_PROGRESS): {"officer"},
+    # Whoever runs the repair reports it done.
+    (S.IN_PROGRESS, S.RESOLVED): {"chairman", "officer"},
+    (S.RESOLVED, S.CLOSED): CHAIRMEN,
     # Reopening (ADR-009): reporter or chairman, reason required.
-    (S.RESOLVED, S.UNDER_REVIEW): {"chairman", "reporter"},
-    (S.CLOSED, S.UNDER_REVIEW): {"chairman", "reporter"},
+    (S.RESOLVED, S.UNDER_REVIEW): {*CHAIRMEN, "reporter"},
+    (S.CLOSED, S.UNDER_REVIEW): {*CHAIRMEN, "reporter"},
 }
 
 
@@ -69,3 +84,10 @@ def test_reopening_requires_reason(source: S, reason: str | None) -> None:
 def test_reason_required_for_rejection_and_duplicate(target: S, reason: str | None) -> None:
     with pytest.raises(DomainValidationError):
         check_transition(CHAIRMAN, S.SUBMITTED, target, reason)
+
+
+@pytest.mark.parametrize("actor", [CHAIRMAN_WAITING, OFFICER])
+@pytest.mark.parametrize("reason", [None, "", "   "])
+def test_giving_an_issue_back_requires_reason(actor: ActorContext, reason: str | None) -> None:
+    with pytest.raises(DomainValidationError):
+        check_transition(actor, S.ASSIGNED, S.APPROVED, reason)

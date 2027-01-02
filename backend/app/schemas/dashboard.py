@@ -22,6 +22,8 @@ class ManagementDashboard(Schema):
     new: int
     under_review: int
     approved: int
+    # With a maintenance officer who has not started yet.
+    assigned: int
     in_progress: int
     critical_open: int
     delayed: int
@@ -48,6 +50,19 @@ class ChairmanDashboard(Schema):
     critical_unresolved: list[IssueListItem]
     delayed: list[IssueListItem]
     recent: list[IssueListItem]
+
+
+class MaintenanceDashboard(Schema):
+    """One officer's own jobs."""
+
+    new: int
+    in_progress: int
+    delayed: int
+    finished: int
+    # On all running jobs together.
+    workers: int
+    # Unfinished jobs, oldest first.
+    jobs: list[IssueListItem]
 
 
 class AdminDashboard(Schema):

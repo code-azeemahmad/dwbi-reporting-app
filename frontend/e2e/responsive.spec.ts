@@ -3,8 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   apiAs,
   createIssue,
+  sentToMaintenance,
   setStatus,
   signIn,
+  startJob,
   uniqueTitle,
   type Persona,
 } from "./helpers";
@@ -20,6 +22,7 @@ const WIDTHS = [320, 375, 768, 1024, 1440, 1920] as const;
 const HEIGHT = 900;
 
 let issueId = "";
+let jobId = "";
 
 type Audience = Exclude<Persona, "teacher2"> | "public";
 
@@ -42,6 +45,7 @@ const PAGES: Record<Audience, () => string[]> = {
     "/analytics?tab=problems",
     "/analytics?tab=monthly",
   ],
+  maintenance: () => ["/dashboard", "/issues", `/issues/${jobId}`],
   admin: () => [
     "/dashboard",
     "/admin/users",
@@ -121,6 +125,12 @@ test.beforeAll(async () => {
   issueId = issue.id;
   const chairman = await apiAs("chairman");
   await setStatus(chairman, issueId, "under_review");
+  jobId = (
+    await sentToMaintenance(
+      "Responsive audit: broken door closer in the corridor",
+    )
+  ).id;
+  await startJob(jobId);
 });
 
 for (const width of WIDTHS) {

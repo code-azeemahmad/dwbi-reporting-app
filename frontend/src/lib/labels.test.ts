@@ -12,6 +12,20 @@ describe("transitionLabel", () => {
     expect(transitionLabel("resolved", "under_review")).toBe("Reopen");
     expect(transitionLabel("closed", "under_review")).toBe("Reopen");
   });
+
+  it("names giving an issue back after who does it", () => {
+    expect(transitionLabel("assigned", "approved")).toBe("Take back");
+    expect(transitionLabel("assigned", "approved", true)).toBe(
+      "Return to chairman",
+    );
+  });
+
+  it("tells starting alone from an officer starting", () => {
+    expect(transitionLabel("approved", "in_progress")).toBe(
+      "Start without maintenance",
+    );
+    expect(transitionLabel("assigned", "in_progress", true)).toBe("Start work");
+  });
 });
 
 describe("isReopen", () => {

@@ -50,6 +50,17 @@ describe("analytics link", () => {
   });
 });
 
+describe("maintenance officer", () => {
+  it("gets their jobs, and neither reporting nor analytics", () => {
+    const [work] = navGroupsFor(user("maintenance_officer"));
+    expect(work.items.map((i) => i.label)).toEqual([
+      "Dashboard",
+      "My jobs",
+      "Notifications",
+    ]);
+  });
+});
+
 describe("pageLabelFor", () => {
   const chairman = user("chairman");
 

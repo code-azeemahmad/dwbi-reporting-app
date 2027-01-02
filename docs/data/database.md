@@ -16,8 +16,8 @@ All tables have UUID primary keys. Most have `created_at`, and mutable tables al
 | Table | Fields beyond id/timestamps | Notes |
 |---|---|---|
 | `users` | full_name, email, hashed_password, is_active | Email is stored lower-cased and is unique |
-| `roles` | name, description | Three rows: system_admin, chairman, teacher (ADR-014) |
-| `user_roles` | user_id, role_id, department_id (null only for system_admin) | Unique on (user, role, department), with NULLS NOT DISTINCT. Partial unique index `uq_user_roles_one_chairman_per_department`: one chairman per department. The API keeps a user's roles in one department |
+| `roles` | name, description | Four rows: system_admin, maintenance_officer, chairman, teacher (ADR-014, ADR-024) |
+| `user_roles` | user_id, role_id, department_id (null only for system_admin and maintenance_officer) | Unique on (user, role, department), with NULLS NOT DISTINCT. Partial unique index `uq_user_roles_one_chairman_per_department`: one chairman per department. The API keeps a user's roles in one department |
 | `refresh_tokens` | user_id, token_hash (SHA-256), family_id, expires_at, revoked_at, replaced_by_id | Rotation and reuse detection |
 | `departments` | name, code (upper-case, unique), description, is_active | |
 | `buildings` | department_id, name, address, is_active | Unique (department, name) |
@@ -28,9 +28,10 @@ All tables have UUID primary keys. Most have `created_at`, and mutable tables al
 | `issue_counters` | department_id, year, last_value | Gap-tolerant per-department yearly sequence used for `CODE-YYYY-NNNNN` numbers |
 | `uploads` | owner_id, object_key (unique), original_filename, content_type, file_size, expires_at, attached_at, issue_id | Staged uploads (ADR-P001) |
 | `issue_images` | issue_id, uploaded_by, object_key (unique), original_filename, content_type, file_size | Photos and short videos (see `content_type`). Metadata only; the bytes live in object storage |
-| `issue_comments` | issue_id, user_id, content, visibility (`internal` / `reporter_visible`) | |
-| `issue_status_history` | issue_id, changed_by, old_status (null on creation), new_status, reason | Append-only, written for every transition. Old rows may hold the removed status `assigned` |
-| `issue_changes` | issue_id, changed_by, field (`priority` / `category`), old_value, new_value | Append-only. Values are the text at the time, so renaming a category does not rewrite history (ADR-020) |
+| `issue_comments` | issue_id, user_id, content, visibility (`internal` / `maintenance` / `reporter_visible`) | |
+| `issue_status_history` | issue_id, changed_by, old_status (null on creation), new_status, reason | Append-only, written for every transition. |
+| `issue_assignments` | issue_id, officer_id, assigned_by, instructions, worker_count (null until work starts), assigned_at, started_at, ended_at | Who has the issue for repair. A partial unique index allows one row without `ended_at` per issue (ADR-024) |
+| `issue_changes` | issue_id, changed_by, field (`priority` / `category` / `officer` / `workers`), old_value, new_value | Append-only. Values are the text at the time, so renaming a category does not rewrite history (ADR-020) |
 | `rate_limit_hits` | key_hash, expires_at | Counted attempts. The hash hides the email or IP address; expired rows are deleted (ADR-020) |
 | `notifications` | recipient_id, issue_id, title, message, is_read | |
 
@@ -46,7 +47,7 @@ Implemented: indexes on department_id, created_by, category_id, status, priority
 - Room may be null for permitted department-level financial issues.
 - Category must be active when selected for a new issue, subject to policy.
 - Priority and status must be constrained to supported values.
-- Comment visibility must be one of `internal` or `reporter_visible`.
+- Comment visibility must be one of `internal`, `maintenance` or `reporter_visible`.
 - Status history should be append-only from application behavior.
 - Object keys must be unique and server-generated.
 

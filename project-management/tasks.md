@@ -99,3 +99,11 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 ## Known limits (requested 2026-12-28)
 - [x] At most 3 files per issue; priority and category history; shared attempt limits; second-tab sign-out; waiting-upload limit (ADR-020).
 - [x] Live database: backup and migration `e81f4c6a2d95` (approved by the owner).
+
+## Phase 16 — Maintenance officer (approved 2027-01-02)
+- [x] Role, assignments, workflow, comments, dashboard and history (ADR-024).
+- [x] Issue page, officer's dashboard and job list.
+- [x] Warehouse: time with the officer counts as waiting to start.
+- [x] Code and security reviews; their findings are fixed and tested.
+- [ ] Live database: backup and migration `f2b7c5d81e34` (**needs the owner's approval**).
+- [ ] Deployment and a real officer account (**needs the owner's approval**).

@@ -6,6 +6,7 @@ from app.dependencies.auth import CurrentPrincipal, DbSession, SettingsDep
 from app.schemas.dashboard import (
     AdminDashboard,
     ChairmanDashboard,
+    MaintenanceDashboard,
     ManagementDashboard,
     TeacherDashboard,
 )
@@ -37,6 +38,11 @@ async def chairman(
     department_id: uuid.UUID | None = None,
 ):
     return await svc.chairman_dashboard(db, settings, principal, department_id)
+
+
+@router.get("/maintenance", response_model=MaintenanceDashboard)
+async def maintenance(principal: CurrentPrincipal, db: DbSession, settings: SettingsDep):
+    return await svc.maintenance_dashboard(db, settings, principal)
 
 
 @router.get("/admin", response_model=AdminDashboard)

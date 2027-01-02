@@ -1,22 +1,21 @@
 /** Types mirroring the backend's Pydantic response schemas (backend/app/schemas). */
 
-export type RoleName = "teacher" | "chairman" | "system_admin";
+export type RoleName =
+  "teacher" | "chairman" | "system_admin" | "maintenance_officer";
 
 export type IssueStatus =
   | "submitted"
   | "under_review"
   | "approved"
+  | "assigned"
   | "in_progress"
   | "resolved"
   | "closed"
   | "rejected"
   | "duplicate";
 
-/** History from before the assignment step was removed still shows "assigned" (ADR-014). */
-export type HistoryStatus = IssueStatus | "assigned";
-
 export type IssuePriority = "low" | "medium" | "high" | "critical";
-export type CommentVisibility = "internal" | "reporter_visible";
+export type CommentVisibility = "internal" | "reporter_visible" | "maintenance";
 
 export interface Page<T> {
   items: T[];
@@ -109,10 +108,29 @@ export interface IssuePermissions {
   can_edit: boolean;
   can_comment: boolean;
   can_comment_internal: boolean;
+  can_comment_maintenance: boolean;
   can_add_images: boolean;
   can_remove_any_image: boolean;
   can_add_documents: boolean;
   can_set_priority: boolean;
+  can_assign: boolean;
+  can_update_workers: boolean;
+}
+
+/** The maintenance officer who has the issue now. */
+export interface Assignment {
+  officer: PersonRef;
+  /** False once they have left: someone else has to take over. */
+  officer_available: boolean;
+  /** For the officer; empty for the reporter. */
+  instructions: string | null;
+  worker_count: number | null;
+  assigned_at: string;
+  started_at: string | null;
+}
+
+export interface MaintenanceOfficer extends PersonRef {
+  open_jobs: number;
 }
 
 export interface IssueDetail {
@@ -132,6 +150,7 @@ export interface IssueDetail {
   requested_budget: string | null;
   justification: string | null;
   duplicate_of: { id: string; issue_number: string } | null;
+  assignment: Assignment | null;
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
@@ -145,8 +164,8 @@ export interface IssueDetail {
 
 export interface StatusHistoryEntry {
   id: string;
-  old_status: HistoryStatus | null;
-  new_status: HistoryStatus;
+  old_status: IssueStatus | null;
+  new_status: IssueStatus;
   reason: string | null;
   changed_by: PersonRef;
   created_at: string;
@@ -154,7 +173,7 @@ export interface StatusHistoryEntry {
 
 export interface IssueChange {
   id: string;
-  field: "priority" | "category";
+  field: "priority" | "category" | "officer" | "workers";
   old_value: string;
   new_value: string;
   changed_by: PersonRef;
@@ -231,6 +250,7 @@ export interface ManagementDashboard {
   new: number;
   under_review: number;
   approved: number;
+  assigned: number;
   in_progress: number;
   critical_open: number;
   delayed: number;
@@ -251,6 +271,16 @@ export interface ChairmanDashboard {
   critical_unresolved: IssueListItem[];
   delayed: IssueListItem[];
   recent: IssueListItem[];
+}
+
+export interface MaintenanceDashboard {
+  new: number;
+  in_progress: number;
+  delayed: number;
+  finished: number;
+  /** On all running jobs together. */
+  workers: number;
+  jobs: IssueListItem[];
 }
 
 export interface AdminDashboard {

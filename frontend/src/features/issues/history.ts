@@ -9,7 +9,7 @@ export type HistoryItem =
   | { kind: "status"; entry: StatusHistoryEntry }
   | { kind: "change"; entry: IssueChange };
 
-/** Status changes and priority or category changes in one list, oldest first. */
+/** Status changes and other tracked changes in one list, oldest first. */
 export function mergeHistory(
   statuses: StatusHistoryEntry[],
   changes: IssueChange[],
@@ -27,7 +27,19 @@ const priorityLabel = (value: string) =>
   PRIORITY_LABELS[value as IssuePriority] ?? value;
 
 export function describeChange(change: IssueChange): string {
-  if (change.field === "category")
-    return `Category changed from ${change.old_value} to ${change.new_value}`;
-  return `Priority changed from ${priorityLabel(change.old_value)} to ${priorityLabel(change.new_value)}`;
+  const { field, old_value, new_value } = change;
+  switch (field) {
+    case "category":
+      return `Category changed from ${old_value} to ${new_value}`;
+    case "officer":
+      return old_value
+        ? `Moved from ${old_value} to ${new_value}`
+        : `Sent to ${new_value}`;
+    case "workers":
+      return old_value
+        ? `Workers changed from ${old_value} to ${new_value}`
+        : `Workers allocated: ${new_value}`;
+    case "priority":
+      return `Priority changed from ${priorityLabel(old_value)} to ${priorityLabel(new_value)}`;
+  }
 }

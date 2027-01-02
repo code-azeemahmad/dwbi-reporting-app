@@ -16,6 +16,7 @@ from app.models import (
     Department,
     Floor,
     Issue,
+    IssueAssignment,
     IssueCategory,
     IssueChange,
     IssueCounter,
@@ -27,6 +28,7 @@ from app.models import (
 from app.models.enums import DONE_STATUSES, PRIORITY_RANK, IssuePriority, IssueStatus, TrackedField
 from app.schemas.common import Page, PageParams
 from app.schemas.issue import (
+    AssignmentOut,
     CategoryRef,
     DepartmentRef,
     IssueChangeOut,
@@ -46,12 +48,14 @@ from app.services import notification_service as notes
 from app.services import upload_service, workflow
 from app.services.issue_access import (
     IssueAccess,
+    access_to,
     load_issue_for,
     visible_issues_clause,
 )
 from app.services.organization_service import validate_location
 from app.services.storage import ObjectStorage
 
+CHANGE_TEXT_LENGTH = 100  # issue_changes.old_value and new_value
 FINANCIAL_FIELDS = ("estimated_cost", "requested_budget", "justification")
 
 
@@ -305,10 +309,27 @@ def _permissions(access: IssueAccess) -> IssuePermissions:
         can_edit=access.can_edit_details,
         can_comment=access.can_comment,
         can_comment_internal=access.can_comment and access.is_chairman,
+        can_comment_maintenance=access.can_comment_maintenance,
         can_add_images=access.can_add_images,
         can_remove_any_image=access.can_manage,
         can_add_documents=access.can_add_documents,
         can_set_priority=access.can_manage or access.can_edit_details,
+        can_assign=access.can_assign,
+        can_update_workers=access.can_update_workers,
+    )
+
+
+async def _assignment_out(db: AsyncSession, access: IssueAccess) -> AssignmentOut | None:
+    assignment = access.assignment
+    if assignment is None:
+        return None
+    return AssignmentOut(
+        officer=PersonRef.model_validate(await db.get(User, assignment.officer_id)),
+        officer_available=access.officer_available,
+        instructions=assignment.instructions if access.sees_maintenance else None,
+        worker_count=assignment.worker_count,
+        assigned_at=assignment.assigned_at,
+        started_at=assignment.started_at,
     )
 
 
@@ -343,6 +364,7 @@ async def build_detail(db: AsyncSession, settings: Settings, access: IssueAccess
         requested_budget=issue.requested_budget,
         justification=issue.justification,
         duplicate_of=IssueRef.model_validate(duplicate) if duplicate else None,
+        assignment=await _assignment_out(db, access),
         created_at=issue.created_at,
         updated_at=issue.updated_at,
         resolved_at=issue.resolved_at,
@@ -361,6 +383,14 @@ async def get_issue_detail(
     return await build_detail(db, settings, access)
 
 
+async def detail_after_change(
+    db: AsyncSession, settings: Settings, principal: Principal, issue: Issue
+) -> IssueDetail:
+    """The issue as it is after this user's own change, which may have ended their access."""
+    await db.refresh(issue)
+    return await build_detail(db, settings, await access_to(db, principal, issue))
+
+
 # Updates -----------------------------------------------------------------------------
 
 
@@ -372,6 +402,19 @@ def _check_update_permissions(access: IssueAccess, data: IssueUpdate) -> None:
         raise PermissionDeniedError("Only the reporter can edit details before review starts")
     if triage_fields and not (access.can_edit_details or access.can_manage):
         raise PermissionDeniedError("You cannot change the priority or category of this issue")
+
+
+def tracked_change(
+    issue: Issue, principal: Principal, field: TrackedField, old: object, new: object
+) -> IssueChange:
+    """A change next to the status in the history. The old value is empty the first time."""
+    return IssueChange(
+        issue_id=issue.id,
+        changed_by=principal.id,
+        field=field,
+        old_value=str(old)[:CHANGE_TEXT_LENGTH],
+        new_value=str(new)[:CHANGE_TEXT_LENGTH],
+    )
 
 
 def _record_changes(
@@ -388,9 +431,7 @@ def _record_changes(
         TrackedField.CATEGORY: (access.category.name, category.name),
     }
     db.add_all(
-        IssueChange(
-            issue_id=issue.id, changed_by=principal.id, field=field, old_value=old, new_value=new
-        )
+        tracked_change(issue, principal, field, old, new)
         for field, (old, new) in tracked.items()
         if old != new
     )
@@ -447,6 +488,26 @@ async def _validate_duplicate_target(
         raise DomainValidationError("The original issue must be another issue in this department")
 
 
+def _check_worker_count(access: IssueAccess, data: StatusChange) -> None:
+    officer_starts = access.is_officer and data.status == IssueStatus.IN_PROGRESS
+    if officer_starts and data.worker_count is None:
+        raise DomainValidationError("Enter how many workers you are sending")
+    if data.worker_count is not None and not officer_starts:
+        raise DomainValidationError("worker_count is only valid when an officer starts work")
+
+
+def _move_assignment(
+    assignment: IssueAssignment, data: StatusChange, old_status: str, now: datetime
+) -> None:
+    """Keep the officer's assignment in step with the new status."""
+    source = IssueStatus(old_status)
+    if workflow.is_give_back(source, data.status) or workflow.is_reopen(source, data.status):
+        assignment.ended_at = now
+    elif data.status == IssueStatus.IN_PROGRESS:
+        assignment.worker_count = data.worker_count
+        assignment.started_at = now
+
+
 async def change_status(
     db: AsyncSession,
     settings: Settings,
@@ -455,7 +516,10 @@ async def change_status(
     data: StatusChange,
 ) -> IssueDetail:
     access = await load_issue_for(db, principal, issue_id, for_update=True)
+    if data.status == IssueStatus.ASSIGNED:
+        raise DomainValidationError("Choose the maintenance officer to send the issue to")
     workflow.check_transition(access.actor(), access.status, data.status, data.reason)
+    _check_worker_count(access, data)
     issue = access.issue
     if data.duplicate_of_id is not None:
         if data.status != IssueStatus.DUPLICATE:
@@ -475,6 +539,10 @@ async def change_status(
         issue.resolved_at = now
     elif data.status == IssueStatus.CLOSED:
         issue.closed_at = now
+    if access.assignment is not None:
+        _move_assignment(access.assignment, data, old_status, now)
+        if data.worker_count is not None:
+            db.add(tracked_change(issue, principal, TrackedField.WORKERS, "", data.worker_count))
     db.add(
         IssueStatusHistory(
             issue_id=issue.id,
@@ -486,7 +554,7 @@ async def change_status(
     )
     await _notify_status_change(db, principal, access, data, reopened=reopened)
     await db.commit()
-    return await get_issue_detail(db, settings, principal, issue_id)
+    return await detail_after_change(db, settings, principal, issue)
 
 
 async def _notify_status_change(
@@ -503,7 +571,12 @@ async def _notify_status_change(
     if data.reason:
         message += f": {data.reason}"
     chairmen = await notes.department_chairmen(db, issue.department_id)
-    recipients = {issue.created_by} | (chairmen if reopened else set())
+    recipients: set[uuid.UUID | None] = {issue.created_by} | (chairmen if reopened else set())
+    if access.assignment is not None:
+        recipients |= chairmen  # the chairman and the officer follow each other's steps
+    officer = access.officer_to_tell
+    if not reopened:
+        recipients.add(officer)
     title = (
         f"{issue.issue_number} was reopened" if reopened else f"{issue.issue_number} is now {label}"
     )
@@ -519,6 +592,15 @@ async def _notify_status_change(
         db, [issue.created_by], actor_id=principal.id, issue=issue, subject=title, message=message
     )
     if reopened:
+        # Reopening ended the officer's access, so the reason is not for them.
+        notes.notify(
+            db,
+            {officer} - recipients,
+            actor_id=principal.id,
+            issue=issue,
+            title=title,
+            message="It is back with the chairman for review.",
+        )
         await _email_chairman_if_urgent(db, principal, issue, access.category, chairmen)
 
 

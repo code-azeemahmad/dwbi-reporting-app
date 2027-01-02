@@ -1,5 +1,15 @@
 # Changelog
 
+## Maintenance officer (2027-01-02)
+
+### Added
+- Role `maintenance_officer`: a central office that receives approved issues from chairmen, allocates workers, reports progress and finishes the repair (ADR-024).
+- "Send to maintenance", the Maintenance card, the officer's dashboard and job list, and comments between the chairman and the officer.
+
+### Changed
+- `assigned` is a status again, shown as "With maintenance". Starting work without an officer is now "Start without maintenance".
+- Time with the officer before work starts counts as "waiting to start" in the analytics.
+
 ## Unreleased (2026-12-07)
 
 ### Added

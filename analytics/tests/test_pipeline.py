@@ -96,6 +96,13 @@ def test_star_schema_measures(config: Config, first_run: str) -> None:
     assert facts["AAA-2"][:6] == [1, 1, 0, 0, 0, 0]
     assert facts["AAA-3"][:7] == [1, 0, 0, 0, 0, 0, -1]
     assert facts["BBB-1"][:6] == [0, 0, 0, 0, 1, 0]
+    # Waiting for the officer is waiting to start: 6 hours the first time, two days the second.
+    assert rows(
+        config,
+        "SELECT hours_approved::float, approved_date_key = to_char("
+        "(now() - interval '34 days') AT TIME ZONE 'Asia/Karachi', 'YYYYMMDD')::int"
+        " FROM mart.fct_issue_lifecycle WHERE issue_number = 'AAA-1'",
+    ) == [(54.0, True)]
     # Both repairs count: 12 hours the first time, two days the second.
     [(repair,)] = rows(
         config,
@@ -162,14 +169,14 @@ def test_running_again_adds_nothing(config: Config, first_run: str) -> None:
 
 def test_only_new_events_are_fetched_when_the_total_adds_up(config: Config, first_run: str) -> None:
     known = silver.known_events(config.lake)
-    assert known.num_rows == 14
+    assert known.num_rows == 17
 
     copied = bronze.ingest(config, "increment", known).counts
 
     assert copied[f"app/{bronze.EVENTS}"] == 1  # the last day only
     # One known event is missing from our copy: fetch everything again.
     copied = bronze.ingest(config, "incomplete", known.slice(1)).counts
-    assert copied[f"app/{bronze.EVENTS}"] == 14
+    assert copied[f"app/{bronze.EVENTS}"] == 17
     for name in ("increment", "incomplete"):
         silver.refine(config.lake, name)
         assert silver.known_events(config.lake).equals(known)

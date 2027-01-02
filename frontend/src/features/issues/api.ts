@@ -12,6 +12,7 @@ import type {
   IssueListItem,
   IssuePriority,
   IssueStatus,
+  MaintenanceOfficer,
   Page,
   IssueChange,
   StatusHistoryEntry,
@@ -148,7 +149,63 @@ export function useChangeStatus(id: string) {
       status: IssueStatus;
       reason?: string;
       duplicate_of_id?: string;
+      worker_count?: number;
     }) => api.patch<IssueDetail>(`/issues/${id}/status`, body),
+    onSuccess: invalidate,
+  });
+}
+
+/**
+ * For an issue its officer has just handed back: they may no longer open it, so its pages
+ * are forgotten instead of fetched again.
+ */
+export function useReturnIssue(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) =>
+      api.patch<IssueDetail>(`/issues/${id}/status`, {
+        status: "approved",
+        reason,
+      }),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: issueKeys.detail(id) });
+      for (const queryKey of [
+        ["issues", "list"],
+        ["dashboard"],
+        ["notifications"],
+      ])
+        void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+}
+
+/** Officers an issue can be sent to. Fetched when the dialog opens. */
+export function useMaintenanceOfficers(enabled: boolean) {
+  return useQuery({
+    queryKey: ["maintenance", "officers"],
+    queryFn: () => api.get<MaintenanceOfficer[]>("/maintenance/officers"),
+    enabled,
+  });
+}
+
+export function useAssignIssue(id: string) {
+  const invalidate = useInvalidateIssue(id);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { officer_id: string; instructions?: string }) =>
+      api.post<IssueDetail>(`/issues/${id}/assignment`, body),
+    onSuccess: () => {
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: ["maintenance"] });
+    },
+  });
+}
+
+export function useUpdateProgress(id: string) {
+  const invalidate = useInvalidateIssue(id);
+  return useMutation({
+    mutationFn: (body: { worker_count: number; note?: string }) =>
+      api.patch<IssueDetail>(`/issues/${id}/assignment`, body),
     onSuccess: invalidate,
   });
 }

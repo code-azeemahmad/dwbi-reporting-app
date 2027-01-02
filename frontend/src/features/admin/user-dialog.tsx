@@ -20,11 +20,13 @@ import { useDepartments } from "@/features/organization/api";
 import { useSaveUser, type RoleGrantInput } from "@/features/users/api";
 import { errorMessage } from "@/lib/api-client";
 import { ROLE_LABELS } from "@/lib/labels";
+import { SYSTEM_WIDE_ROLES } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import type { RoleName, UserRecord } from "@/types/api";
 
 const ROLES = Object.keys(ROLE_LABELS) as RoleName[];
 const MIN_PASSWORD = 10;
+const needsDepartment = (role: RoleName) => !SYSTEM_WIDE_ROLES.includes(role);
 
 export function UserDialog({
   user,
@@ -55,10 +57,10 @@ export function UserDialog({
   if (user && password && password.length < MIN_PASSWORD)
     problems.push(`Password must be at least ${MIN_PASSWORD} characters`);
   if (roles.length === 0) problems.push("Add at least one role");
-  if (roles.some((r) => r.role !== "system_admin" && !r.department_id))
+  if (roles.some((r) => needsDepartment(r.role) && !r.department_id))
     problems.push("Departmental roles need a department");
   const departmentIds = roles
-    .filter((r) => r.role !== "system_admin")
+    .filter((r) => needsDepartment(r.role))
     .flatMap((r) => r.department_id ?? []);
   if (new Set(departmentIds).size > 1)
     problems.push("A user belongs to one department");
@@ -77,7 +79,7 @@ export function UserDialog({
           ...(password ? { password } : {}),
           roles: roles.map((r) => ({
             role: r.role,
-            department_id: r.role === "system_admin" ? null : r.department_id,
+            department_id: needsDepartment(r.role) ? r.department_id : null,
           })),
         },
       },
@@ -136,7 +138,7 @@ export function UserDialog({
                 // Phones: the department goes below the role, where its name fits.
                 className={cn(
                   "flex gap-2",
-                  r.role !== "system_admin" &&
+                  needsDepartment(r.role) &&
                     "max-sm:flex-wrap max-sm:*:first:basis-full",
                 )}
               >
@@ -153,7 +155,7 @@ export function UserDialog({
                     </option>
                   ))}
                 </NativeSelect>
-                {r.role !== "system_admin" && (
+                {needsDepartment(r.role) && (
                   <Combobox
                     aria-label={`Department for role ${i + 1}`}
                     value={r.department_id ?? ""}

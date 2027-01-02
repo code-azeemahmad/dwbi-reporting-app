@@ -11,6 +11,7 @@ import { useMe } from "@/features/auth/api";
 import {
   AdminDashboard,
   ChairmanDashboard,
+  MaintenanceDashboard,
   ManagementDashboard,
   TeacherDashboard,
 } from "@/features/dashboard/dashboards";
@@ -27,6 +28,7 @@ const TAB_LABELS: Record<DashboardKind, string> = {
   admin: "Administration",
   chairman: "Department analytics",
   management: "Issue management",
+  maintenance: "Maintenance jobs",
   teacher: "My reports",
 };
 
@@ -55,6 +57,8 @@ export default function DashboardPage() {
         return <ChairmanDashboard />;
       case "management":
         return <ManagementDashboard />;
+      case "maintenance":
+        return <MaintenanceDashboard />;
       case "teacher":
         return <TeacherDashboard />;
     }

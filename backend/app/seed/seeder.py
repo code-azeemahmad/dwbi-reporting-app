@@ -110,11 +110,13 @@ async def seed_admin(db: AsyncSession, email: str, password: str) -> bool:
 async def seed_demo_users(
     db: AsyncSession, departments: dict[str, Department], password: str
 ) -> int:
-    """Two teachers, and a placeholder chairman for each department that has none."""
+    """Two teachers, a maintenance officer, and a chairman for each department without one."""
     created = 0
     teachers_dept = departments[data.DEMO_DEPARTMENT_CODE]
     for email, name in data.DEMO_TEACHERS:
         created += await _ensure_user(db, email, name, password, RoleName.TEACHER, teachers_dept.id)
+    email, name = data.DEMO_MAINTENANCE_OFFICER
+    created += await _ensure_user(db, email, name, password, RoleName.MAINTENANCE_OFFICER, None)
     chaired = set(
         await db.scalars(select(UserRole.department_id).where(UserRole.role_id == CHAIRMAN_ROLE_ID))
     )

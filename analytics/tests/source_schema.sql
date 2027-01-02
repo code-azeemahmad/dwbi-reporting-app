@@ -65,7 +65,10 @@ FROM (VALUES
     (1, 'under_review', 'approved', interval '39 days' - interval '6 hours'),
     (1, 'approved', 'in_progress', interval '38 days 12 hours'), (1, 'in_progress', 'resolved', interval '38 days'),
     (1, 'resolved', 'under_review', interval '35 days'), (1, 'under_review', 'approved', interval '34 days'),
-    (1, 'approved', 'in_progress', interval '32 days'), (1, 'in_progress', 'resolved', interval '30 days'),
+    -- The officer hands it back once before starting.
+    (1, 'approved', 'assigned', interval '33 days'), (1, 'assigned', 'approved', interval '32 days 12 hours'),
+    (1, 'approved', 'assigned', interval '32 days 6 hours'), (1, 'assigned', 'in_progress', interval '32 days'),
+    (1, 'in_progress', 'resolved', interval '30 days'),
     (2, null, 'submitted', interval '20 days'), (2, 'submitted', 'under_review', interval '19 days'),
     (3, null, 'submitted', interval '1 minute'),
     (4, null, 'submitted', interval '10 days'), (4, 'submitted', 'rejected', interval '9 days')

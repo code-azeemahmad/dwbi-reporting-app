@@ -19,6 +19,9 @@ Implement incrementally. The phase order below comes from the supplied project b
 | 13 | Analytics dashboards | Department analytics for chairmen, university analytics for the administrator |
 | 14 | BI explorer and reports | Self-service charts and monthly reports (instead of Power BI) |
 | 15 | Presentation material | Diagrams, data dictionary, concept guide and demo script |
+| 16 | Maintenance officer | Chairmen send issues to a central maintenance office, which allocates workers and reports back |
+| 17 | AI business intelligence | Chairmen and the administrator ask questions in their own words |
+| 18 | Spoken reports | Teachers describe a problem aloud and the form fills itself in |
 
 ## Governance
 

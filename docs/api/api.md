@@ -32,13 +32,16 @@ A `Bearer` access token in the `Authorization` header is also accepted, for API 
 | Organization | `GET/POST /departments`, `/buildings`, `/floors`, `/rooms`, `/categories`; `PATCH /{collection}/{id}` | Reads: any signed-in user. Writes: system admin |
 | Issues | `POST /issues` | Teacher or chairman of the issue's department |
 | Issues | `GET /issues` with filters `status`, `priority`, `department_id`, `building_id`, `floor_id`, `room_id`, `category_id`, `q`, `reported_by_me`, `delayed`, and `sort` (`±created_at`, `±updated_at`, `±priority`, `status`) | Scoped by visibility (below) |
-| Issues | `GET/PATCH /issues/{id}`, `PATCH /issues/{id}/status`, `GET /issues/{id}/history` (status), `GET /issues/{id}/changes` (priority and category) | Visibility, then the field-level and transition rules |
+| Issues | `GET/PATCH /issues/{id}`, `PATCH /issues/{id}/status`, `GET /issues/{id}/history` (status), `GET /issues/{id}/changes` (priority, category, officer and workers) | Visibility, then the field-level and transition rules |
+| Maintenance | `GET /maintenance/officers` (with the number of open jobs) | Chairman |
+| Maintenance | `POST /issues/{id}/assignment` (`{"officer_id", "instructions"?}`: send, or move to another officer) | The department's chairman |
+| Maintenance | `PATCH /issues/{id}/assignment` (`{"worker_count", "note"?}`) | The officer who has the issue, while work is running |
 | Uploads | `POST /uploads` (multipart `file`), `DELETE /uploads/{id}` | Any reporter; owner only |
 | Images | `GET/POST /issues/{id}/images` (`{"upload_ids": [...]}`), `DELETE /issues/{id}/images/{image_id}` | Visibility; uploader or the department's chairman |
 | Files | `GET /files/{token}` (signed, short-lived; not in OpenAPI) | Possession of a valid signature |
-| Comments | `GET/POST /issues/{id}/comments` | Visibility; teachers see and post only `reporter_visible` comments |
+| Comments | `GET/POST /issues/{id}/comments` | Visibility; teachers see and post only `reporter_visible` comments, officers also `maintenance` |
 | Notifications | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{id}/read`, `PATCH /notifications/read-all` | Own notifications only |
-| Dashboards | `GET /dashboard/{teacher,management,chairman,admin}` | Matching role (`management` is the chairman's issue queue, `chairman` the analytics); data scoped to the caller's departments |
+| Dashboards | `GET /dashboard/{teacher,management,chairman,maintenance,admin}` | Matching role (`management` is the chairman's issue queue, `chairman` the analytics); data scoped to the caller's departments |
 | Analytics | `GET /analytics/{overview,classrooms,problems,performance,costs}` with filters `department_id`, `date_from`, `date_to`, `building`, `category_id`, `priority` | Chairman: own department only (403 for another). System admin: all. Teacher: 403 |
 | Analytics | `GET /analytics/filters` (choices for the filters), `GET /analytics/export/{table}` (CSV, same filters) | As above; tables that compare departments are for the system admin |
 | Analytics | `GET /analytics/model` (what can be asked), `POST /analytics/query` and `/query/csv` (`{"measure", "rows", "columns"?, "filters"?}`, names from the model only; anything else 422) | As above; the `department` dimension and the `sql` in the answer are for the system admin |
@@ -51,6 +54,7 @@ Analytics read the data warehouse, not the live tables (ADR-019). `meta` in each
 
 - System admin: all issues.
 - Chairman: every issue in their department.
+- Maintenance officer: only issues assigned to them now (ADR-024).
 - Teacher: only issues they reported.
 
 ### Image upload flow (ADR-005, ADR-P001)

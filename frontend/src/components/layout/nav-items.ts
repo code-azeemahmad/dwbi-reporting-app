@@ -9,6 +9,7 @@ import {
   ListChecks,
   Tags,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -74,6 +75,8 @@ export function navItemsFor(me: Me | undefined): NavItem[] {
   if (hasRole(me, "chairman", "system_admin")) {
     items.push({ href: "/issues", label: "All issues", icon: FolderKanban });
     items.push({ href: "/analytics", label: "Analytics", icon: ChartColumn });
+  } else if (hasRole(me, "maintenance_officer")) {
+    items.push({ href: "/issues", label: "My jobs", icon: Wrench });
   }
   items.push({ href: "/notifications", label: "Notifications", icon: Bell });
   if (hasRole(me, "system_admin")) {

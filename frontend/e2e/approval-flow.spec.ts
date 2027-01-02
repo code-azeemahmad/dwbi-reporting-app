@@ -99,7 +99,11 @@ test("critical issue travels from teacher to chairman and back", async ({
     "Issue is now under review",
   );
   await confirmTransition(chairman, "Approve", "Issue is now approved");
-  await confirmTransition(chairman, "Start work", "Issue is now in progress");
+  await confirmTransition(
+    chairman,
+    "Start without maintenance",
+    "Issue is now in progress",
+  );
 
   // 4. Teacher sees the changes in Notifications and the final status on the issue.
   await nav(teacher, "Notifications");
