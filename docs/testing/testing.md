@@ -19,10 +19,13 @@ Required coverage:
 - Analytics: allowed and denied on every route, row-level security, figures from a small made-up warehouse. `tests/warehouse_schema.sql` copies the structure of the real one; update it when `analytics/dbt/models/mart` changes.
 
 - Assistant: the word rules, retry and give-up, refusals, follow-ups and limits, with a scripted model (`tests/assistant`). No test calls a real model.
+- Spoken reports: places and contradictions, invented numbers and places, Urdu, danger words, no model or a slow one, and who may use them (`tests/test_report_draft.py`).
 
 ### Measuring the language models
 
 `backend/scripts/assistant_eval.py` asks a model 62 questions whose correct reading is known. It needs no database. Run it after changing the rules, the instructions or the model; the command is at the top of the file.
+
+`backend/scripts/report_eval.py` does the same for 24 made-up spoken reports. It compares place, category and priority, and prints the text to be read.
 
 ## Frontend
 

@@ -30,7 +30,7 @@ def words(text: str) -> list[str]:
     """Lower-case words and numbers; "N4", "n-4" and "N four" all give ["n", "4"]."""
     found: list[str] = []
     for raw in _WORD.findall(_joined(text).casefold()):
-        if raw.isdigit():
+        if raw.isdecimal():
             found.append(str(int(raw)))
             continue
         word = _singular(raw)

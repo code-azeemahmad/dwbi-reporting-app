@@ -117,9 +117,13 @@ export function Comments({ issue }: { issue: IssueDetail }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!content.trim() || !visibility) return;
+            // The answer can come while the next comment is being typed: keep that one.
             add.mutate(
               { content: content.trim(), visibility },
-              { onSuccess: () => setContent("") },
+              {
+                onSuccess: () =>
+                  setContent((now) => (now === content ? "" : now)),
+              },
             );
           }}
         >

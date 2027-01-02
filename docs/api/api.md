@@ -47,11 +47,14 @@ A `Bearer` access token in the `Authorization` header is also accepted, for API 
 | Analytics | `GET /analytics/model` (what can be asked), `POST /analytics/query` and `/query/csv` (`{"measure", "rows", "columns"?, "filters"?}`, names from the model only; anything else 422) | As above; the `department` dimension and the `sql` in the answer are for the system admin |
 | Analytics | `GET /analytics/monthly` with `month` (`YYYY-MM`, default the last complete month) and `department_id` | As above |
 | Analytics | `GET /analytics/departments`, `GET /analytics/pipeline` | System admin |
-| Assistant | `GET /assistant/status` (also loads the local model), `POST /assistant/ask` (`{"question", "previous"?}`; `previous` is the `context` of the last answer) | As analytics. 30 questions per person in 10 minutes (429) |
+| Assistant | `GET /assistant/status` with `use` (`questions` or `reports`; also loads the local model), `POST /assistant/ask` (`{"question", "previous"?}`; `previous` is the `context` of the last answer) | As analytics; `use=reports` as the next row. 30 uses per person in 10 minutes, and 300 by everybody together (429) |
+| Assistant | `POST /assistant/report-draft` (`{"text"}`, 5 to 1500 characters) | Teacher and chairman, for their own departments. Shares the limits above |
 
 Analytics read the data warehouse, not the live tables (ADR-019). `meta` in each report gives the date of the data and whether it includes sample data. Without a warehouse these routes answer 503 with code `analytics_unavailable`. `POST /analytics/query` also accepts the filters `room_id` and `room_type`.
 
 The assistant (ADR-025) answers with `status` `answered`, `unclear`, `not_allowed` or `unsupported`. Each of the `parts` of an answer has a sentence, how the question was `understood`, and either a `result` with its `query` for the explorer, or the first `issues`. `unused` lists words that had no influence. Without a model the answer is 503 with code `assistant_unavailable`.
+
+A report draft (ADR-026) is a suggestion for the form; nothing is saved. `place` holds the ids for the form. When the place is unclear it is null, `place_options` lists the choices and `place_note` says why. `title`, `description` and `priority` are null when only a place was named. `written_by_model` is false when the person's own words were used, which is also the answer without a model.
 
 ### Issue visibility (`issue_access.visible_issues_clause`)
 

@@ -15,6 +15,8 @@ from app.models import RateLimitHit
 
 # Failed logins allowed per account (any IP) = per-IP-and-account limit x this factor.
 ACCOUNT_LIMIT_FACTOR = 4
+# Uses of the language model by everybody together = the limit per person x this factor.
+AI_TOTAL_LIMIT_FACTOR = 10
 
 
 @dataclass(frozen=True)

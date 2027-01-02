@@ -7,6 +7,8 @@ import { SectionCard } from "@/components/shared/section-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Microphone } from "@/features/voice/microphone";
+import { appendSpoken } from "@/features/voice/recognition";
 import { errorMessage } from "@/lib/api-client";
 import type { AskContext } from "@/types/assistant";
 
@@ -29,12 +31,13 @@ export function AskPanel() {
   const [text, setText] = useState("");
   // Kept through an error or an unclear question, so that a follow-up still works.
   const [context, setContext] = useState<AskContext | null>(null);
+  const [listening, setListening] = useState(false);
   const { mutate, data: answer, error, isPending, variables } = useAsk();
   if (!status || status.provider === "none") return null;
 
   const ask = (question: string) => {
     const said = question.trim();
-    if (said.length < MIN_LENGTH || isPending) return;
+    if (said.length < MIN_LENGTH || isPending || listening) return;
     setText(said);
     // The API uses the last look-up only for questions such as "and last year?".
     mutate(
@@ -73,7 +76,10 @@ export function AskPanel() {
         <Button
           type="submit"
           disabled={
-            !status.available || isPending || text.trim().length < MIN_LENGTH
+            !status.available ||
+            isPending ||
+            listening ||
+            text.trim().length < MIN_LENGTH
           }
         >
           {isPending ? (
@@ -84,6 +90,15 @@ export function AskPanel() {
           Ask
         </Button>
       </form>
+      <Microphone
+        className="mt-3"
+        label="a question"
+        disabled={!status.available || isPending}
+        onListening={setListening}
+        onPhrase={(said) =>
+          setText((typed) => appendSpoken(typed, said).slice(0, MAX_LENGTH))
+        }
+      />
       {status.available ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {EXAMPLES.map((example) => (
@@ -91,8 +106,8 @@ export function AskPanel() {
               key={example}
               variant="outline"
               size="sm"
-              className="h-auto min-h-10 whitespace-normal mouse:h-auto mouse:min-h-8"
-              disabled={isPending}
+              className="h-auto min-h-10 max-w-full shrink text-left whitespace-normal mouse:h-auto mouse:min-h-8"
+              disabled={isPending || listening}
               onClick={() => ask(example)}
             >
               {example}
@@ -107,8 +122,8 @@ export function AskPanel() {
       )}
       {status.provider === "gemini" && (
         <p className="mt-3 text-xs text-muted-foreground">
-          Your question is sent to Google Gemini to be understood. The figures
-          are not.
+          Your question and the names it can be about are sent to Google Gemini
+          to be understood. The figures are not.
         </p>
       )}
       <div aria-live="polite" aria-busy={isPending}>

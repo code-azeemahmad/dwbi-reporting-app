@@ -1,7 +1,7 @@
 /** Responses of /api/v1/assistant (backend: app/schemas/assistant.py). */
 
 import type { ExploreResult } from "./analytics";
-import type { IssueListItem } from "./api";
+import type { IssueListItem, IssuePriority } from "./api";
 
 export interface AssistantStatus {
   available: boolean;
@@ -40,4 +40,26 @@ export interface AskResponse {
   /** Words of the question that had no influence on the answer. */
   unused: string[];
   context: AskContext | null;
+}
+
+export interface DraftPlace {
+  department_id: string;
+  building_id: string;
+  floor_id: string | null;
+  room_id: string | null;
+  label: string;
+}
+
+/** A spoken report as a suggestion for the form; nothing has been saved. */
+export interface ReportDraft {
+  place: DraftPlace | null;
+  /** What an unclear or contradictory place could be, and why it is unclear. */
+  place_options: DraftPlace[];
+  place_note: string | null;
+  category_id: string | null;
+  /** Null when only a place was named: what is wrong is still missing. */
+  priority: IssuePriority | null;
+  title: string | null;
+  description: string | null;
+  written_by_model: boolean;
 }

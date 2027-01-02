@@ -114,3 +114,11 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Relay for the local stack, stand-in model for the browser tests, and 62 questions to measure models.
 - [x] Code and security reviews; their findings are fixed and tested.
 - [ ] Live site: Gemini key in Vercel and deployment (**needs the owner's approval**).
+
+## Phase 18 — Spoken reports (approved 2027-01-02)
+- [x] Report agent: places by code, text by the model, checks, Urdu word list, own words as the fallback (ADR-026).
+- [x] "Describe the problem" on the report form; microphone for the description and the questions.
+- [x] 24 made-up reports to measure models; browser test with a stand-in for speech.
+- [x] Code and security reviews; their findings are fixed and tested.
+- [ ] Try a real microphone on a phone and a computer, in both languages (**needs the owner**).
+- [ ] Live site: together with Phases 16 and 17 (**needs the owner's approval**).

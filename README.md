@@ -38,6 +38,7 @@ The project was built for a data warehousing and business intelligence course. I
 ## Features
 
 - **Issue reporting:** location, category, priority and up to 3 files per issue (photos, videos and PDF documents together), with ready-made report text for each category.
+- **Spoken reports:** say or type a problem in one go, in English or Urdu, and the form fills itself in for you to check. Speaking needs a browser with speech recognition, such as Chrome or Edge.
 - **Instant photo:** a camera inside the app; tap for a photo or hold for a video of up to 15 seconds. It uploads at once and is not saved on the phone. Needs HTTPS (or `localhost`).
 - **Review:** the chairman approves, rejects, marks as duplicate, starts and closes work; resolved or closed issues can be reopened.
 - **Maintenance:** the chairman sends an approved issue to a maintenance officer, who allocates workers and reports progress until the repair is done.
@@ -255,7 +256,7 @@ The [pipeline guide](analytics/README.md) covers the other commands, such as run
 
 ### Set up the assistant
 
-This is optional. Without it, the question box does not appear. It needs the data warehouse.
+This is optional. Without it, the question box does not appear, and spoken reports use the teacher's own words. Questions also need the data warehouse.
 
 1. Install [Ollama](https://ollama.com) and download the model.
 
@@ -265,7 +266,7 @@ This is optional. Without it, the question box does not appear. It needs the dat
 
 2. In `.env`, set `AI_PROVIDER=ollama` and `COMPOSE_PROFILES=assistant`, then run `docker compose up -d`. The profile starts a small relay, because containers cannot reach an Ollama that listens only on your computer.
 
-To use Gemini instead, set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`. Questions are then sent to Google; query results are not.
+To use Gemini instead, set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`. Questions and spoken reports are then sent to Google; query results are not.
 
 ### Demo accounts
 

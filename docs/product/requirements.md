@@ -34,6 +34,12 @@
 - The officer allocates a number of workers to start, reports progress to the chairman, and marks the issue resolved or returns it with a reason (ADR-024).
 - Support comments with `internal` (chairman, administrator), `maintenance` (also the officer) or `reporter_visible` visibility.
 
+### Spoken reports (ADR-026)
+- A teacher or chairman can say or type a report in one go, in English or Urdu. The form fills itself in, and the person checks and submits it.
+- Unclear or contradictory places are shown as a choice. Typed or chosen values are never overwritten.
+- The description and the question box of the dashboards can also be spoken.
+- Works without a language model, with the person's own words.
+
 ### In-app camera (ADR-016)
 - “Add instant photo” sits next to the unchanged photo upload.
 - Tap takes a photo; hold records a video with sound, 15 seconds at most. A Photo/Video switch works without holding.
@@ -90,3 +96,4 @@
 9. Organization structure and issue categories are configurable.
 10. A maintenance officer cannot read an issue that is not assigned to them.
 11. The assistant never shows a figure that did not come from a query, nor data its user could not open otherwise.
+12. The assistant never submits a report.

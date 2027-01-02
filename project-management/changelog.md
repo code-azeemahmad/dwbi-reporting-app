@@ -1,5 +1,16 @@
 # Changelog
 
+## Spoken reports (2027-01-02)
+
+### Added
+- "Describe the problem" on the report form: say or type everything at once, in English or Urdu, and the form fills itself in for checking (ADR-026).
+- A microphone for the description and for the questions on the dashboards.
+- A limit on uses of the language model by everybody together.
+
+### Fixed
+- A comment typed while the previous one was still being sent was lost.
+- The example questions made the dashboards scroll sideways on narrow phones.
+
 ## Questions in everyday language (2027-01-02)
 
 ### Added

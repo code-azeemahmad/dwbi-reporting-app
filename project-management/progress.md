@@ -1,5 +1,22 @@
 # Project Progress
 
+## Phase 18: spoken reports (2027-01-02)
+
+Built and verified locally; not on the live site yet (goes together with Phases 16 and 17). Speaking was tested with a stand-in for the browser's speech recognition; a real microphone still has to be tried.
+
+| Check | Result |
+|---|---|
+| All backend tests | 1,045 passed |
+| All frontend unit tests, types, lint | 308 passed; clean. On an overloaded computer a few time out, so run them alone |
+| Complete browser suite (`scripts/e2e.sh`) | 89 passed |
+| `qwen3:0.6b`, 24 made-up reports | 20 right in place, category and priority; the 4 others had a wrong category. 2 to 8 s each on a quiet computer, over 30 s on a busy one |
+| `gemini-3.5-flash-lite`, the same reports | 17 of 17 right, about 1 s each. Then the request limit of the key was reached, and the other 7 reports used the teacher's own words |
+
+About the 24 reports: 14 were in view while the rules were written. Of the 10 new ones, 4 were right when first asked and 3 ran out of time because the computer was busy. After corrections, 7 of 10 were right.
+
+The code review found that danger words in Roman Urdu did not count, that "Main Building" was lost in Urdu sentences, that the microphone could stay on with its button disabled, and that a second draft could undo choices. The security review found nothing critical or high, but the notice about Google was inaccurate. All of these are fixed, with tests for the behaviour.
+
+
 ## Phase 17: AI business intelligence (2027-01-02)
 
 Built and verified locally; not on the live site yet (needs the Gemini key in Vercel and a deployment).

@@ -18,7 +18,7 @@ from app.db.session import build_engine, build_sessionmaker, warm_pool
 from app.db.warehouse import Warehouse
 from app.services.email_service import build_mailer
 from app.services.email_service import drain as drain_email
-from app.services.rate_limit import ACCOUNT_LIMIT_FACTOR, RateLimit
+from app.services.rate_limit import ACCOUNT_LIMIT_FACTOR, AI_TOTAL_LIMIT_FACTOR, RateLimit
 from app.services.storage import build_storage
 
 API_V1_PREFIX = "/api/v1"
@@ -86,7 +86,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "otp-email", settings.otp_email_rate_limit, settings.login_rate_limit_window_seconds
     )
 
-    # Per person: each question costs seconds of computing or a paid request.
+    # Each question or report costs seconds of computing or a paid request.
+    app.state.assistant_total_limiter = RateLimit(
+        "assistant-all",
+        settings.ai_rate_limit * AI_TOTAL_LIMIT_FACTOR,
+        settings.ai_rate_limit_window_seconds,
+    )
     app.state.assistant_limiter = RateLimit(
         "assistant", settings.ai_rate_limit, settings.ai_rate_limit_window_seconds
     )

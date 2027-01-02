@@ -39,7 +39,7 @@ from app.services.analytics_service import authorise
 from app.services.issue_service import IssueFilters
 
 ISSUES_SHOWN = 5
-TOO_MANY = "You have asked many questions in a short time. Please wait a few minutes."
+TOO_MANY = "Many questions were asked in a short time. Please wait a few minutes."
 
 Dated = Literal["created_at", "resolved_at", "closed_at"]
 
@@ -188,13 +188,13 @@ async def ask(
     warehouse: Warehouse,
     principal: Principal,
     filler: FormFiller | None,
-    limit: rate_limit.RateLimit,
+    limits: tuple[rate_limit.Check, ...],
     request: AskRequest,
 ) -> AskResponse:
     access = authorise(principal, Filters())  # refuses teachers and officers
     if filler is None:
         raise AssistantUnavailableError
-    await rate_limit.take(db, TOO_MANY, (limit, str(principal.id)))
+    await rate_limit.take(db, TOO_MANY, *limits)
     own = None if principal.is_admin else principal.departments_with(RoleName.CHAIRMAN)
     try:
         room_types = await names.room_type_names(warehouse, access.scope)

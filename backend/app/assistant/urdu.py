@@ -90,14 +90,24 @@ _MARKERS = frozenset(
 )
 
 
+def is_urdu(text: str, markers: frozenset[str] = frozenset()) -> bool:
+    """In Urdu letters, or with a Latin-letter word that only Urdu has."""
+    said = set(re.findall(r"[^\W\d_]+", text.casefold()))
+    return bool(_URDU_LETTERS.search(text) or (_MARKERS | markers) & said)
+
+
+def word_by_word(text: str, phrases: dict[str, str], by_word: dict[str, str]) -> str:
+    """Every word that is on a list in English, the others as they were. Given lists go first."""
+    text, phrases, by_word = text.casefold(), _PHRASES | phrases, _BY_WORD | by_word
+    for phrase in sorted(phrases, key=len, reverse=True):
+        text = re.sub(rf"(?<!\w){re.escape(phrase)}(?!\w)", f" {phrases[phrase]} ", text)
+    text = text.replace("؟", "?").replace("۔", ".").replace("،", ",")
+    return " ".join(by_word.get(token, token) for token in _TOKEN.findall(text))
+
+
 def in_english(question: str) -> str:
     """The question in words the rules know, or unchanged when it is not Urdu or not known."""
-    text = question.casefold()
-    urdu = bool(_URDU_LETTERS.search(text))
-    if not urdu and not _MARKERS & set(text.split()):
+    if not is_urdu(question):
         return question
-    for phrase in sorted(_PHRASES, key=len, reverse=True):
-        text = re.sub(rf"(?<!\w){re.escape(phrase)}(?!\w)", f" {_PHRASES[phrase]} ", text)
-    text = text.replace("؟", "?").replace("۔", ".").replace("،", ",")
-    text = " ".join(_BY_WORD.get(token, token) for token in _TOKEN.findall(text))
+    text = word_by_word(question, {}, {})
     return question if _URDU_LETTERS.search(text) else text

@@ -298,3 +298,17 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Conversations are not stored. The browser sends the last look-up back for a follow-up, and the API checks it again like any other input.
 - Room types come from the sample room register, so counts of classrooms and labs are sample figures.
 - New packages: `langgraph`, `langchain-core`, `langchain-ollama`, `langchain-google-genai`. They are loaded with the first question, not when the API starts.
+
+### ADR-026: Spoken reports
+- Status: Accepted (owner, 2027-01-02).
+- Decision: a teacher or chairman says or types a report in one go, in English or Urdu, and the report form fills itself in. The person checks it and submits it as before. The assistant saves and submits nothing.
+- Speech is recognised by the browser, so no audio reaches the application. Some browsers send the sound to their maker, which the page says. Browsers without speech recognition show no microphone; typing works everywhere.
+- Code finds the place, from the active buildings, floors and rooms of the person's own departments. A contradiction ("N4 in CS Labs", when N4 is in another building) or an unknown floor or room is shown with the choices, never guessed.
+- The model writes only the title and the description, and suggests a category and a priority. Text is sent back once when it holds a number or place nobody said, strays from what was said, or copies the example. After that, the person's own words are used. They also stay below the model's text, so the chairman can compare.
+- Only words about danger can make a report critical, because critical reports send the chairman an email.
+- A report that names only a place does not reach the model, which would invent a problem. The form asks what is wrong.
+- Nothing typed or chosen is overwritten. Only empty fields, ready-made category text and the values of an earlier draft are filled.
+- Small models understand little Urdu, so a list of common repair words adds an English word-by-word reading. The same list serves the name search and the checks.
+- Without a model, or when it is slow or its quota is used up, places and categories are still found by name.
+- With Gemini, the text and the names and descriptions of the problem types go to Google. Names of places do not, unless the person says them.
+- Uses of the model are limited per person and for everybody together, shared with the questions of ADR-025.

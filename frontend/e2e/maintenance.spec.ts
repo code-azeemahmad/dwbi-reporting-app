@@ -30,7 +30,9 @@ async function act(
   for (const [label, value] of Object.entries(fields))
     await dialog.getByLabel(label).fill(value);
   await dialog.getByRole("button", { name: action, exact: true }).click();
-  await expect(page.getByText(toast)).toBeVisible();
+  // The history can hold the same words.
+  const messages = page.getByRole("region", { name: /Notifications/ });
+  await expect(messages.getByText(toast)).toBeVisible();
   await expect(dialog).toBeHidden();
 }
 

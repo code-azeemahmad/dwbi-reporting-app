@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 
 import { Label } from "@/components/ui/label";
@@ -32,7 +33,7 @@ export function LocationFields({
   departments: { id: string; name: string }[];
   optional: boolean;
 }) {
-  const { register, setValue, formState, control } = form;
+  const { register, setValue, getValues, formState, control } = form;
   const [departmentId, buildingId, floorId] = useWatch({
     control,
     name: ["department_id", "building_id", "floor_id"],
@@ -44,6 +45,12 @@ export function LocationFields({
     buildings.data?.map((b) => b.id) ?? [],
     floors.data?.map((f) => f.id) ?? [],
   );
+  // A list shows a value only once it holds the matching option. When a place is filled in
+  // from a spoken report, the options arrive later than the value.
+  useEffect(() => {
+    for (const field of ["building_id", "floor_id", "room_id"] as const)
+      setValue(field, getValues(field));
+  }, [buildings.data, floors.data, rooms.data, getValues, setValue]);
   const errors = formState.errors;
   const reset = (...fields: ("building_id" | "floor_id" | "room_id")[]) =>
     fields.forEach((f) => setValue(f, "", { shouldValidate: false }));
