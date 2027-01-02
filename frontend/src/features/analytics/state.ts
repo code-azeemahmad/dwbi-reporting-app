@@ -49,8 +49,9 @@ const FILTER_KEYS = [
   "building",
   "category_id",
   "priority",
-  // Only the explorer can go down to one room.
+  // Only the explorer can go down to one room, or keep to one kind of room.
   "room_id",
+  "room_type",
 ] as const;
 
 export type Filters = Partial<Record<(typeof FILTER_KEYS)[number], string>>;
@@ -166,6 +167,7 @@ export function describeFilters(
     date_to && `To: ${date_to}`,
     building && `Building: ${building}`,
     filters.room_id && `Room: ${roomLabel ?? "Selected"}`,
+    filters.room_type && `Room type: ${filters.room_type}`,
     category_id && `Problem: ${labelOf(choices.categories, category_id)}`,
     priority &&
       `Priority: ${PRIORITY_LABELS[priority as IssuePriority] ?? priority}`,

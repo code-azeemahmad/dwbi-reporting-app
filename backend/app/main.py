@@ -86,6 +86,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "otp-email", settings.otp_email_rate_limit, settings.login_rate_limit_window_seconds
     )
 
+    # Per person: each question costs seconds of computing or a paid request.
+    app.state.assistant_limiter = RateLimit(
+        "assistant", settings.ai_rate_limit, settings.ai_rate_limit_window_seconds
+    )
+
     register_exception_handlers(app)
     # Middleware order: the last added runs first. CORS must wrap the origin check so
     # rejected responses still carry CORS headers for allowed origins.

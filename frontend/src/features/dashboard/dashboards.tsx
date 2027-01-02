@@ -28,6 +28,7 @@ import {
 } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AskPanel } from "@/features/assistant/ask-panel";
 import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type {
@@ -343,6 +344,7 @@ export function ChairmanDashboard() {
   const avg = data.average_resolution_days;
   return (
     <div className="space-y-6">
+      <AskPanel />
       <StatGrid>
         <StatCard
           label="Total issues"
@@ -420,6 +422,7 @@ export function AdminDashboard() {
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />;
   return (
     <div className="space-y-8">
+      <AskPanel />
       <section aria-labelledby="admin-accounts">
         <GroupHeading id="admin-accounts">Accounts and activity</GroupHeading>
         <StatGrid columns={3}>

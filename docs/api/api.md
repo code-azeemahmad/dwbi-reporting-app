@@ -47,8 +47,11 @@ A `Bearer` access token in the `Authorization` header is also accepted, for API 
 | Analytics | `GET /analytics/model` (what can be asked), `POST /analytics/query` and `/query/csv` (`{"measure", "rows", "columns"?, "filters"?}`, names from the model only; anything else 422) | As above; the `department` dimension and the `sql` in the answer are for the system admin |
 | Analytics | `GET /analytics/monthly` with `month` (`YYYY-MM`, default the last complete month) and `department_id` | As above |
 | Analytics | `GET /analytics/departments`, `GET /analytics/pipeline` | System admin |
+| Assistant | `GET /assistant/status` (also loads the local model), `POST /assistant/ask` (`{"question", "previous"?}`; `previous` is the `context` of the last answer) | As analytics. 30 questions per person in 10 minutes (429) |
 
-Analytics read the data warehouse, not the live tables (ADR-019). `meta` in each report gives the date of the data and whether it includes sample data. Without a warehouse these routes answer 503 with code `analytics_unavailable`.
+Analytics read the data warehouse, not the live tables (ADR-019). `meta` in each report gives the date of the data and whether it includes sample data. Without a warehouse these routes answer 503 with code `analytics_unavailable`. `POST /analytics/query` also accepts the filters `room_id` and `room_type`.
+
+The assistant (ADR-025) answers with `status` `answered`, `unclear`, `not_allowed` or `unsupported`. Each of the `parts` of an answer has a sentence, how the question was `understood`, and either a `result` with its `query` for the explorer, or the first `issues`. `unused` lists words that had no influence. Without a model the answer is 503 with code `assistant_unavailable`.
 
 ### Issue visibility (`issue_access.visible_issues_clause`)
 

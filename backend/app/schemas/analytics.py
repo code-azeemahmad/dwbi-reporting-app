@@ -115,6 +115,7 @@ class ExploreFilters(InputSchema):
     date_to: date | None = None
     building: Annotated[str | None, Field(max_length=200)] = None
     room_id: uuid.UUID | None = None
+    room_type: Annotated[str | None, Field(max_length=50)] = None
     category_id: uuid.UUID | None = None
     priority: IssuePriority | None = None
 

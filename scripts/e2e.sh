@@ -63,6 +63,7 @@ docker compose run -d --rm --no-deps --name "$API_CONTAINER" \
   -e STORAGE_BACKEND=local \
   -e LOCAL_STORAGE_ROOT=/tmp/e2e-objects \
   -e SUPABASE_URL= -e SUPABASE_SECRET_KEY= \
+  -e AI_PROVIDER=ollama -e OLLAMA_BASE_URL=http://127.0.0.1:11434 -e GEMINI_API_KEY= \
   -e CORS_ORIGINS="$WEB_URL" \
   -e LOGIN_RATE_LIMIT_ATTEMPTS=10000 \
   -e SEED_ADMIN_EMAIL=admin@example.edu \
@@ -78,6 +79,7 @@ docker compose run -d --rm --no-deps --name "$API_CONTAINER" \
     # A small warehouse of its own (facility_issues_e2e_warehouse) for the analytics pages.
     WAREHOUSE_DATABASE_URL="$(PYTHONPATH=. python scripts/e2e_warehouse.py)"
     export WAREHOUSE_DATABASE_URL
+    python scripts/e2e_ollama.py &  # a stand-in: no model is used in these tests
     exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
   ' >/dev/null
 

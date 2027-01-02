@@ -107,3 +107,10 @@ Status as of 2026-12-07. A task is checked only when it was implemented **and** 
 - [x] Code and security reviews; their findings are fixed and tested.
 - [ ] Live database: backup and migration `f2b7c5d81e34` (**needs the owner's approval**).
 - [ ] Deployment and a real officer account (**needs the owner's approval**).
+
+## Phase 17 — AI business intelligence (approved 2027-01-02)
+- [x] LangGraph agent with Ollama and Gemini, word rules, names, periods and follow-ups (ADR-025).
+- [x] "Ask about your data" on both dashboards; room type filter in the explorer.
+- [x] Relay for the local stack, stand-in model for the browser tests, and 62 questions to measure models.
+- [x] Code and security reviews; their findings are fixed and tested.
+- [ ] Live site: Gemini key in Vercel and deployment (**needs the owner's approval**).

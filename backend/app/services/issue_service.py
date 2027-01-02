@@ -2,12 +2,14 @@
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from typing import Literal
 
 from sqlalchemy import Select, case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.campus import start_of_day
 from app.core.config import Settings
 from app.core.errors import DomainValidationError, PermissionDeniedError
 from app.core.permissions import REPORTER_ROLES, Principal
@@ -183,6 +185,12 @@ class IssueFilters:
     q: str | None = None
     reported_by_me: bool = False
     delayed: bool = False
+    # Instead of one room. An empty list matches nothing.
+    room_ids: list[uuid.UUID] | None = None
+    # Days on campus, both included, by one of the issue's dates.
+    from_day: date | None = None
+    to_day: date | None = None
+    dated_by: Literal["created_at", "resolved_at", "closed_at"] = "created_at"
     sort: str = "-created_at"
 
 
@@ -228,6 +236,13 @@ def _conditions(principal: Principal, f: IssueFilters, settings: Settings) -> li
         conds.append(Issue.created_by == principal.id)
     if f.delayed:
         conds.append(delayed_clause(settings))
+    if f.room_ids is not None:
+        conds.append(Issue.room_id.in_(f.room_ids))
+    day = getattr(Issue, f.dated_by)
+    if f.from_day:
+        conds.append(day >= start_of_day(f.from_day))
+    if f.to_day:
+        conds.append(day < start_of_day(f.to_day + timedelta(days=1)))
     return conds
 
 

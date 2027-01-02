@@ -158,8 +158,9 @@ export function AnalyticsPage() {
   const active: Filters = {
     ...filters,
     department_id: departmentId,
-    // The other pages cannot show, or clear, a filter on one room.
+    // The other pages cannot show, or clear, a filter on a room or a kind of room.
     room_id: tab === "explorer" ? filters.room_id : undefined,
+    room_type: tab === "explorer" ? filters.room_type : undefined,
   };
   const isAdmin = hasRole(me, "system_admin");
 

@@ -1,5 +1,26 @@
 # Project Progress
 
+## Phase 17: AI business intelligence (2027-01-02)
+
+Built and verified locally; not on the live site yet (needs the Gemini key in Vercel and a deployment).
+
+| Check | Result |
+|---|---|
+| Assistant tests, with a scripted model | 152 passed, including the settings tests |
+| `tests/analytics`, with the new room type filter | 128 passed |
+| Other backend tests | 721 passed |
+| Frontend types, lint, unit tests of the parts changed | clean; all pass |
+| Browser journeys: assistant and explorer (`scripts/e2e.sh`) | 9 passed |
+| `qwen3:0.6b`, 62 questions | 62 right; 49 needed no model, the others took 1 to 2 s, and the first one 17 s |
+| `gemini-3.5-flash-lite`, 15 of the questions | 15 right, mostly 1 to 4 s |
+| `lfm3:1.7b` | Stopped: no answer from the model within 100 s, loading included |
+
+About the 62 questions: the word rules were written and corrected with most of them in view, so the score shows that nothing is broken rather than how well unknown questions are read. Two groups were new when first asked: 14 of 20 were right, and after corrections 12 of 12.
+
+When the computer is short of memory, loading the model takes about 50 s and a first question can time out.
+
+The reviews found nine kinds of question that got a confident wrong answer, such as "not critical" counting the critical issues. They are now answered correctly or refused with a reason, each with a test. The security review found no way to other departments' data and nothing critical or high; its findings are fixed.
+
 ## Phase 16: maintenance officer (2027-01-02)
 
 Built and verified locally; not on the live site yet (needs a backup, migration `f2b7c5d81e34`, a deployment and an officer account).

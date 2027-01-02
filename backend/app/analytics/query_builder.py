@@ -22,6 +22,7 @@ class Filters:
     category_id: uuid.UUID | None = None
     priority: str | None = None
     room_id: uuid.UUID | None = None
+    room_type: str | None = None
 
 
 def date_key(day: date) -> int:
@@ -75,6 +76,19 @@ def _in_room(fact: Fact, room_id: uuid.UUID) -> ColumnElement[bool]:
     return fact.source.c.room_key.in_(keys)
 
 
+def _is_room_type(fact: Fact, room_type: str) -> ColumnElement[bool]:
+    """By what the room is today, like every other split by room."""
+    if "room" in fact.contains:
+        return fact.source.c.room_type == room_type
+    then, now = s.room_then.alias("then_t"), s.room_now.alias("now_t")
+    rooms = (
+        select(then.c.room_key)
+        .join(now, and_(now.c.room_id == then.c.room_id, now.c.is_current))
+        .where(now.c.room_type == room_type)
+    )
+    return fact.source.c.room_key.in_(rooms)
+
+
 def _has_priority(fact: Fact, priority: str) -> ColumnElement[bool]:
     keys = select(s.dim_priority.c.priority_key).where(s.dim_priority.c.priority == priority)
     if fact.has("priority_key"):
@@ -103,6 +117,8 @@ def conditions(fact: Fact, filters: Filters, role: str | None) -> list[ColumnEle
         found.append(_in_building(fact, filters.building))
     if filters.room_id is not None:
         found.append(_in_room(fact, filters.room_id))
+    if filters.room_type is not None:
+        found.append(_is_room_type(fact, filters.room_type))
     if filters.category_id is not None and fact.has("category_key"):
         keys = select(s.dim_category.c.category_key).where(
             s.dim_category.c.category_id == str(filters.category_id)

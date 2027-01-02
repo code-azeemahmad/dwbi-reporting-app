@@ -1,5 +1,11 @@
 # Changelog
 
+## Questions in everyday language (2027-01-02)
+
+### Added
+- "Ask about your data" on the chairman's and the administrator's dashboards, in English and Urdu, with a local Ollama model or Gemini (ADR-025). Off until `AI_PROVIDER` is set.
+- Explorer: a filter on the kind of room.
+
 ## Maintenance officer (2027-01-02)
 
 ### Added

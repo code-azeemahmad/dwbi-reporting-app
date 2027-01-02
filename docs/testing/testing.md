@@ -18,6 +18,12 @@ Required coverage:
 - Dashboard aggregation and filters.
 - Analytics: allowed and denied on every route, row-level security, figures from a small made-up warehouse. `tests/warehouse_schema.sql` copies the structure of the real one; update it when `analytics/dbt/models/mart` changes.
 
+- Assistant: the word rules, retry and give-up, refusals, follow-ups and limits, with a scripted model (`tests/assistant`). No test calls a real model.
+
+### Measuring the language models
+
+`backend/scripts/assistant_eval.py` asks a model 62 questions whose correct reading is known. It needs no database. Run it after changing the rules, the instructions or the model; the command is at the top of the file.
+
 ## Frontend
 
 Test:
@@ -42,6 +48,7 @@ Critical journeys:
 7. Admin manages organization structure and categories.
 8. Chairman and administrator use the Analytics page: tabs, filters, CSV, print, and no access for teachers.
 9. Explorer: drill down and roll up, pivot, cross-filter, SQL for the administrator only; monthly report.
+   - Chairman and administrator ask a question and open the answer in the explorer. The model is a stand-in (`backend/scripts/e2e_ollama.py`).
 8. Cross-department access attempts are denied.
 9. Teacher takes a photo and a video with the in-app camera; the chairman plays the video.
 10. A new teacher finds their department by searching; a student email is offered none.

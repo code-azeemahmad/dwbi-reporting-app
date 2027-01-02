@@ -85,6 +85,19 @@ class Settings(BaseSettings):
     # Workflow
     delay_threshold_days: int = Field(default=7, ge=1)
 
+    # Assistants (ADR-025). "gemini" sends questions and spoken reports to Google; "ollama"
+    # keeps them on this computer. The provider never changes by itself.
+    ai_provider: Literal["none", "ollama", "gemini"] = "none"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen3:0.6b"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # For one try. On Vercel the whole request has 60 seconds.
+    ai_timeout_seconds: float = Field(default=50.0, gt=0, le=300)
+    # Per person, in the window below.
+    ai_rate_limit: int = Field(default=30, ge=1)
+    ai_rate_limit_window_seconds: int = Field(default=600, ge=1)
+
     # Email for key events (off unless SMTP_HOST is set). Sent after the database commit.
     smtp_host: str | None = None
     smtp_port: int = Field(default=587, ge=1, le=65535)
@@ -146,6 +159,14 @@ class Settings(BaseSettings):
             raise ValueError("SMTP_FROM is required when SMTP_HOST is set")
         if self.smtp_security == "none" and self.app_env == "production":
             raise ValueError("SMTP_SECURITY=none is not allowed in production")
+        return self
+
+    @model_validator(mode="after")
+    def require_gemini_key(self) -> "Settings":
+        if self.ai_provider != "gemini":
+            return self
+        if self.gemini_api_key is None or not self.gemini_api_key.get_secret_value():
+            raise ValueError("GEMINI_API_KEY is required when AI_PROVIDER=gemini")
         return self
 
     @property

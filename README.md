@@ -45,6 +45,7 @@ The project was built for a data warehousing and business intelligence course. I
 - **Discussion:** comments are visible to the reporter, shared between the chairman and the maintenance officer, or private notes for the chairman and administrators.
 - **Dashboards:** role-specific views of status, priority, category, room, six-month trend, delayed issues and average resolution time. Every chart also has a table view.
 - **Analytics:** dashboards, a self-service explorer and a printable monthly report, read from the data warehouse. See [Business intelligence](#business-intelligence).
+- **Questions in everyday language:** chairmen and the administrator ask, for example, "What is the total number of classrooms?" and get the figure, a chart and how the question was understood. Uses LangChain and LangGraph with a local Ollama model or Gemini.
 - **Notifications:** in-app for workflow events, with optional email over SMTP.
 - **Accounts:** teacher sign-up with a verified staff email and a searchable department list, password reset, and a page to review and end active sessions.
 - **Administration:** departments, buildings, floors, rooms, categories, users and roles.
@@ -112,6 +113,7 @@ With local storage, the backend itself serves the signed URLs. If the warehouse 
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui-style components |
 | Forms and data | React Hook Form, Zod, TanStack Query, Recharts |
 | Backend | Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2 (async), Alembic |
+| Assistant | LangGraph, LangChain, Ollama (local) or Gemini |
 | Application database | PostgreSQL 17 locally, or Supabase PostgreSQL |
 | File storage | Local filesystem, or a private Supabase Storage bucket |
 | Data pipeline | Parquet, Delta Lake, DuckDB, dbt |
@@ -171,6 +173,7 @@ The BI layer is part of the application, so users sign in once and the same acce
 - **Dashboards:** overview, classrooms, problems, performance and repair costs, with trends, heatmaps, filters and CSV export. The administrator can also compare departments and see the state of the data pipeline.
 - **Explorer:** self-service OLAP with slice, dice, drill-down, roll-up, pivot and cross-filtering. A view can be shared by its link, and the administrator can see the SQL behind an answer.
 - **Monthly report:** a printable comparison of a month with the one before, for a department or the whole university.
+- **Assistant:** questions in English or Urdu. The language model only chooses which figure to look up; the numbers always come from the warehouse, with the same access rules ([ADR-025](docs/architecture/decisions.md)).
 - **Correct totals:** measures from different facts are combined by drill-across. Averages and percentages are calculated again for each total, and the explorer refuses splits that have no meaning.
 
 Chairmen see their own department and the administrator sees the university. Teachers have no access to analytics. The API checks this, and row-level security in the warehouse checks it again.
@@ -250,6 +253,20 @@ This is optional. Without it, only the Analytics page is unavailable. The steps 
 
 The [pipeline guide](analytics/README.md) covers the other commands, such as run history, queries on older lakehouse versions and the lineage graph.
 
+### Set up the assistant
+
+This is optional. Without it, the question box does not appear. It needs the data warehouse.
+
+1. Install [Ollama](https://ollama.com) and download the model.
+
+   ```bash
+   ollama pull qwen3:0.6b
+   ```
+
+2. In `.env`, set `AI_PROVIDER=ollama` and `COMPOSE_PROFILES=assistant`, then run `docker compose up -d`. The profile starts a small relay, because containers cannot reach an Ollama that listens only on your computer.
+
+To use Gemini instead, set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`. Questions are then sent to Google; query results are not.
+
 ### Demo accounts
 
 All demo accounts use the password you set in `SEED_DEMO_PASSWORD`; replace them with real accounts before real use. The seed command refuses to create them in production.
@@ -291,6 +308,9 @@ Settings come from environment variables. [`.env.example`](.env.example) lists t
 | `WAREHOUSE_ETL_PASSWORD`, `WAREHOUSE_READER_PASSWORD` | For analytics | Warehouse logins of the pipeline and of the API |
 | `ANALYTICS_HASH_KEY` | For analytics | Turns reporters into pseudonyms; changing it makes every reporter look new |
 | `HOSTED_WAREHOUSE_ADMIN_URL` | No | Admin login of a hosted warehouse, for the `analytics-hosted` service |
+| `AI_PROVIDER` | No | `none` (default), `ollama` or `gemini` |
+| `OLLAMA_MODEL`, `GEMINI_MODEL` | No | The language model to use |
+| `GEMINI_API_KEY` | With `gemini` | Google API key; must stay on the server |
 | `STORAGE_BACKEND` | No | `local` (default) or `supabase` |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET` | With `supabase` storage | Supabase Storage connection; the secret key must stay on the server |
 | `SMTP_*` | No | Outgoing email; disabled while `SMTP_HOST` is empty |

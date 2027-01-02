@@ -149,3 +149,16 @@ describe("describeFilters", () => {
     expect(text).toBe("Building: Main · Problem: Plumbing · Priority: High");
   });
 });
+
+describe("the room type filter", () => {
+  it("is read from the address and put into words", () => {
+    const { filters } = parseState(
+      new URLSearchParams("tab=explorer&room_type=Lab"),
+      [],
+    );
+    expect(filters).toEqual({ room_type: "Lab" });
+    expect(describeFilters(filters, { categories: [], departments: [] })).toBe(
+      "Room type: Lab",
+    );
+  });
+});

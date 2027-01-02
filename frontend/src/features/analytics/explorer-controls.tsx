@@ -210,6 +210,15 @@ export function Operations({
           <X aria-hidden /> All rooms
         </Button>
       )}
+      {filters.room_type && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => update({ room_type: undefined })}
+        >
+          <X aria-hidden /> All room types
+        </Button>
+      )}
     </div>
   );
 }

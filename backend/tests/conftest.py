@@ -48,6 +48,8 @@ def make_settings(**overrides: object) -> Settings:
         "supabase_secret_key": None,
         # Pinned for the same reason: tests must never send real email.
         "smtp_host": None,
+        # Pinned: tests use a scripted model, never a real one.
+        "ai_provider": "none",
         # Pinned: only the analytics tests have a warehouse, and never the real one.
         "warehouse_database_url": None,
     }

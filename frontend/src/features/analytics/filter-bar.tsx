@@ -139,6 +139,7 @@ const CLEAR: StatePatch = {
   category_id: undefined,
   priority: undefined,
   room_id: undefined,
+  room_type: undefined,
 };
 
 /** One row of filters above the charts; they apply to every chart on the page. */

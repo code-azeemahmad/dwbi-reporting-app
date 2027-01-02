@@ -56,6 +56,7 @@
 - Chairman, analytics: department statistics, category/room/priority/status charts, critical unresolved, recent, delayed.
 - Admin: departments without a chairman, users, roles, departments, buildings, floors, rooms, categories.
 - Analytics page (chairman: own department; administrator: whole university): overview, classrooms, problems, performance, costs, and for the administrator departments and pipeline status. Filters, table view, CSV download and print layout (ADR-019). An explorer answers the reader's own questions (drill-down, roll-up, slice, dice, pivot), and a monthly report can be printed.
+- Chairman and administrator can ask questions in everyday English or Urdu. The answer gives the figure, a chart where one helps, and how the question was understood (ADR-025).
 - Issue listings support pagination, search/filter, sorting.
 
 ### Comments and notifications
@@ -88,3 +89,4 @@
 8. No room is required for a department-wide financial issue.
 9. Organization structure and issue categories are configurable.
 10. A maintenance officer cannot read an issue that is not assigned to them.
+11. The assistant never shows a figure that did not come from a query, nor data its user could not open otherwise.

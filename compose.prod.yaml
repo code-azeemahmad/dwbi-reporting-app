@@ -31,6 +31,12 @@ services:
       # Optional: read-only login of a hosted data warehouse (postgresql+asyncpg://...).
       # Empty: the analytics pages say they are unavailable; everything else works.
       WAREHOUSE_DATABASE_URL: ${WAREHOUSE_DATABASE_URL:-}
+      # Assistants (ADR-025): off unless set. "gemini" sends questions to Google.
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://localhost:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:0.6b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
     # Controlled, one-shot migration step; the API only starts after it succeeds.
     command: ["alembic", "upgrade", "head"]
     restart: "no"

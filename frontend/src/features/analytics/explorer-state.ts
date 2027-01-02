@@ -95,6 +95,8 @@ function filterFor(dimension: string, key: string): Filters | undefined {
       return { building: key };
     case "room":
       return { room_id: key };
+    case "room_type":
+      return { room_type: key };
     case "category":
       return { category_id: key };
     case "priority":

@@ -51,6 +51,12 @@ services:
       # Read-only login for the analytics pages. Without the password (or before the first
       # pipeline run) only those pages are unavailable.
       WAREHOUSE_DATABASE_URL: ${WAREHOUSE_READER_PASSWORD:+postgresql+asyncpg://warehouse_reader:${WAREHOUSE_READER_PASSWORD}@db:5432/warehouse}
+      # Assistants (ADR-025): none, ollama (stays on this computer) or gemini (Google).
+      AI_PROVIDER: ${AI_PROVIDER:-none}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:0.6b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
@@ -63,9 +69,30 @@ services:
     volumes:
       - ./backend:/app
       - object-data:/data/objects
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy
+
+  # Ollama listens only on this computer's own address, which containers cannot reach. This
+  # passes their requests on, without opening Ollama to the network. Started with:
+  #   COMPOSE_PROFILES=assistant (in .env), or docker compose --profile assistant up
+  ollama-relay:
+    profiles: ["assistant"]
+    build:
+      context: ./backend
+      args:
+        INSTALL_DEV: "true"
+    image: facility-issues-backend
+    network_mode: host
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["python", "/app/scripts/ollama_relay.py"]
+    volumes:
+      - ./backend/scripts/ollama_relay.py:/app/scripts/ollama_relay.py:ro
+    healthcheck:
+      disable: true
 
   # Data warehouse pipeline (ADR-017). Not part of normal start-up; run it with:
   #   docker compose --profile analytics run --rm analytics run

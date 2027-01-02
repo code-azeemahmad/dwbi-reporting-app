@@ -33,6 +33,9 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Scope roles to departments where applicable.
 - Enforce department isolation in every issue, comment, image, notification, and dashboard query.
 - Analytics (ADR-019): the service checks the department, then row-level security in the warehouse applies the same scope. The API signs in as `warehouse_reader`, which can only read `mart` and `audit`. Table, measure and filter names come from fixed lists; values are bound parameters. The explorer refuses unknown names and extra fields, and limits rows, cells and time. CSV cells that a spreadsheet could run as a formula are neutralised.
+- Assistant (ADR-025): the language model only chooses names from a fixed form. The look-ups run through the explorer and the issue list, with the checks of the person who asks, so instructions hidden in a question cannot widen access. The context of a follow-up comes from the browser and is checked like any other input. Questions are limited per person and are not logged or stored.
+- With `AI_PROVIDER=gemini`, questions and the names of problem types, room types and departments go to Google; query results do not. `GEMINI_API_KEY` stays on the server.
+- The Ollama relay of the local stack listens on Docker's internal address, not on the network. Every container on the computer can use Ollama through it, without a password. It starts only with the `assistant` profile.
 - Maintenance officers see only the issues assigned to them now; access ends with the assignment (ADR-024). Instructions and `maintenance` comments never reach the reporter, and `internal` comments never reach the officer.
 - Teacher/reporters see their own reports by default.
 - Do not trust frontend route guards or client-provided role/department identifiers.
@@ -101,6 +104,7 @@ Protect personal accounts, private issue reports, department data, uploaded evid
 - Unauthorized role cannot approve/reject/close.
 - Internal comments hidden from reporters and maintenance officers.
 - A maintenance officer cannot open an issue that is unassigned, taken back, or another officer's.
+- The assistant refuses teachers and officers, other departments (also in the context of a follow-up), and questions beyond the limit.
 - Presigned URL cannot be issued for unauthorized issue.
 - Upload completion cannot attach another user's object.
 - Client cannot choose arbitrary S3 object key.

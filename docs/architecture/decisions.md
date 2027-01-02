@@ -282,3 +282,19 @@ The project owner authorized autonomous implementation of all phases and asked t
 - Comments have a third visibility, `maintenance`, for the chairman, the officer and administrators. The chairman's private notes (`internal`) stay hidden from officers.
 - The chairman can still start work without an officer. Otherwise approved issues would be stuck in a department until an officer account exists.
 - In the warehouse, time with the officer before work starts counts as "waiting to start". No column was added to `issues`, so the nightly refresh works before and after the migration.
+
+### ADR-025: Questions in everyday language
+- Status: Accepted (owner, 2027-01-02).
+- Decision: chairmen and administrators can ask the warehouse a question in English or Urdu ("What is the total number of classrooms?"). Teachers and maintenance officers cannot.
+- The language model never writes a figure, a sentence or SQL. It fills in a form whose options are names from the semantic model and the application. The explorer (ADR-019) or the issue list answers, with their own department checks. So the assistant can misread a question, but it cannot invent a number or reach other data. Every answer shows how the question was understood, which words were not used, and a link to the same view in the explorer.
+- LangGraph runs the steps: read, narrow, understand, check, look up. An answer that makes no sense goes back to the model with the reason, at most twice. Then the reader is asked to rephrase. LangChain connects the models.
+- Plain words decide before the model does. A small model that chose freely misread about half of the first test questions. Now code finds names, periods, measures and comparisons, and the model is asked only what is still open. Most questions need no model at all. A short Urdu word list leads to the same rules.
+- A question that names neither a subject nor a type of problem is refused by code, because small models find a figure for anything.
+- Words that cannot be looked up are never dropped quietly. Exclusions ("not critical"), two periods, floors, thresholds and "how many rooms have ..." are refused with a hint on what to ask. Other unused words are shown with the answer.
+- Issues in one state ("in progress", "rejected") are counted from the live list; all other figures come from the warehouse.
+- Models: Ollama with `qwen3:0.6b` for local use, Gemini (`gemini-3.5-flash-lite`) for the live site, chosen with `AI_PROVIDER` and off by default. The application never changes from one to the other by itself. `lfm3:1.7b` was too slow on the development computer.
+- With Gemini, the question, the one before it in a follow-up, and the names of problem types, room types and departments are sent to Google. Query results are not. The page says so.
+- LangSmith tracing is switched off in code, whatever the environment says.
+- Conversations are not stored. The browser sends the last look-up back for a follow-up, and the API checks it again like any other input.
+- Room types come from the sample room register, so counts of classrooms and labs are sample figures.
+- New packages: `langgraph`, `langchain-core`, `langchain-ollama`, `langchain-google-genai`. They are loaded with the first question, not when the API starts.

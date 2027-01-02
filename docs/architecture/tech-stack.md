@@ -10,6 +10,7 @@
 | Server state | TanStack Query 5 |
 | Charts | Recharts 3 (every chart also has a table view) |
 | Backend | Python 3.12, FastAPI, Pydantic 2, pydantic-settings |
+| Assistant (ADR-025) | LangGraph, LangChain; Ollama locally, Gemini on the live site |
 | ORM / DB | SQLAlchemy 2.1 async + asyncpg, PostgreSQL 17 |
 | Migrations | Alembic (async template) |
 | Auth | PyJWT (HS256 access tokens), opaque rotating refresh tokens, pwdlib Argon2 |
